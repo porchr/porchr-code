@@ -14,8 +14,9 @@
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(대화 창, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
-| `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄 (아래 "상태 줄") |
+| `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드 (아래 "상태 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
+| `notify/` | `porchr-code.notify` | 데스크톱 알림을 언제·어떤 글로: 턴 끝 (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
 
@@ -88,9 +89,10 @@
 - **진행 줄** (창 `progress`, 대화 창 맨 아래, 보일 것이 없으면 숨는다): Claude Code 터미널처럼 늘 영어 `✻ Thinking… (12s · ↓ 1.2k tokens) · (도는 도구) · <키> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, 깐 판·도는 판 차이, 연결 중인 MCP 서버. 입력창이 숨었으면 모드가 맨 앞. 도는 글리프는 조각의 `anim`
 - **작업 줄** (창 `tasks`, 입력창 밑): 백그라운드 작업 줄 `↻ 백그라운드 2 · …`과 도는 sub 줄 `⇉ 도는 sub 2 · …`, 있을 때만
 - **바닥 안내 줄** (창 `footer`, 맨 아래 줄): 내장 키맵이나 조작 플러그인 모드의 키
-- **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`)
+- **입력창 제목** (엔진 창 `input`): ` 입력 · NORMAL · d2 `. 조작 플러그인 모드의 이름과 누르는 중인 키(vim showcmd, 입력창에 있을 때만). 제목만 정한다 (`porchr.win.set_config("input", { title })`: 입력창 테두리·여백은 porchr-ui 기본이나 다른 플러그인이 정한 것 그대로). 모드가 바뀔 때마다 제목을 다시 정하므로, 입력창 제목을 직접 정하려면(사용자 `init.lua`) `porchr.opt.input_title = false`
+- **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`), `porchr.opt.input_title` (기본 `true`, `false`면 입력창 제목을 정하지 않는다)
 - **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
-- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그린다
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그리고, 입력창 제목은 ` 입력 `(모드 없이)이다
 
 ## 대화 창 꾸밈
 
@@ -100,6 +102,16 @@
 - **이름표:** porchr-ui의 `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui가 턴이 끝난 까닭으로 고른다)
 - 블록 머리표·접힌 줄 글·도구 요약 줄은 porchr-ui 기본 그대로다 (porchr-ui의 아이콘 이름과 이름표: 아이콘 글리프는 `theme/`의 세트, 색은 테마). 바꾸려면 사용자 `init.lua`에서 같은 종류를 놓는다 (뒤가 이긴다)
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
+
+## 알림
+
+데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다. 지금은 턴 끝을 알린다 (권한 요청·질문·계획 승인 알림은 porchr-ui가 낸다).
+
+- **보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
+- **다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
+- 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다
+- 글 규칙은 `lua/porchr_code/notify/model.lua`
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 턴 끝은 알리지 않는다
 
 ## 라이선스
 

@@ -14,8 +14,9 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `layout/` | `porchr-code.layout` | The layout: session tree on the left \| middle column (conversation pane, answer pane, input box, header line) \| context board on the right. The tree floats when the screen is narrower than 100 columns, the board when tree + board + 60 columns of conversation don't fit |
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
-| `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line and hint line (see "Status lines" below) |
+| `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line, hint line and the mode in the input box title (see "Status lines" below) |
 | `transcript/` | `porchr-code.transcript` | Conversation decorations: the turn-end line (see "Conversation decorations" below) |
+| `notify/` | `porchr-code.notify` | When and with what text to send desktop notifications: turn ends (see "Notifications" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
 
@@ -88,9 +89,10 @@ The lines around the input box and at the bottom of the conversation pane, drawn
 - **Progress line** (window `progress`, the last line of the conversation pane, hidden when there is nothing to show): always English, like the Claude Code terminal, `✻ Thinking… (12s · ↓ 1.2k tokens) · (running tool) · <key> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, an installed·running version difference, MCP servers still connecting. While the input box is hidden, the mode comes first. The spinning glyph is a chunk `anim`
 - **Tasks line** (window `tasks`, under the input box): the background tasks line `↻ 2 background · …` and the running subs line `⇉ 2 running subs · …`, each only while there is something
 - **Hint line** (window `footer`, the bottom line): the keys of the built-in keymap or of the keymap plugin's mode
-- **Options** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (default `true`; porchr-nvim sets `false`), `porchr.opt.header_buttons` (default `true`)
+- **Input box title** (engine window `input`): ` Input · NORMAL · d2 `, the keymap plugin mode's name and the keys being pressed (vim showcmd, only while you are in the input box). It sets only the title (`porchr.win.set_config("input", { title })`: the input box border and padding stay porchr-ui's default or what another plugin set). It sets the title again whenever the mode changes, so to set the input box title yourself (your `init.lua`), use `porchr.opt.input_title = false`
+- **Options** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (default `true`; porchr-nvim sets `false`), `porchr.opt.header_buttons` (default `true`), `porchr.opt.input_title` (default `true`; `false` leaves the input box title alone)
 - **Highlights:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (and porchr-ui's `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`). Icons: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (the `nerd` set in `theme/` has its own for the first three)
-- Without this plugin (`[ui] disable = ["porchr-code.statusline"]`), porchr-ui shows only its minimal status line `<session id> · <state> · <permission mode>` in the header line's place
+- Without this plugin (`[ui] disable = ["porchr-code.statusline"]`), porchr-ui shows only its minimal status line `<session id> · <state> · <permission mode>` in the header line's place, and the input box title is ` Input ` (no mode)
 
 ## Conversation decorations
 
@@ -100,6 +102,16 @@ porchr-ui draws the conversation text (agent text, Markdown, tool results); the 
 - **Highlights:** porchr-ui's `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui picks one from why the turn ended)
 - Block markers, folded-line text and tool summary lines stay porchr-ui's default (porchr-ui's icon names and highlights: the glyphs come from the icon set in `theme/`, the colors from the theme). To change them, set the same kind in your `init.lua` (the later one wins)
 - Without this plugin (`[ui] disable = ["porchr-code.transcript"]`), porchr-ui draws its minimal turn-end line `Turn ended (end_turn) · 30s` (following `lang`)
+
+## Notifications
+
+The `notify` plugin decides when and with what text to send a desktop notification; porchr-ui sends it (bell, OSC 9, OSC 777, wrapped when inside tmux: `porchr.desktop_notify`). The method is `[ui] notify` in the settings file. For now it notifies turn ends (porchr-ui sends the permission request, question and plan approval notifications).
+
+- **The session you are viewing:** `Turn finished` when a turn ends, `Turn ended with an error`, `The agent exited during the turn` (following `lang`). A turn you stopped isn't notified, nor are the past turn ends porchr-ui receives again when it opens a session. The agent's text isn't put in
+- **Other sessions:** with `[ui] notify_scope = "all"` in the settings file, when a session in a turn becomes idle or exited (also when its next turn starts right after)
+- The title is `porchr · <session name>` (the first 8 characters of the session id when it has no name). With `[ui] notify_turn_end = false` in the settings file, turn ends aren't notified
+- The rules are in `lua/porchr_code/notify/model.lua`
+- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), turn ends aren't notified
 
 ## License
 
