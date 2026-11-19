@@ -15,6 +15,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
 | `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line and hint line (see "Status lines" below) |
+| `transcript/` | `porchr-code.transcript` | Conversation decorations: the turn-end line (see "Conversation decorations" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
 
@@ -90,6 +91,15 @@ The lines around the input box and at the bottom of the conversation pane, drawn
 - **Options** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (default `true`; porchr-nvim sets `false`), `porchr.opt.header_buttons` (default `true`)
 - **Highlights:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (and porchr-ui's `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`). Icons: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (the `nerd` set in `theme/` has its own for the first three)
 - Without this plugin (`[ui] disable = ["porchr-code.statusline"]`), porchr-ui shows only its minimal status line `<session id> · <state> · <permission mode>` in the header line's place
+
+## Conversation decorations
+
+porchr-ui draws the conversation text (agent text, Markdown, tool results); the four decorations around it (block markers, folded-line text, tool summary lines, the turn-end line) are set by plugins with `porchr.transcript.decorate`. The `transcript` plugin sets the turn-end line.
+
+- **Turn-end line:** the Claude Code terminal's shape, `✻ Worked for 30s · done 3:10 AM`. Always English whatever `lang` is set (like the progress line). The time taken is from the turn's start to its end; the clock is 12-hour, with the date first when it isn't today (`Nov 17 3:10 AM`). Interrupted `✻ Interrupted after 12s · 3:10 AM`; the agent process ending, the porchr core restarting and ending with an error have their own words and colors; when there are error texts, ` · errors 2` (porchr-ui shows the texts when you open the line). The rules are in `lua/porchr_code/transcript/model.lua`
+- **Highlights:** porchr-ui's `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui picks one from why the turn ended)
+- Block markers, folded-line text and tool summary lines stay porchr-ui's default (porchr-ui's icon names and highlights: the glyphs come from the icon set in `theme/`, the colors from the theme). To change them, set the same kind in your `init.lua` (the later one wins)
+- Without this plugin (`[ui] disable = ["porchr-code.transcript"]`), porchr-ui draws its minimal turn-end line `Turn ended (end_turn) · 30s` (following `lang`)
 
 ## License
 
