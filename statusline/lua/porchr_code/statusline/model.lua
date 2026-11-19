@@ -341,7 +341,7 @@ function M.header(c, width, now, buttons)
   return M.join(lspans, rspans, full, buttons)
 end
 
--- 왼쪽 조각 + 빈칸 + 오른쪽 조각으로 폭 width 한 줄. 버튼(F2)은 양 끝, 버튼 칸만큼 가운데가 좁다
+-- 왼쪽 조각 + 빈칸 + 오른쪽 조각으로 폭 width 한 줄. 트리·보드 버튼은 양 끝, 버튼 칸만큼 가운데가 좁다
 function M.join(lspans, rspans, width, buttons)
   local line = {}
   if buttons and buttons.left then line[#line + 1] = buttons.left end
@@ -474,14 +474,18 @@ function M.running_subs(sessions, session_id)
   local me = by[session_id]
   local main = session_id
   if me and me.parent_session_id and by[me.parent_session_id] then main = me.parent_session_id end
-  local v = {}
-  for _, i in ipairs(sessions or {}) do
+  local v, at = {}, {}
+  for k, i in ipairs(sessions or {}) do
     local turning = i.state == "running" or i.state == "awaiting_permission"
-    if i.parent_session_id == main and (turning or (i.queued_messages or 0) > 0) then v[#v + 1] = i end
+    if i.parent_session_id == main and (turning or (i.queued_messages or 0) > 0) then
+      v[#v + 1] = i
+      at[i] = k
+    end
   end
+  -- 만든 차례, 같으면 목록 차례 그대로
   table.sort(v, function(a, b)
     if a.created_ts ~= b.created_ts then return a.created_ts < b.created_ts end
-    return a.session_id < b.session_id
+    return at[a] < at[b]
   end)
   return v
 end
