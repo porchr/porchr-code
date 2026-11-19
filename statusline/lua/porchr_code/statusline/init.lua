@@ -7,7 +7,8 @@
 -- 머리줄 양 끝에는 세션 트리·맥락 보드 켜기 버튼 (◧ ◨, 누르면 tree.toggle·board.toggle: 그 플러그인이 있을 때만).
 -- 입력창(엔진 창 input) 제목에 모드와 누르는 중인 키를 보인다 (` 입력 · NORMAL · d2 `, porchr.win.set_config로 제목만: 테두리·여백은 그대로).
 --
--- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리·보드 버튼)
+-- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리·보드 버튼),
+-- input_title (기본 true: 입력창 제목. false면 이 플러그인은 입력창 제목을 정하지 않는다: 사용자 init.lua에서 제목을 정할 때)
 local P = porchr
 local model = require("porchr_code.statusline.model")
 
@@ -66,6 +67,7 @@ local TEXT = {
 -- 옵션 기본값 (이 플러그인의 옵션이다. 먼저 읽은 조작 플러그인·사용자 init.lua가 바꾼 것을 쓴다: 그릴 때 읽는다)
 if P.opt.hintline == nil then P.opt.hintline = true end
 if P.opt.header_buttons == nil then P.opt.header_buttons = true end
+if P.opt.input_title == nil then P.opt.input_title = true end
 
 -- 이름표 기본값 (테마 파일·사용자가 정한 것을 덮지 않는다)
 local function hl(name, def)
@@ -233,8 +235,7 @@ local function current(sessions, id)
   return nil
 end
 
-local function context()
-  local st = P.state() or {}
+local function context(st)
   local s = P.status()
   if not s then return nil end
   local sessions = P.sessions() or {}
@@ -268,10 +269,14 @@ local function context()
   }
 end
 
--- 입력창 제목: 바뀌었을 때만 엔진 창의 제목을 바꾼다
+-- 입력창 제목: 바뀌었을 때만 엔진 창의 제목을 바꾼다 (옵션 input_title = false면 정하지 않는다)
 local input_title = nil
-local function put_input_title()
-  local t = model.input_title(P.state() or {}, TEXT)
+local function put_input_title(st)
+  if P.opt.input_title == false then
+    input_title = nil
+    return
+  end
+  local t = model.input_title(st, TEXT)
   if t ~= input_title then
     input_title = t
     P.win.set_config("input", { title = t })
@@ -279,8 +284,9 @@ local function put_input_title()
 end
 
 render = function()
-  put_input_title()
-  local c = context()
+  local st = P.state() or {}
+  put_input_title(st)
+  local c = context(st)
   if not c then return end
   local hw = width_of("header")
   if hw then put("header", { model.header(c, hw, os.time(), M.buttons()) }) end
