@@ -15,6 +15,7 @@
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
 | `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄 (아래 "상태 줄") |
+| `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
 
@@ -90,6 +91,15 @@
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`)
 - **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그린다
+
+## 대화 창 꾸밈
+
+대화 글(에이전트 글·Markdown·도구 결과)은 porchr-ui가 그리고, 그 둘레의 꾸밈 넷(블록 머리표·접힌 줄 글·도구 요약 줄·턴 끝 줄)은 플러그인이 `porchr.transcript.decorate`로 정한다. `transcript` 플러그인은 그중 턴 끝 줄을 놓는다.
+
+- **턴 끝 줄:** Claude Code 터미널 모양 `✻ Worked for 30s · done 3:10 AM`. 설정 `lang`과 상관없이 영어 하나다 (진행 줄과 같다). 걸린 시간은 턴 시작부터 끝까지, 시각은 12시간제이고 오늘이 아니면 앞에 날짜(`Nov 17 3:10 AM`). 멈춤 `✻ Interrupted after 12s · 3:10 AM`, 에이전트 프로세스 끝남·porchr 코어 다시 뜸·오류로 끝남은 다른 말과 색, 오류 글이 있으면 ` · errors 2` (그 글은 줄을 펴면 porchr-ui가 보인다). 글 규칙은 `lua/porchr_code/transcript/model.lua`
+- **이름표:** porchr-ui의 `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui가 턴이 끝난 까닭으로 고른다)
+- 블록 머리표·접힌 줄 글·도구 요약 줄은 porchr-ui 기본 그대로다 (porchr-ui의 아이콘 이름과 이름표: 아이콘 글리프는 `theme/`의 세트, 색은 테마). 바꾸려면 사용자 `init.lua`에서 같은 종류를 놓는다 (뒤가 이긴다)
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
 
 ## 라이선스
 
