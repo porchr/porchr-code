@@ -1,0 +1,25 @@
+-- porchr-code notify의 글 규칙: 받은 값(턴 끝 이벤트·세션 목록)을 고치지 않고 알림 글만 고른다. 에이전트의 글은 넣지 않는다
+-- (잘라 넣으면 PHILOSOPHY 1번: 출력은 편집하지 않고 모두 보여 준다)
+local M = {}
+
+-- 세션의 보이는 이름 (이름이 없으면 세션 id 앞 8글자): 세션 고르기·트리와 같다
+function M.label(s)
+  if s.title then return s.title end
+  return tostring(s.session_id or ""):sub(1, 8)
+end
+
+-- 보는 세션의 턴 끝 이벤트(`turn_ended`의 payload) → 알림 글. 사용자가 멈춘 턴(`cancelled`: 멈췄거나 다른 곳에서 지웠다)은 nil
+function M.turn_end(p, text)
+  if p.stopReason == "cancelled" then return nil end
+  if p.stopReason == "process_exited" then return text.agent_exited end
+  if p.isError then return text.turn_failed end
+  return text.turn_ended
+end
+
+-- 다른 세션이 턴을 마쳤다 (`on_ui("sessions")`의 ended 한 줄: 쉼이면 턴 끝, 끝남이면 에이전트가 턴 도중에 끝났다)
+function M.ended(e, text)
+  if e.state == "exited" then return text.agent_exited end
+  return text.turn_ended
+end
+
+return M
