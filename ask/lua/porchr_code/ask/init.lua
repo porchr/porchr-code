@@ -108,8 +108,12 @@ local function prefixed(head, text, width, head_style, style)
   local pw = P.str.width(head)
   local out = {}
   for k, l in ipairs(wrap(text, width - pw)) do
-    local h = k == 1 and head or string.rep(" ", pw)
-    out[#out + 1] = { { h, head_style }, { l, style } }
+    -- 다음 줄의 들여쓰기는 꾸밈 없이 (머리표만 머리 꾸밈)
+    if k == 1 then
+      out[#out + 1] = { { head, head_style }, { l, style } }
+    else
+      out[#out + 1] = { { string.rep(" ", pw) }, { l, style } }
+    end
   end
   return out
 end
