@@ -4,7 +4,7 @@ English · [한국어](README.ko.md)
 
 The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-ui is a drawing engine: it draws the conversation and the input text, and plugins define everything else on screen (layout, panes, themes, icons). This repository is the bundle of plugins that makes up porchr's default screen.
 
-> Work in progress. The screen moves out of porchr-ui into this bundle one part at a time (themes → layout and session tree → context board → …). Until then porchr-ui still draws the parts that have not moved (context board, answer pane, header line, pickers, …).
+> Work in progress. The screen moves out of porchr-ui into this bundle one part at a time (themes → layout and session tree → context board → header line → …). Until then porchr-ui still draws the parts that have not moved (answer pane, header line, pickers, …).
 
 ## What is in it
 
@@ -13,6 +13,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `theme/` | `porchr-code.theme` | The themes `terminal` (follows the terminal's ANSI colors, the default), `catppuccin-mocha`, `catppuccin-latte`, and the `nerd` icon set |
 | `layout/` | `porchr-code.layout` | The layout: session tree on the left \| middle column (conversation pane, answer pane, input box, header line) \| context board on the right. The tree floats when the screen is narrower than 100 columns, the board when tree + board + 60 columns of conversation don't fit |
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
+| `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
 
@@ -52,6 +53,29 @@ On the left, from the top of the screen to the bottom (floats when narrow and cl
 | `V` → `j k gg G` → `Enter` / `d` / `Esc` | Select multiple: range → select·unselect (closes the range) / Delete the selected ones / Stop |
 
 With the built-in keymap (no keymap plugin): `↑` `↓` `Home` `End` `←` `→` `PgUp` `PgDn` `H` `M` `Enter` `Del` `Esc` in the tree.
+
+## Context board
+
+On the right, from the top of the screen to the bottom (floats when tree + board + 60 columns of conversation don't fit, and closes when you leave it). Claude writes decisions, open questions, to-dos and notes with the porchr MCP tools (it doesn't ask). The source is `board.md` in the session folder (the porchr core keeps it), so if you edit it directly the board changes about a second later (`porchr board <session> --path`). Sections are the four built-in ones, then the config file's `[board] sections` (all sessions), then this session's own sections; inside a section, finished items sink to the bottom. Each item shows its marker, its text (wrapped), the turn of its original message on the right (`#4`), and up to three lines of details. **After you pick with Enter·`p` in the board, the conversation pane stays on that message even when you go to the input box** (you write while looking at the board and that message). After you send, it follows the bottom again.
+
+- **Open:** built-in Ctrl+P, or `<leader>mm` with porchr-nvim (action `board.toggle`: opening moves to the board; in the board, it closes and goes back to the window you came from)
+- **Add·edit window:** the first line is the text, the lines after it (Alt+Enter, Shift+Enter or Ctrl+J) are the details (dimmed, `BoardDetail`). `Tab`·`Shift+Tab` change the section (user sections too), `Enter` saves, `Esc`·`Ctrl+C` cancel. Only what changed is sent
+- **Options** (`~/.config/porchr/init.lua`): `porchr.opt.board_width` (default 36, 24–80), `porchr.opt.board_open` (default `false`: open at launch, without moving the focus there)
+- **Actions** (to bind other keys): `board.toggle`, `board.add_block`, `board.down/up/first/last` (count prefix), `board.prev_section/next_section`, `board.half_down/half_up`, `board.open`, `board.preview`, `board.add`, `board.edit`, `board.done`, `board.delete`, `board.fold`, `board.section_add`, `board.info`, `board.copy_prev`. Actions inside the board only work while you are in the board. `board.show` (args `{ id }`) opens the board on an item: porchr-ui calls it for a board item picked in search sessions
+- **Board width in a layout:** another layout function asks `require("porchr_code.board").width()`
+- **Highlights:** `BoardSection`, `BoardDecision`, `BoardQuestion`, `BoardTodo`, `BoardNote`, `BoardCustom`, `BoardDone`, `BoardDetail`, `BoardTurn`, `BoardCursor` (and `BoardSectionBold`, `BoardDimBold`, `BoardDoneBold`, `BoardEditBorder`). Icons: `BoardDecision` `◆`, `BoardQuestion` `?`, `BoardTodo` `○`, `BoardDone` `✓`, `BoardNote` `·`, `BoardCustom` `▪` (the `nerd` set in `theme/` has its own)
+
+**Keys** (this plugin binds them when the keymap plugin is porchr-nvim. Inside the board they work only in the board window, `win = "board"`. Ctrl+l enters the board and Ctrl+h goes back to the conversation side. The basic vim motions are left out of the `?` help):
+
+| Key | What it does |
+|---|---|
+| `<leader>mm` / `<leader>ma` | Toggle context board (opening it moves to the board) / Add the current block of the conversation pane (in visual, the selected text) to the board (an add window opens, the section starts at Notes; the original message is that block) |
+| `j` `k` `↑` `↓` `gg` `G` `{` `}` / `Ctrl+d` `Ctrl+u` / `Enter` / `p` | Move by line, move by section (count prefix) / Half page down·up / Go to the original message (that block in the conversation pane, `''` returns), on a section title close·open it / Preview (moves only the conversation pane, you stay in the board) |
+| `a` / `r` / `x` / `d` / `za` / `q` / `?` | Add to the cursor section / Edit / Mark done, again to undo (To do·Open questions·user sections) / Delete (confirm window) / Toggle section / Close board / Key help for this window |
+| `A` / `K` / `r` `d` on a session section title | Add a section to this session (first line name, Alt+Enter description) / Section·item info (source·description·original message) / Change the section name·description, delete the section (its items move to Notes). Sections for all sessions go in the config file `[board] sections` |
+| `P` | Copy from the session before (the session before `/clear` for a session opened with `/clear`, the previous step's session for a later flow step, the session it was forked from for a fork): a list of that board's items, `Tab` picks several, `Enter` copies (the cursor row if none picked). `Enter` on a copied item goes to that message in the old session. Pairs with `p` (preview) |
+
+With the built-in keymap (no keymap plugin): Ctrl+P, and `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc` in the board.
 
 ## License
 

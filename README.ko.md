@@ -4,7 +4,7 @@
 
 [porchr-ui](https://github.com/porchr/porchr-ui)의 기본 화면. porchr-ui는 그리는 엔진이다: 대화 글과 입력 글을 그리고, 화면의 나머지(배치, 창, 테마, 아이콘)는 플러그인이 정한다. 이 저장소는 porchr의 기본 화면을 이루는 플러그인 묶음이다.
 
-> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → …). 그때까지 옮기지 않은 부품(맥락 보드, 답 창, 머리줄, 고르기 창 등)은 porchr-ui가 그린다.
+> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → …). 그때까지 옮기지 않은 부품(답 창, 머리줄, 고르기 창 등)은 porchr-ui가 그린다.
 
 ## 든 것
 
@@ -13,6 +13,7 @@
 | `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`와 `nerd` 아이콘 세트 |
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(대화 창, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
+| `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
 
@@ -52,6 +53,29 @@
 | `V` → `j k gg G` → `Enter` / `d` / `Esc` | 여러 개 고르기: 범위 → 고르기·풀기(범위를 닫는다) / 고른 것 지우기 / 그만 |
 
 내장 키맵(조작 플러그인 없이)으로는 트리 안 `↑` `↓` `Home` `End` `←` `→` `PgUp` `PgDn` `H` `M` `Enter` `Del` `Esc`.
+
+## 맥락 보드
+
+오른쪽, 화면 위 끝부터 아래 끝까지 (트리 + 보드 + 대화 60칸이 안 들어가면 떠 있는 창, 나가면 닫힌다). Claude가 porchr MCP 도구로 결정·정할 것·할 일·메모를 적는다 (묻지 않는다). 원본은 세션 폴더의 `board.md`(porchr 코어가 갖는다)라 직접 고쳐도 1초쯤 뒤 보드가 바뀐다 (`porchr board <세션> --path`). 칸은 기본 넷 → 설정 파일 `[board] sections`(모든 세션) → 이 세션의 칸 차례이고, 칸 안에서 끝난 항목은 맨 아래로 간다. 항목마다 머리표, 글(감싼다), 오른쪽에 원래 메시지의 턴(`#4`), 자세히 3줄까지. **보드에서 Enter·`p`로 고른 뒤 입력창으로 가도 대화 창은 그 메시지에 남는다** (보드와 그 메시지를 보며 쓴다). 보내면 다시 맨 아래를 따라간다.
+
+- **열기:** 내장 Ctrl+P, porchr-nvim이면 `<leader>mm` (동작 `board.toggle`: 열면 보드로 간다. 보드에서는 닫고 들어오기 전 창으로)
+- **더하기·고치기 창:** 첫 줄이 글, 다음 줄부터(Alt+Enter·Shift+Enter·Ctrl+J) 자세히(흐리게, `BoardDetail`). `Tab`·`Shift+Tab` 칸 바꾸기(사용자 칸까지), `Enter` 저장, `Esc`·`Ctrl+C` 그만. 바뀐 것만 보낸다
+- **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.board_width` (기본 36, 24~80), `porchr.opt.board_open` (기본 `false`: 띄울 때 열어 두기, 보드로 가지는 않는다)
+- **동작** (다른 키에 묶을 때): `board.toggle`, `board.add_block`, `board.down/up/first/last` (숫자 접두), `board.prev_section/next_section`, `board.half_down/half_up`, `board.open`, `board.preview`, `board.add`, `board.edit`, `board.done`, `board.delete`, `board.fold`, `board.section_add`, `board.info`, `board.copy_prev`. 보드 안 동작은 보드에 있을 때만 먹는다. `board.show`(인자 `{ id }`)는 보드를 그 항목에 연다: 세션 찾기에서 고른 보드 항목에 porchr-ui가 부른다
+- **배치에서 보드 폭:** 다른 배치 함수는 `require("porchr_code.board").width()`로 묻는다
+- **이름표:** `BoardSection`, `BoardDecision`, `BoardQuestion`, `BoardTodo`, `BoardNote`, `BoardCustom`, `BoardDone`, `BoardDetail`, `BoardTurn`, `BoardCursor` (와 `BoardSectionBold`, `BoardDimBold`, `BoardDoneBold`, `BoardEditBorder`). 아이콘: `BoardDecision` `◆`, `BoardQuestion` `?`, `BoardTodo` `○`, `BoardDone` `✓`, `BoardNote` `·`, `BoardCustom` `▪` (`theme/`의 `nerd` 세트는 제 것)
+
+**키** (조작 플러그인이 porchr-nvim이면 이 플러그인이 묶는다. 보드 안 키는 보드 창에서만, `win = "board"`. Ctrl+l로 보드에 들어가고 Ctrl+h로 대화 쪽으로 나온다. 기본 vim 이동은 `?` 도움말에서 뺀다):
+
+| 키 | 하는 일 |
+|---|---|
+| `<leader>mm` / `<leader>ma` | 맥락 보드 열기/닫기 (열면 보드로) / 대화 창의 지금 블록(visual이면 고른 글)을 보드에 (더하기 창이 뜬다, 칸은 메모부터, 원래 메시지는 그 블록) |
+| `j` `k` `↑` `↓` `gg` `G` `{` `}` / `Ctrl+d` `Ctrl+u` / `Enter` / `p` | 줄 이동, 칸 단위 이동 (숫자 접두) / 반 화면 아래·위 / 원래 메시지로 (대화 창의 그 블록, `''`로 돌아온다), 칸 제목이면 접기·펴기 / 미리 보기 (대화 창만 옮기고 보드에 남는다) |
+| `a` / `r` / `x` / `d` / `za` / `q` / `?` | 커서 칸에 더하기 / 고치기 / 끝 표시, 다시 누르면 풀기 (할 일·정할 것·사용자 칸) / 지우기 (확인 창) / 칸 접기·펴기 / 보드 닫기 / 이 창의 키 도움말 |
+| `A` / `K` / 세션 칸 제목에서 `r` `d` | 이 세션에 칸 더하기 (첫 줄 이름, Alt+Enter 설명) / 칸·항목 정보 (출처·설명·원래 메시지) / 칸 이름·설명 바꾸기, 칸 지우기 (항목은 메모로). 모든 세션에 둘 칸은 설정 파일 `[board] sections` |
+| `P` | 앞 세션에서 가져오기 (`/clear`로 연 세션이면 `/clear` 앞 세션, 흐름의 다음 단계면 앞 단계 세션, fork한 세션이면 fork 앞 세션): 그 보드의 항목 목록 창, `Tab`으로 여럿 고르고 `Enter`로 복사 (고른 것이 없으면 커서 줄). 가져온 항목의 `Enter`는 앞 세션의 그 메시지로. `p`(미리 보기)의 짝 |
+
+내장 키맵이면 (조작 플러그인 없이): Ctrl+P, 보드에서 `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc`.
 
 ## 라이선스
 
