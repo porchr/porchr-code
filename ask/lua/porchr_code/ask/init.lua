@@ -383,6 +383,12 @@ end
 -- 키 하나: f가 false를 돌려주면 이 창이 받지 않은 키 (조작 플러그인·글 받는 칸으로 간다)
 local function key(lhs, f)
   P.keymap.set("normal", lhs, function()
+    -- 엔진 최소판이 이 창 위에 떠 답 창 키를 받는 중이면 이 창 키는 받지 않는다 (j k는 엔진 동작으로 최소판의 답 줄을)
+    if (P.state() or {}).ask_minimal then
+      if lhs == "j" then P.action("block.next") return end
+      if lhs == "k" then P.action("block.prev") return end
+      return false
+    end
     if not (ask and st) then return false end
     local r = f()
     if r == false then return false end
