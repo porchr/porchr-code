@@ -641,7 +641,12 @@ sync = function()
     t.current = s.session_id
     model.cancel(t)
   end
-  focused = s.focus == "tree"
+  -- 포커스 이벤트를 놓쳤으면 (지난 이벤트를 다시 받는 동안) 커서 줄 바탕도 맞춘다
+  local f = s.focus == "tree"
+  if f ~= focused then
+    focused = f
+    if win then P.win.set_config(win, { cursorline = focused }) end
+  end
 end
 
 P.on_ui("resize", function(ev)
