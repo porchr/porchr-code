@@ -5,6 +5,7 @@
 -- (Claude Code 진행 줄 모양), 나머지는 lang을 따른다.
 --
 -- 머리줄 양 끝에는 세션 트리·맥락 보드 켜기 버튼 (◧ ◨, 누르면 tree.toggle·board.toggle: 그 플러그인이 있을 때만).
+-- 입력창(엔진 창 input) 제목에 모드와 누르는 중인 키를 보인다 (` 입력 · NORMAL · d2 `, porchr.win.set_config로 제목만: 테두리·여백은 그대로).
 --
 -- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리·보드 버튼)
 local P = porchr
@@ -19,6 +20,7 @@ local function L(ko_text, en_text)
 end
 
 local TEXT = {
+  input = L("입력", "Input"),
   disconnected = L("[코어와 연결 끊김]", "[Disconnected from the core]"),
   sub_of = L("%s의 sub", "sub of %s"),
   background_count = L("백그라운드 %d", "%d background"),
@@ -266,7 +268,18 @@ local function context()
   }
 end
 
+-- 입력창 제목: 바뀌었을 때만 엔진 창의 제목을 바꾼다
+local input_title = nil
+local function put_input_title()
+  local t = model.input_title(P.state() or {}, TEXT)
+  if t ~= input_title then
+    input_title = t
+    P.win.set_config("input", { title = t })
+  end
+end
+
 render = function()
+  put_input_title()
   local c = context()
   if not c then return end
   local hw = width_of("header")
@@ -316,7 +329,7 @@ local function follow_cwd()
   end
 end
 
-for _, kind in ipairs({ "resize", "status", "usage", "search", "sessions", "focus", "mode" }) do
+for _, kind in ipairs({ "resize", "status", "usage", "search", "sessions", "focus", "mode", "keys" }) do
   P.on_ui(kind, function() render() end)
 end
 P.on_ui("session", function()

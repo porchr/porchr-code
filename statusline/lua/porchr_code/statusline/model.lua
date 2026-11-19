@@ -358,6 +358,14 @@ end
 
 -- ── 진행 줄 (대화 창 맨 아래): 턴 진행·답 대기·다른 세션 답 대기·판 차이·MCP 연결 중. 글은 설정 lang과 상관없이 영어 하나 ──
 -- 보여 줄 것이 없으면 nil
+-- 입력창 제목 (엔진 창 input의 틀, 로드맵 UP-5c): ` 입력 · NORMAL · d2 `. 모드 이름표(조작 플러그인의 모드), 누르는 중인 키(vim showcmd)는
+-- 입력창에 포커스가 있을 때만. 조작 플러그인이 없으면(모드가 없다) ` 입력 `
+function M.input_title(st, text)
+  local mode = st.mode_label and (" · " .. st.mode_label) or ""
+  local keys = (st.showcmd and st.focus == "input") and (" · " .. st.showcmd) or ""
+  return " " .. text.input .. mode .. keys .. " "
+end
+
 function M.progress(c)
   local s = c.status
   local st = c.state
