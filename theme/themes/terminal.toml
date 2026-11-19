@@ -1,0 +1,35 @@
+# porchr 기본 화면 테마 (porchr-code theme 플러그인): terminal
+# 터미널의 ANSI 16색을 써서 터미널 테마(Ghostty 등)를 따른다. 바탕은 칠하지 않는다 (밝은 터미널이면 catppuccin-latte를 고른다).
+# Claude Code 터미널을 따라간 몇 이름표(머리줄 권한 모드·진행 줄·턴 끝 줄·사용자 글)는 Claude Code 어두운 테마의 256색 값이다.
+# 이 파일을 ~/.config/porchr/themes/에 복사해 고치면 같은 이름의 이 테마 대신 쓴다. 이름표 목록은 porchr-ui src/theme.rs와 각 부품 플러그인
+name = "terminal"
+desc = { en = "Follows the terminal colors (ANSI 16)", ko = "터미널 색을 따른다 (ANSI 16색)" }
+
+[hl]
+# 기본 이름표 (부품 이름표는 적지 않으면 이것들을 따라간다)
+Normal = {}
+NormalFloat = { link = "Normal" }
+Dim = { fg = "dark-gray" }
+Accent = { fg = "cyan" }
+Attention = { fg = "magenta" }
+Ok = { fg = "green" }
+Warn = { fg = "yellow" }
+Error = { fg = "red" }
+Info = { fg = "blue" }
+Visual = { reverse = true }
+Search = { fg = "black", bg = "yellow" }
+CurSearch = { fg = "black", bg = "light-red" }
+Yank = { fg = "black", bg = "yellow" }
+
+# Claude Code 2.1.326 터미널 어두운 테마의 256색 (진행 줄 글리프·상태 말 174, 괄호·키 안내 246, 턴 끝 줄 246, 사용자 글 바탕 237·❯ 246·글 231).
+# 머리줄 권한 모드는 2.1.327 모드 줄 색: auto 220, plan 73, acceptEdits 147, manual(default) 246 (bypass는 Claude Code의 211 대신 빨강 그대로)
+PermissionAuto = { fg = "220" }
+PermissionPlan = { fg = "73" }
+PermissionAcceptEdits = { fg = "147" }
+PermissionDefault = { fg = "246" }
+AgentVerb = { fg = "174" }
+AgentDetail = { fg = "246" }
+TurnEnd = { fg = "246" }
+UserPrompt = { fg = "231" }
+UserPromptMark = { fg = "246" }
+UserPromptBg = { bg = "237" }
