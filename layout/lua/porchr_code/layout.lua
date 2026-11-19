@@ -1,7 +1,7 @@
 -- porchr-code의 기본 배치. 왼쪽 세션 트리(좁으면 떠 있는 창) | 가운데 칸 | 오른쪽 맥락 보드(트리 + 보드 + 대화 60칸이 안 들어가면
 -- 떠 있는 창). 가운데 칸은 위에서 아래로 [대화 칸(위 여백, 대화 창, 진행 줄) / 사이 줄 / 답 창 / 입력창 + 작업 줄 + 머리줄(화면의
 -- 50%까지) / 바닥 줄]. 아래 것이 먼저 자리를 잡고 대화 창이 남은 칸을 갖는다.
--- 창 이름: 엔진 창 transcript·input, 옮기는 동안 엔진이 그리는 permission, 진행 줄 progress·작업 줄 tasks·머리줄 header·바닥 안내 줄 footer
+-- 창 이름: 엔진 창 transcript·input, 답 창 permission (이 묶음의 ask 플러그인, 없으면 엔진의 최소판 답 고르기), 진행 줄 progress·작업 줄 tasks·머리줄 header·바닥 안내 줄 footer
 -- (이 묶음의 statusline 플러그인), 세션 트리 tree·맥락 보드 board (이 묶음의 tree·board 플러그인). 배치 함수는 화면 크기가 바뀔 때, 창이 열리고 닫힐 때, porchr.layout.refresh() 때만 다시 불린다
 local M = {}
 

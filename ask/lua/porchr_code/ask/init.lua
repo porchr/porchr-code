@@ -86,14 +86,13 @@ P.win.open(buf, {
   winhl = { WinBorder = "AskBorderFocused", WinBorderNC = "AskBorder" },
   -- 숫자 접두·연산자보다 이 창의 키가 먼저 (숫자는 바로 답), 받지 않는 키는 조작 플러그인으로
   keys_first = true,
-  cursor = "none",
+  -- 창 커서 = 고른 답 줄 (엔진은 그 줄이 보일 때만 이 창이 요청을 보인다고 친다: 낮은 창에서 보이지 않는 줄을 확정하지 않게). 칠하지는 않는다
+  cursor = "plugin",
 })
 P.win.hide(WIN, true)
 
 -- 지금 맨 앞 요청과 그 상태
 local ask, st = nil, nil
--- 답 창에 오기 전 창 (Esc로 돌아간다)
-local before = "input"
 -- 마지막으로 정한 창 설정 (바뀔 때만 다시 정한다: 정할 때마다 배치를 다시 푼다)
 local shown = { title = nil, content = nil, prompt = nil, hidden = true }
 
@@ -218,6 +217,7 @@ end
 -- 답 줄 위(before)·글 받는 칸 아래(after)의 줄들
 local function rest_lines(width)
   local before_prompt = { { { "" } } }
+  local selected_at = nil
   local is_focused = focused()
   local multi = model.multi(st, ask)
   local rows = model.rows(st, ask)
@@ -230,6 +230,7 @@ local function rest_lines(width)
     local head = mark .. i .. ". " .. check
     local text = desc and (label .. "  " .. desc) or label
     local style = selected and "AskSelected" or nil
+    if selected then selected_at = #before_prompt + 1 end
     for k, l in ipairs(prefixed(head, text, width, style, style)) do
       -- 설명은 흐리게: 설명만 있는 줄은 통째로
       if k > 1 and desc and not selected then l = { { l[1][1] .. l[2][1], "Dim" } } end
@@ -263,7 +264,7 @@ local function rest_lines(width)
     hint = table.concat(h, " · ")
   end
   extend(after, styled(hint, width, "AskHint"))
-  return before_prompt, after
+  return before_prompt, after, selected_at
 end
 
 local submit
@@ -281,7 +282,7 @@ local function render()
   local view = P.win.get_view(WIN)
   local width = math.max(view.width or 0, 8)
   local body, title = body_and_title(width, #asks)
-  local rb, ra = rest_lines(width)
+  local rb, ra, selected_at = rest_lines(width)
   local inner = view.height or 0
   local body_h = math.min(math.max(inner - #rb - #ra, 0), #body)
   local max_scroll = #body - body_h
@@ -292,10 +293,13 @@ local function render()
     local shown_end = st.body_scroll + body_h
     lines[#lines] = { { string.format(TEXT.body_more, shown_end, shown_end + max_scroll - st.body_scroll), "Dim" } }
   end
+  local body_rows = #lines
   extend(lines, rb)
   local prompt_row = #lines
   extend(lines, ra)
   P.buf.set_lines(buf, lines)
+  -- 창 커서(0부터) = 고른 답 줄, 쓰는 중이면 맨 위 (글 받는 칸은 늘 보인다)
+  P.win.set_cursor(WIN, selected_at and (body_rows + selected_at - 1) or 0)
   local cfg = {}
   if shown.title ~= title then
     cfg.title = { { title } }
@@ -340,9 +344,10 @@ local function sync()
       if st.text then st.text.fresh = true end
     end
     ask = a
-    P.ask.claim(a.request_id)
   end
   render()
+  -- 맡기는 다 그린 뒤에 (그리다 오류가 나면 맡지 않아 엔진 최소판이 뜬다)
+  if ask then P.ask.claim(ask.request_id) end
 end
 
 -- 할 일 (model.confirm·submit_text가 돌려준 것)을 엔진에
@@ -424,10 +429,8 @@ key("<Esc>", function()
     return
   end
   st.warning = nil
-  -- 답 창에 오기 전 창으로 (그 창이 닫혔으면 입력창, 입력창이 꺼져 있으면 엔진이 대화 창으로)
-  local back = before
-  if back ~= "input" and back ~= "transcript" and P.win.get(back) == nil then back = "input" end
-  P.win.focus(back)
+  -- 답 창에 오기 전 창으로: 엔진 동작 ask.leave (곁 창을 지나 들어왔으면 그 앞 창, 그 창이 없으면 엔진이 고른다. 엔진 최소판의 Esc와 같다)
+  P.action("ask.leave")
 end)
 key("<CR>", function()
   if not choosing() then
@@ -472,7 +475,6 @@ P.on_ui("win", function(ev)
   if ev.name == WIN then render() end
 end)
 P.on_ui("focus", function(ev)
-  if ev.to == WIN and ev.from and ev.from ~= WIN then before = ev.from end
   if ev.to == WIN or ev.from == WIN then render() end
 end)
 

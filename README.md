@@ -110,7 +110,7 @@ The `ask` plugin draws the answer pane (window `permission`, between the convers
 
 - **Keys:** ↑↓·Ctrl+P/N choose (with porchr-nvim also `j` `k`), digits answer at once, Enter confirms, Esc leaves (the request waits; Tab or `<leader>aa` comes back), ←→ between questions, Space checks in a multiple choice question, PgUp/PgDn scroll a long plan·report·message, Home·End. **Letter keys aren't answers.** Keys the pane doesn't take (Space as leader, Tab, Ctrl+h/j/k/l …) go to the keymap plugin
 - **Writing:** "Reject and write a message…", "Write your own…" and text·number questions open a text field under the answer rows (Enter sends, Esc goes back to choosing, Ctrl+C clears)
-- **What porchr-ui keeps:** for any answer pane plugin, porchr-ui doesn't take an answer in the first 0.3 seconds after the request shows, nor an Enter right after a letter key the pane didn't take (with a Korean input source on, ㅛ+Enter); the pane shows why. Moving the focus to the answer pane when a request comes (while the input box is empty) is porchr-ui's too
+- **What porchr-ui keeps:** for any answer pane plugin, porchr-ui takes an answer only while the pane shows the request with its selected row on screen (this plugin tells the row as the window cursor), not in the first 0.3 seconds after the request shows nor the first confirm after a key pressed in them, not an Enter right after a letter key the pane didn't take (with a Korean input source on, ㅛ+Enter), and only from a key or click you press; the pane shows why. Moving the focus to the answer pane when a request comes (while the input box is empty) and leaving it (Esc calls `ask.leave`) are porchr-ui's too
 - **When this pane doesn't show the first request** (this plugin is off or broken, its window is hidden or has no room, it took another request), porchr-ui shows its minimal answer picker on top of it: the same rows, text field and keys, without colors
 - **Highlights:** porchr-ui's `AskBorder`, `AskSelected`, `AskHint`, `Asking`, `Warn`, `Dim` and this plugin's `AskBorderFocused` (the border while you are in the pane; by default `AskBorder` and bold)
 - The answer rows and their keys are in `lua/porchr_code/ask/model.lua`
@@ -125,7 +125,7 @@ The `notify` plugin decides when and with what text to send a desktop notificati
 - **Turn ends, other sessions:** with `[ui] notify_scope = "all"` in the settings file, when a session in a turn becomes idle or exited (also when its next turn starts right after)
 - The title is `porchr · <session name>` (the first 8 characters of the session id when it has no name). With `[ui] notify_turn_end = false` in the settings file, turn ends aren't notified (answer waits are). With `[ui] notify = "off"` there are no desktop notifications or bells (the notice for another session's wait stays)
 - The rules are in `lua/porchr_code/notify/model.lua`
-- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), answer waits and turn ends aren't notified (porchr-ui's minimal status line still shows how many other sessions wait)
+- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), answer waits and turn ends aren't notified (how many other sessions wait still shows on the progress line of `statusline`, or on porchr-ui's minimal status line without it)
 
 ## License
 
