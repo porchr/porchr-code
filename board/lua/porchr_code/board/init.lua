@@ -763,8 +763,9 @@ end)
 
 P.on_ui("focus", function(ev)
   start()
-  -- 더하기·고치기 창을 나가면 (마우스로 밖을 눌렀다) 그만둔다: Esc와 같다
-  if ev.from == "board_edit" and edit then
+  -- 더하기·고치기 창을 나갔으면 (마우스로 밖을 눌렀다) 그만둔다: Esc와 같다. 알림의 from이 아니라 지금 포커스로 본다
+  -- (지난 이벤트를 다시 받는 동안에는 포커스를 알리지 않아, 다 받은 뒤 한 번 오는 알림의 from이 그 창이 아닐 수 있다)
+  if edit and (P.state() or {}).focus ~= "board_edit" then
     edit_close()
     if win and ev.to ~= "board" and floating() then close() end
     focused = ev.to == "board"

@@ -243,7 +243,19 @@ local function ascii_spaces(s)
   for _, sp in ipairs(WIDE_SPACES) do s = s:gsub(sp, " ") end
   return s
 end
-local function trim(s) return (ascii_spaces(s):gsub("^%s+", ""):gsub("%s+$", "")) end
+-- 앞뒤 빈칸만 뺀다 (가운데의 ASCII가 아닌 빈칸은 그대로: 자세히 줄 안의 전각 빈칸)
+local function trim(s)
+  local prev
+  repeat
+    prev = s
+    s = s:gsub("^%s+", ""):gsub("%s+$", "")
+    for _, sp in ipairs(WIDE_SPACES) do
+      if s:sub(1, #sp) == sp then s = s:sub(#sp + 1) end
+      if #s >= #sp and s:sub(-#sp) == sp then s = s:sub(1, -#sp - 1) end
+    end
+  until s == prev
+  return s
+end
 local function words(s) return trim((ascii_spaces(s):gsub("%s+", " "))) end
 
 -- 글을 (한 줄 글, 자세히)로 나눈다: 첫 줄이 글, 다음 줄부터 자세히 (앞뒤 빈칸을 빼고 빈 줄은 뺀다). 글이 비면 nil
