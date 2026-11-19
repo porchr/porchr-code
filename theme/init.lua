@@ -8,7 +8,8 @@ if porchr.opt.theme == nil or porchr.opt.theme == "" then
   porchr.opt.theme = "terminal"
 end
 
--- 엔진이 대화 글·옮기는 동안의 내장 부품(트리·보드·알림)에 쓰는 아이콘. 이름은 porchr-ui src/icons.rs의 아이콘 이름.
+-- 엔진이 대화 글·옮기는 동안의 내장 부품(보드·알림)에 쓰는 아이콘(이름은 porchr-ui src/icons.rs의 아이콘 이름)과,
+-- 이 묶음의 부품 플러그인이 porchr.icons.get으로 읽는 아이콘 (트리: FolderClosed·FolderOpen·Picked).
 -- 도는 아이콘(돌고 있는 세션·턴 진행)은 두 세트 모두 Claude Code와 같은 애니메이션이라 여기 없다.
 -- 2026-11-04~18 CaskaydiaCove Nerd Font에 다 있는 것을 확인했다
 porchr.icons.set("nerd", {
