@@ -14,6 +14,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `layout/` | `porchr-code.layout` | The layout: session tree on the left \| middle column (conversation pane, answer pane, input box, header line) \| context board on the right. The tree floats when the screen is narrower than 100 columns, the board when tree + board + 60 columns of conversation don't fit |
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
+| `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line and hint line (see "Status lines" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
 
@@ -76,6 +77,19 @@ On the right, from the top of the screen to the bottom (floats when tree + board
 | `P` | Copy from the session before (the session before `/clear` for a session opened with `/clear`, the previous step's session for a later flow step, the session it was forked from for a fork): a list of that board's items, `Tab` picks several, `Enter` copies (the cursor row if none picked). `Enter` on a copied item goes to that message in the old session. Pairs with `p` (preview) |
 
 With the built-in keymap (no keymap plugin): Ctrl+P, and `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc` in the board.
+
+## Status lines
+
+The lines around the input box and at the bottom of the conversation pane, drawn by the `statusline` plugin from what porchr-ui reads it (`porchr.status()`, `porchr.usage()`, `porchr.sessions()`). The values are the agent's as received; the plugin only shapes them.
+
+- **Header line** (window `header`, under the input box): the left in the shape of a Claude Code status line, `[Opus 5.5] | folder | branch* | ctx 34% | ses 5% (4h32m) | wk 7% (4d23h) | eff high`; the right `⏵⏵ acceptEdits · 3f2a9c1b · idle · sub of <main> · ② Analysis · ⑂ session name`, with search results, a protocol difference and a lost connection first. When it is narrow, the less important parts go first and the name shrinks before the permission mode, id and state. **At its two ends, buttons for the session tree (`◧`) and the context board (`◨`)**: click them to open and close (`tree.toggle`·`board.toggle`, shown only when those plugins are loaded)
+- **Branch:** read with `git --no-optional-locks status --porcelain=v2 --branch` (`porchr.system`, repository variables like `GIT_DIR` are not passed on): at start, on switching sessions, when the current session's turn ends, and every minute. `require("porchr_code.statusline").branch` holds what was read (folder → branch, `false` for not a repository)
+- **Progress line** (window `progress`, the last line of the conversation pane, hidden when there is nothing to show): always English, like the Claude Code terminal, `✻ Thinking… (12s · ↓ 1.2k tokens) · (running tool) · <key> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, an installed·running version difference, MCP servers still connecting. While the input box is hidden, the mode comes first. The spinning glyph is a chunk `anim`
+- **Tasks line** (window `tasks`, under the input box): the background tasks line `↻ 2 background · …` and the running subs line `⇉ 2 running subs · …`, each only while there is something
+- **Hint line** (window `footer`, the bottom line): the keys of the built-in keymap or of the keymap plugin's mode
+- **Options** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (default `true`; porchr-nvim sets `false`), `porchr.opt.header_buttons` (default `true`)
+- **Highlights:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (and porchr-ui's `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`). Icons: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (the `nerd` set in `theme/` has its own for the first three)
+- Without this plugin (`[ui] disable = ["porchr-code.statusline"]`), porchr-ui shows only its minimal status line `<session id> · <state> · <permission mode>` in the header line's place
 
 ## License
 

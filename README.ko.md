@@ -14,6 +14,7 @@
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(대화 창, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
+| `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄 (아래 "상태 줄") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
 
@@ -76,6 +77,19 @@
 | `P` | 앞 세션에서 가져오기 (`/clear`로 연 세션이면 `/clear` 앞 세션, 흐름의 다음 단계면 앞 단계 세션, fork한 세션이면 fork 앞 세션): 그 보드의 항목 목록 창, `Tab`으로 여럿 고르고 `Enter`로 복사 (고른 것이 없으면 커서 줄). 가져온 항목의 `Enter`는 앞 세션의 그 메시지로. `p`(미리 보기)의 짝 |
 
 내장 키맵이면 (조작 플러그인 없이): Ctrl+P, 보드에서 `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc`.
+
+## 상태 줄
+
+입력창 둘레와 대화 창 맨 아래의 줄들. `statusline` 플러그인이 porchr-ui가 읽어 준 값(`porchr.status()`, `porchr.usage()`, `porchr.sessions()`)으로 그린다. 값은 에이전트가 준 그대로이고 플러그인은 모양만 정한다.
+
+- **머리줄** (창 `header`, 입력창 아래): 왼쪽은 Claude Code 상태줄 모양 `[Opus 5.5] | 폴더 | 브랜치* | ctx 34% | ses 5% (4h32m) | wk 7% (4d23h) | eff high`, 오른쪽은 `⏵⏵ acceptEdits · 3f2a9c1b · idle · <main>의 sub · ② 분석 · ⑂ 세션 이름`(찾은 결과·프로토콜 다름·연결 끊김이 먼저). 좁으면 덜 중요한 것부터 빠지고, 권한 모드·id·상태보다 이름이 먼저 준다. **양 끝에 세션 트리(`◧`)·맥락 보드(`◨`) 버튼**: 누르면 열고 닫는다 (`tree.toggle`·`board.toggle`, 그 플러그인이 읽혔을 때만)
+- **브랜치:** `git --no-optional-locks status --porcelain=v2 --branch`로 읽는다 (`porchr.system`, `GIT_DIR` 같은 저장소 변수는 물려주지 않는다). 켤 때·세션을 바꿀 때·지금 세션의 턴이 끝날 때·1분마다. 읽은 것은 `require("porchr_code.statusline").branch` (폴더 → 브랜치, 저장소가 아니면 `false`)
+- **진행 줄** (창 `progress`, 대화 창 맨 아래, 보일 것이 없으면 숨는다): Claude Code 터미널처럼 늘 영어 `✻ Thinking… (12s · ↓ 1.2k tokens) · (도는 도구) · <키> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, 깐 판·도는 판 차이, 연결 중인 MCP 서버. 입력창이 숨었으면 모드가 맨 앞. 도는 글리프는 조각의 `anim`
+- **작업 줄** (창 `tasks`, 입력창 밑): 백그라운드 작업 줄 `↻ 백그라운드 2 · …`과 도는 sub 줄 `⇉ 도는 sub 2 · …`, 있을 때만
+- **바닥 안내 줄** (창 `footer`, 맨 아래 줄): 내장 키맵이나 조작 플러그인 모드의 키
+- **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`)
+- **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그린다
 
 ## 라이선스
 
