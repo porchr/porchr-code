@@ -248,6 +248,13 @@ local LSEP, RSEP = 3, 3 -- " | ", " · "
 -- 30칸까지, 모자라면 8칸까지 줄고, 그래도 모자라 권한·id·상태(keep 9 이상)까지 빼야 하면 이름을 먼저 뺀다. 그 뒤 다른 조각까지 빠져
 -- 3칸 이상 남으면 이름이 그 칸을 쓴다 (세션 id와 상태가 아직 보일 때만). buttons = { left = 조각, right = 조각 } (없으면 nil)
 function M.header(c, width, now, buttons)
+  local full = width
+  -- 버튼 칸만큼 가운데가 좁다
+  if buttons then
+    if buttons.left then width = width - W(buttons.left[1]) end
+    if buttons.right then width = width - W(buttons.right[1]) end
+    width = sat(width)
+  end
   local s = c.status
   local left = M.header_left(c, now)
   local right = M.header_right(c)
@@ -331,7 +338,7 @@ function M.header(c, width, now, buttons)
     name = name .. truncate(title, room - W(name))
     rspans[#rspans + 1] = { name, "Dim" }
   end
-  return M.join(lspans, rspans, width, buttons)
+  return M.join(lspans, rspans, full, buttons)
 end
 
 -- 왼쪽 조각 + 빈칸 + 오른쪽 조각으로 폭 width 한 줄. 버튼(F2)은 양 끝, 버튼 칸만큼 가운데가 좁다

@@ -4,7 +4,9 @@
 -- porchr.system으로 읽는다 (켤 때·세션을 바꿀 때·지금 세션의 턴이 끝날 때·1분마다). 진행 줄의 글은 설정 lang과 상관없이 영어 하나
 -- (Claude Code 진행 줄 모양), 나머지는 lang을 따른다.
 --
--- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다)
+-- 머리줄 양 끝에는 세션 트리·맥락 보드 켜기 버튼 (◧ ◨, 누르면 tree.toggle·board.toggle: 그 플러그인이 있을 때만).
+--
+-- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리·보드 버튼)
 local P = porchr
 local model = require("porchr_code.statusline.model")
 
@@ -61,6 +63,7 @@ local TEXT = {
 
 -- 옵션 기본값 (이 플러그인의 옵션이다. 먼저 읽은 조작 플러그인·사용자 init.lua가 바꾼 것을 쓴다: 그릴 때 읽는다)
 if P.opt.hintline == nil then P.opt.hintline = true end
+if P.opt.header_buttons == nil then P.opt.header_buttons = true end
 
 -- 이름표 기본값 (테마 파일·사용자가 정한 것을 덮지 않는다)
 local function hl(name, def)
@@ -85,6 +88,8 @@ hl("EffortMedium", { link = "HeaderText" })
 hl("EffortHigh", { link = "Warn" })
 hl("EffortMax", { link = "Ok" })
 hl("SearchWrap", { link = "Warn", bold = true })    -- 찾기가 끝에서 돌았다 (W)
+hl("HeaderButton", { link = "Dim" })                -- 트리·보드 켜기 버튼 (닫혀 있을 때)
+hl("HeaderButtonOn", { link = "Accent" })           -- 열려 있을 때
 hl("HeaderStateIdle", { link = "StateIdle", bold = true }) -- 세션 상태 (굵게)
 hl("HeaderStateRunning", { link = "StateRunning", bold = true })
 hl("HeaderStateWaiting", { link = "StateWaiting", bold = true })
@@ -265,7 +270,7 @@ render = function()
   local c = context()
   if not c then return end
   local hw = width_of("header")
-  if hw then put("header", { model.header(c, hw, os.time(), M.buttons and M.buttons(c) or nil) }) end
+  if hw then put("header", { model.header(c, hw, os.time(), M.buttons()) }) end
   local p = model.progress(c)
   put("progress", p and { p } or nil, true)
   local tw = width_of("tasks") or hw
@@ -287,6 +292,19 @@ render = function()
 end
 
 M.render = function() render() end
+
+-- 머리줄 양 끝 버튼: 세션 트리(왼쪽)·맥락 보드(오른쪽). 그 플러그인이 읽혔을 때만, 열려 있으면 다른 색. 누르면 그 동작 (키와 같다)
+function M.buttons()
+  if P.opt.header_buttons == false then return nil end
+  local b = {}
+  if package.loaded["porchr_code.tree"] then
+    b.left = { P.icons.get("ButtonTree", "◧") .. " ", P.win.get("tree") and "HeaderButtonOn" or "HeaderButton", click = "tree.toggle" }
+  end
+  if package.loaded["porchr_code.board"] then
+    b.right = { " " .. P.icons.get("ButtonBoard", "◨"), P.win.get("board") and "HeaderButtonOn" or "HeaderButton", click = "board.toggle" }
+  end
+  return b
+end
 
 -- ── 이벤트 ──
 local cwd_read = nil
@@ -310,10 +328,8 @@ P.on_ui("session", function()
   end
   render()
 end)
--- 이 플러그인의 창이나 엔진 창(입력창을 끄면 진행 줄이 모드를 보인다)의 크기가 바뀌었다
-P.on_ui("win", function(ev)
-  if wins[ev.name] or ev.engine then render() end
-end)
+-- 창이 열리고 닫히고 크기가 바뀌었다: 이 플러그인의 창, 엔진 창(입력창을 끄면 진행 줄이 모드를 보인다), 트리·보드(버튼 색)
+P.on_ui("win", function() render() end)
 -- 에이전트가 커밋·브랜치를 바꿨을 수 있다 (지금 세션의 턴 끝)
 P.on("turn_ended", function()
   local s = P.status()
