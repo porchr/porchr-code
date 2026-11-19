@@ -116,14 +116,15 @@ function M.go(t, rows, n)
 end
 
 -- Ctrl+d·Ctrl+u: 반 화면 아래·위 (vim과 같다: 보이는 곳과 커서를 같이 반 화면씩). 항목은 여러 화면 줄일 수 있어서 화면 줄로 세고,
--- 커서는 그 줄이 든 항목으로 간다. lines = 화면 줄마다 그 줄이 든 보드 줄 번호 (안내 줄은 nil, 지난 그림), view = {height, top}(top은 0부터).
--- 아직 그린 적이 없으면 반 화면 = 5줄. 새 맨 위 줄(0부터)을 돌려준다 (보이는 곳을 바꾸지 않으면 nil)
-function M.half_page(t, rows, lines, view, down)
+-- 커서는 그 줄이 든 항목으로 간다. lines = 화면 줄마다 그 줄이 든 보드 줄 번호 (안내 줄은 nil, 지난 그림), n = 화면 줄 수 (lines에 구멍이
+-- 있어 #lines로 세지 않는다), view = {height, top}(top은 0부터). 아직 그린 적이 없으면 반 화면 = 5줄. 새 맨 위 줄(0부터)을 돌려준다
+-- (보이는 곳을 바꾸지 않으면 nil)
+function M.half_page(t, rows, lines, n, view, down)
   if #rows == 0 then return nil end
   local cur = M.cursor_index(t, rows)
   local half = math.max(math.floor(view.height / 2), 1)
   local valid = {}
-  for l = 1, #lines do
+  for l = 1, n do
     local r = lines[l]
     if r and r <= #rows then valid[#valid + 1] = { l - 1, r } end
   end
@@ -153,7 +154,7 @@ function M.half_page(t, rows, lines, view, down)
     to = math.max(cur - 1, 1)
   end
   M.move_to(t, rows, to)
-  local max_top = math.max(#lines - math.max(view.height, 1), 0)
+  local max_top = math.max(n - math.max(view.height, 1), 0)
   if down then return math.min(view.top + half, max_top) end
   return math.max(view.top - half, 0)
 end
@@ -234,16 +235,16 @@ function M.cycle_kind(kinds, k, forward)
   return kinds[(i + n - 2) % n + 1]
 end
 
-local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
-local function words(s) return trim((s:gsub("%s+", " "))) end
-
--- 미리 채울 글: 줄바꿈과 겹친 빈칸을 빈칸 하나로, 앞뒤 빈칸을 빼고, max글자까지 (넘치면 …)
-function M.one_line(s, max)
-  local joined = words(s)
-  if (utf8.len(joined) or #joined) <= max then return joined end
-  local cut = utf8.offset(joined, max + 1)
-  return joined:sub(1, cut - 1) .. "…"
+-- ASCII가 아닌 빈칸 (전각 빈칸 U+3000, NBSP, U+2000~200A 등: 유니코드 White_Space)은 ASCII 빈칸으로 친다 (엔진의 Rust 글 다듬기와 같게)
+local WIDE_SPACES = { "\u{3000}", "\u{00A0}", "\u{1680}", "\u{2000}", "\u{2001}", "\u{2002}", "\u{2003}", "\u{2004}", "\u{2005}", "\u{2006}",
+  "\u{2007}", "\u{2008}", "\u{2009}", "\u{200A}", "\u{2028}", "\u{2029}", "\u{202F}", "\u{205F}", "\u{0085}" }
+local function ascii_spaces(s)
+  if not s:find("[\128-\255]") then return s end
+  for _, sp in ipairs(WIDE_SPACES) do s = s:gsub(sp, " ") end
+  return s
 end
+local function trim(s) return (ascii_spaces(s):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function words(s) return trim((ascii_spaces(s):gsub("%s+", " "))) end
 
 -- 글을 (한 줄 글, 자세히)로 나눈다: 첫 줄이 글, 다음 줄부터 자세히 (앞뒤 빈칸을 빼고 빈 줄은 뺀다). 글이 비면 nil
 function M.split(text)

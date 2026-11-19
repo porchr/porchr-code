@@ -290,28 +290,36 @@ local function reveal_cursor()
 end
 
 -- 커서만 옮겼다 (보드·접기·폭·포커스가 그대로): 앞 커서 줄과 새 커서 줄의 화면 줄만 다시 (항목 수백 개에서 키마다 다 다시 만들지 않게)
+local render
+
 local function render_cursor(old_at)
   local cur = model.cursor_index(t, rows)
   local w = inner_width()
+  local todo = {}
   for _, ri in ipairs(old_at == cur and { cur } or { old_at, cur }) do
     local r = rows[ri]
-    local start
+    local start, count = nil, 0
     for k = 1, nlines do
       if lines_map[k] == ri then
-        start = k
-        break
+        start = start or k
+        count = count + 1
       end
     end
     if r and start then
       local lines = row_lines(r, ri == cur, w)
-      P.buf.set_lines(buf, lines, { start = start - 1, stop = start - 1 + #lines })
+      -- 화면 줄 수가 달라졌으면 (그 사이 원래 메시지의 턴 #n이 생겨 감김이 바뀌었다) 다 다시
+      if #lines ~= count then return render() end
+      todo[#todo + 1] = { start, lines }
     end
+  end
+  for _, x in ipairs(todo) do
+    P.buf.set_lines(buf, x[2], { start = x[1] - 1, stop = x[1] - 1 + #x[2] })
   end
   drawn.key, drawn.at = t.cursor, cur
   reveal_cursor()
 end
 
-local function render()
+render = function()
   if not win then return end
   -- 접기·칸 바꾸기 뒤에도 맞게 줄을 다시 만든다
   rows = model.rows(t, items, sections)
@@ -424,6 +432,7 @@ end
 
 local function edit_submit(text)
   if not edit then return end
+  if edit.session ~= (P.state() or {}).session_id then return edit_close() end
   local out, why = model.submit(edit, text)
   if not out then return notify(TEXT[why], "warn") end
   edit_close()
@@ -441,6 +450,8 @@ end
 local function edit_open(e)
   edit_close()
   edit = e
+  -- 연 세션 (세션이 바뀌면 닫는다: 다른 세션의 같은 id 항목에 내지 않게)
+  e.session = (P.state() or {}).session_id
   if win and in_board() then P.win.set_config(win, { winhl = { WinBorderNC = "WinBorder" } }) end
   local cfg = edit_frame()
   cfg.name = "board_edit"
@@ -523,7 +534,7 @@ local function half(down)
   return function()
     if not ready() or not win then return end
     local v = P.win.get_view(win)
-    local top = model.half_page(t, current_rows(), lines_map, { height = v.height, top = v.top }, down)
+    local top = model.half_page(t, current_rows(), lines_map, nlines, { height = v.height, top = v.top }, down)
     if top then P.win.reveal(win, top, top + math.max(v.height, 1) - 1) end
     render()
   end
@@ -650,13 +661,17 @@ actions["board.add_block"] = { function()
   edit_open(model.edit_add("note", kinds(), b.text, b.seq))
 end, L("지금 블록(고른 글)을 보드에", "Add this block (selection) to the board"), false }
 -- 엔진이 부른다 (세션 찾기에서 고른 원래 메시지 없는 보드 항목, 앞 세션에서 가져온 첫 항목): 보드를 열고 그 항목에 커서, 보드로
+-- focus = false면 커서만 그 항목에 둔다 (열려 있지 않으면 열 때 거기서): 앞 세션에서 가져온 첫 항목
 actions["board.show"] = { function(ctx)
-  local id = type(ctx.args) == "table" and ctx.args.id
+  local args = type(ctx.args) == "table" and ctx.args or {}
+  local id = args.id
   if type(id) ~= "string" then return end
   reload()
   model.reveal(t, items, sections, id)
-  if not win then open() end
-  if not in_board() then P.win.focus("board") end
+  if args.focus ~= false then
+    if not win then open() end
+    if not in_board() then P.win.focus("board") end
+  end
   render()
 end, L("보드를 열고 그 항목에", "Open the board on that item"), false }
 
@@ -681,6 +696,11 @@ P.on_ui("resize", function(ev)
   screen_w, screen_h = ev.width, ev.height
   start()
   if edit and P.win.get("board_edit") then P.win.set_config("board_edit", edit_frame()) end
+end)
+
+-- 세션을 바꾸면 더하기·고치기 창은 닫는다 (그 창의 항목 id·seq는 앞 세션 것)
+P.on_ui("session", function()
+  if edit then edit_close() end
 end)
 
 P.on_ui("board", function()
@@ -743,6 +763,16 @@ end)
 
 P.on_ui("focus", function(ev)
   start()
+  -- 더하기·고치기 창을 나가면 (마우스로 밖을 눌렀다) 그만둔다: Esc와 같다
+  if ev.from == "board_edit" and edit then
+    edit_close()
+    if win and ev.to ~= "board" and floating() then close() end
+    focused = ev.to == "board"
+    if win then render() end
+    return
+  end
+  -- 보드와 상관없는 포커스 이동이면 다시 그리지 않는다
+  if ev.to ~= "board" and ev.from ~= "board" then return end
   if ev.to == "board" then
     if ev.from ~= nil and ev.from ~= "board" and ev.from ~= "board_edit" then back = ev.from end
     focused = true
@@ -751,9 +781,6 @@ P.on_ui("focus", function(ev)
     if ev.to == "board_edit" then return end
     focused = false
     -- 떠 있는 보드는 나가면 닫는다 (미리 보기는 남는다: 보드를 보며 입력창에 쓸 때 대화 창이 그 블록에 있게)
-    if win and floating() then close() end
-  elseif ev.from == "board_edit" and ev.to ~= "board" then
-    focused = false
     if win and floating() then close() end
   end
   if win then render() end
