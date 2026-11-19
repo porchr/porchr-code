@@ -38,6 +38,8 @@ local TEXT = {
   fork_folder = L("fork는 세션 줄에서 한다 (폴더 줄이다)", "Fork works on a session row (this is a folder)"),
   scope_unknown = L("진입 경로를 몰라서 늘 모든 세션을 보인다", "The folder porchr-ui was opened in is unknown, so all sessions are always shown"),
   scope_bad = L("porchr.opt.tree_scope는 under나 all이다: %s", "porchr.opt.tree_scope must be under or all: %s"),
+  no_place = L("세션 트리를 놓을 자리가 없다: 배치에 \"tree\" 칸이 없다 (porchr-code.layout을 껐나?)",
+    "No place for the session tree: the layout has no \"tree\" slot (is porchr-code.layout turned off?)"),
 }
 
 -- 옵션 기본값 (엔진이 아니라 이 플러그인의 옵션이다. 사용자 init.lua가 나중에 바꾸면 그것을 쓴다: 쓸 때 읽는다)
@@ -204,13 +206,21 @@ function M.width(screen_width)
   return math.max(base, math.min(need, cap))
 end
 
+-- 트리가 떠 있는 창인가: 엔진이 마지막으로 푼 배치에서 (사용자가 배치를 바꿨어도 맞다). 아직 풀지 않았으면 layout 플러그인의 규칙
 local function floating()
+  if win then
+    local ok, v = pcall(P.win.get_view, win)
+    if ok and v and v.placed ~= nil then return v.floating == true end
+  end
   local ok, layout = pcall(require, "porchr_code.layout")
   if ok and type(layout) == "table" and layout.tree_floating then return layout.tree_floating(screen_w) end
   return screen_w < 100
 end
 
+-- 동작을 시작할 때 세션 목록·지금 세션·포커스를 다시 맞춘다 (이벤트를 놓친 때에도 낡은 줄을 겨누지 않게)
+local start, sync
 local function in_tree()
+  sync()
   local s = P.state()
   return s ~= nil and s.focus == "tree"
 end
@@ -462,6 +472,7 @@ end
 local actions = {}
 
 actions["tree.toggle"] = { function()
+  sync()
   if not win then
     open()
     P.win.focus("tree")
@@ -549,7 +560,8 @@ actions["tree.yank"] = { function()
   local what, text = TEXT.folder_path, r.cwd
   if r.kind == "session" then what, text = TEXT.session_id, r.s.session_id end
   P.register.set(text)
-  notify(P.opt.clipboard == "unnamedplus" and "yanked" or "yanked_register", "info", what, text)
+  local st = P.state() or {}
+  notify(st.clipboard and "yanked" or "yanked_register", "info", what, text)
 end, L("세션 id 복사 (폴더 줄이면 경로)", "Copy session id (on a folder: its path)"), false }
 actions["tree.toggle_width"] = { function()
   if not in_tree() then return end
@@ -600,7 +612,7 @@ for _, name in ipairs(ORDER) do
 end
 
 -- ── 이벤트 ──
-local function start()
+start = function()
   if started then return end
   started = true
   local s = P.state() or {}
@@ -614,7 +626,22 @@ local function start()
   end
   list = P.sessions() or {}
   rows = model.rows(t, list)
-  if P.opt.tree_open == true then open() end
+  if P.opt.tree_open == true and not win then open() end
+end
+
+sync = function()
+  start()
+  local l = P.sessions() or {}
+  if l ~= list then
+    list = l
+    if win then rebuild() end
+  end
+  local s = P.state() or {}
+  if s.session_id ~= nil and s.session_id ~= t.current then
+    t.current = s.session_id
+    model.cancel(t)
+  end
+  focused = s.focus == "tree"
 end
 
 P.on_ui("resize", function(ev)
@@ -633,12 +660,23 @@ end)
 P.on_ui("sessions", function()
   start()
   list = P.sessions() or {}
+  -- 닫혀 있으면 줄은 열 때 만든다
+  if not win then return end
   rebuild()
   render()
 end)
 
 P.on_ui("win", function(ev)
   if ev.name ~= "tree" then return end
+  -- 배치에 자리가 없다 (layout 플러그인을 껐거나 사용자 배치에 "tree" 칸이 없다): 보이지 않는 창으로 두지 않고 알리고 닫는다
+  if ev.width == 0 and ev.height == 0 and win then
+    local ok, v = pcall(P.win.get_view, win)
+    if ok and v and v.placed == false then
+      notify("no_place", "warn")
+      close()
+      return
+    end
+  end
   if ev.width ~= view_w then
     view_w = ev.width
     render()
