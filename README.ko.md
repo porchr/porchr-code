@@ -16,7 +16,8 @@
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
 | `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드 (아래 "상태 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
-| `notify/` | `porchr-code.notify` | 데스크톱 알림을 언제·어떤 글로: 턴 끝 (아래 "알림") |
+| `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
+| `notify/` | `porchr-code.notify` | 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
 
@@ -103,15 +104,28 @@
 - 블록 머리표·접힌 줄 글·도구 요약 줄은 porchr-ui 기본 그대로다 (porchr-ui의 아이콘 이름과 이름표: 아이콘 글리프는 `theme/`의 세트, 색은 테마). 바꾸려면 사용자 `init.lua`에서 같은 종류를 놓는다 (뒤가 이긴다)
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
 
+## 답 창
+
+`ask` 플러그인이 권한 요청·질문(AskUserQuestion)·계획 승인·흐름 넘기기(사용자의 문)·잡아 둔 우편함 글의 답 창(창 `permission`, 대화 창과 입력창 사이, 내용만큼 화면의 60%까지)을 그린다. 기다리는 요청은 `porchr.asks()`로 읽고 맨 앞 요청을 `porchr.ask.claim`으로 맡으며, 답은 `porchr.ask.respond`·`porchr.ask.edit_report`로 간다 (코어가 받아 기록에 남긴다).
+
+- **키:** ↑↓·Ctrl+P/N 고르기(porchr-nvim이면 `j` `k`도), 숫자 바로 답, Enter 확정, Esc 나가기(요청은 기다린다, Tab이나 `<leader>aa`로 돌아온다), ←→ 질문 사이, Space 여럿 고르기 질문에서 체크, PgUp/PgDn 긴 계획·보고·글 넘기기, Home·End. **글자 키는 답이 아니다.** 답 창이 받지 않는 키(leader Space, Tab, Ctrl+h/j/k/l …)는 조작 플러그인으로
+- **쓰기:** "거절하고 할 말 쓰기…"·"직접 쓰기…"와 글·수 질문은 답 줄 아래에 글 받는 칸 (Enter 보내기, Esc 줄 고르기로, Ctrl+C 지우기)
+- **porchr-ui가 지키는 것:** 어느 답 창 플러그인이든 요청이 보인 뒤 0.3초 안의 답과 답 창이 받지 않은 글자 키 바로 뒤의 Enter(한글 상태 ㅛ+Enter)는 받지 않는다 (답 창이 까닭을 보인다). 요청이 오면(입력창이 비어 있을 때) 답 창으로 포커스를 옮기는 것도 porchr-ui다
+- **이 창이 맨 앞 요청을 보이지 않으면** (이 플러그인이 꺼졌거나 고장 났다, 창이 숨었거나 자리가 없다, 다른 요청을 맡았다) porchr-ui의 최소판 답 고르기가 그 위에 뜬다: 같은 줄·글 받는 칸·키, 색 없이
+- **이름표:** porchr-ui의 `AskBorder`·`AskSelected`·`AskHint`·`Asking`·`Warn`·`Dim`과 이 플러그인의 `AskBorderFocused`(답 창에 있을 때의 테두리, 기본은 `AskBorder` + 굵게)
+- 답 줄과 키 규칙은 `lua/porchr_code/ask/model.lua`
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.ask"]`) porchr-ui의 최소판 답 고르기
+
 ## 알림
 
-데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다. 지금은 턴 끝을 알린다 (권한 요청·질문·계획 승인 알림은 porchr-ui가 낸다).
+데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다.
 
-- **보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
-- **다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
-- 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다
+- **답 대기:** 새로 생긴 권한 요청 `권한 요청: <도구 제목>`, `질문: <질문>`, `계획 승인`, `잡아 둔 글: <제목>` (설정 `lang`을 따른다). 보는 세션 것, 설정 파일 `[ui] notify_scope = "all"`이면 다른 세션 것도. porchr-ui가 붙을 때 이미 기다리던 것은 알리지 않는다. 다른 세션의 답 대기는 porchr-ui 알림 창에도 (`다른 세션이 답을 기다린다: … (Ctrl+G 가기)`, `session.next_waiting`에 묶인 키)
+- **턴 끝, 보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
+- **턴 끝, 다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
+- 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다 (답 대기는 알린다). `[ui] notify = "off"`면 데스크톱 알림·벨이 없다 (다른 세션 답 대기의 알림 창은 있다)
 - 글 규칙은 `lua/porchr_code/notify/model.lua`
-- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 턴 끝은 알리지 않는다
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 답 대기·턴 끝을 알리지 않는다 (porchr-ui 최소판 상태 줄에 답을 기다리는 다른 세션 수는 보인다)
 
 ## 라이선스
 

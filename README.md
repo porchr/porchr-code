@@ -16,7 +16,8 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
 | `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line, hint line and the mode in the input box title (see "Status lines" below) |
 | `transcript/` | `porchr-code.transcript` | Conversation decorations: the turn-end line (see "Conversation decorations" below) |
-| `notify/` | `porchr-code.notify` | When and with what text to send desktop notifications: turn ends (see "Notifications" below) |
+| `ask/` | `porchr-code.ask` | The answer pane for permission requests, questions, plan approval, flow handoffs and held messages (see "Answer pane" below) |
+| `notify/` | `porchr-code.notify` | When and with what text to send desktop notifications: answer waits and turn ends (see "Notifications" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
 
@@ -103,15 +104,28 @@ porchr-ui draws the conversation text (agent text, Markdown, tool results); the 
 - Block markers, folded-line text and tool summary lines stay porchr-ui's default (porchr-ui's icon names and highlights: the glyphs come from the icon set in `theme/`, the colors from the theme). To change them, set the same kind in your `init.lua` (the later one wins)
 - Without this plugin (`[ui] disable = ["porchr-code.transcript"]`), porchr-ui draws its minimal turn-end line `Turn ended (end_turn) · 30s` (following `lang`)
 
+## Answer pane
+
+The `ask` plugin draws the answer pane (window `permission`, between the conversation pane and the input box, as tall as its content up to 60% of the screen) for permission requests, questions (AskUserQuestion), plan approval, flow handoffs (the user's gate) and held mailbox messages. It reads the waiting requests with `porchr.asks()`, takes the first one with `porchr.ask.claim` and answers with `porchr.ask.respond`·`porchr.ask.edit_report` (the answer goes to the core, which records it).
+
+- **Keys:** ↑↓·Ctrl+P/N choose (with porchr-nvim also `j` `k`), digits answer at once, Enter confirms, Esc leaves (the request waits; Tab or `<leader>aa` comes back), ←→ between questions, Space checks in a multiple choice question, PgUp/PgDn scroll a long plan·report·message, Home·End. **Letter keys aren't answers.** Keys the pane doesn't take (Space as leader, Tab, Ctrl+h/j/k/l …) go to the keymap plugin
+- **Writing:** "Reject and write a message…", "Write your own…" and text·number questions open a text field under the answer rows (Enter sends, Esc goes back to choosing, Ctrl+C clears)
+- **What porchr-ui keeps:** for any answer pane plugin, porchr-ui doesn't take an answer in the first 0.3 seconds after the request shows, nor an Enter right after a letter key the pane didn't take (with a Korean input source on, ㅛ+Enter); the pane shows why. Moving the focus to the answer pane when a request comes (while the input box is empty) is porchr-ui's too
+- **When this pane doesn't show the first request** (this plugin is off or broken, its window is hidden or has no room, it took another request), porchr-ui shows its minimal answer picker on top of it: the same rows, text field and keys, without colors
+- **Highlights:** porchr-ui's `AskBorder`, `AskSelected`, `AskHint`, `Asking`, `Warn`, `Dim` and this plugin's `AskBorderFocused` (the border while you are in the pane; by default `AskBorder` and bold)
+- The answer rows and their keys are in `lua/porchr_code/ask/model.lua`
+- Without this plugin (`[ui] disable = ["porchr-code.ask"]`), porchr-ui's minimal answer picker
+
 ## Notifications
 
-The `notify` plugin decides when and with what text to send a desktop notification; porchr-ui sends it (bell, OSC 9, OSC 777, wrapped when inside tmux: `porchr.desktop_notify`). The method is `[ui] notify` in the settings file. For now it notifies turn ends (porchr-ui sends the permission request, question and plan approval notifications).
+The `notify` plugin decides when and with what text to send a desktop notification; porchr-ui sends it (bell, OSC 9, OSC 777, wrapped when inside tmux: `porchr.desktop_notify`). The method is `[ui] notify` in the settings file.
 
-- **The session you are viewing:** `Turn finished` when a turn ends, `Turn ended with an error`, `The agent exited during the turn` (following `lang`). A turn you stopped isn't notified, nor are the past turn ends porchr-ui receives again when it opens a session. The agent's text isn't put in
-- **Other sessions:** with `[ui] notify_scope = "all"` in the settings file, when a session in a turn becomes idle or exited (also when its next turn starts right after)
-- The title is `porchr · <session name>` (the first 8 characters of the session id when it has no name). With `[ui] notify_turn_end = false` in the settings file, turn ends aren't notified
+- **Answer waits:** a new permission request `Permission request: <tool title>`, `Question: <question>`, `Plan approval`, `Held message: <title>` (following `lang`) for the session you are viewing, and with `[ui] notify_scope = "all"` for other sessions too. Requests that were already waiting when porchr-ui attached aren't notified. Another session's wait also shows as a notice in porchr-ui (`Another session is waiting for an answer: … (Ctrl+G go)`, with the key of `session.next_waiting`)
+- **Turn ends, the session you are viewing:** `Turn finished` when a turn ends, `Turn ended with an error`, `The agent exited during the turn` (following `lang`). A turn you stopped isn't notified, nor are the past turn ends porchr-ui receives again when it opens a session. The agent's text isn't put in
+- **Turn ends, other sessions:** with `[ui] notify_scope = "all"` in the settings file, when a session in a turn becomes idle or exited (also when its next turn starts right after)
+- The title is `porchr · <session name>` (the first 8 characters of the session id when it has no name). With `[ui] notify_turn_end = false` in the settings file, turn ends aren't notified (answer waits are). With `[ui] notify = "off"` there are no desktop notifications or bells (the notice for another session's wait stays)
 - The rules are in `lua/porchr_code/notify/model.lua`
-- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), turn ends aren't notified
+- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), answer waits and turn ends aren't notified (porchr-ui's minimal status line still shows how many other sessions wait)
 
 ## License
 
