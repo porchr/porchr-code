@@ -3,6 +3,9 @@
 -- - 자동완성 메뉴 "completion"·설명 창 "completion_docs": 슬래시 명령·낱말·@ 경로 후보와 고른 명령의 설명 (completion.lua)
 -- - 고르기 창 "ui_select"·글 받는 창 "ui_input": porchr.ui.select·porchr.ui.input (vim.ui 모양, 뒤에 읽은 플러그인이 덮을 수 있다, select.lua)
 -- - 목록 창: 키맵 목록·창 도움말·지난 알림·테마 고르기·흐름 보기·세션 정보·구독 사용량 (같은 이름의 동작, porchr.ui.select 위에, lists.lua)
+-- - 세션 고르기 "session_pick"(session.pick)·세션 이름 바꾸기 "session_rename"(session.rename)·세션 찾기 "session_search"(search.sessions):
+--   sessions.lua·search.lua (거르는 줄이 위에 있는 고르기 창은 pick_win.lua, 같이 쓰는 셈은 common.lua). 세션 찾기는 porchr.fetch("search")로
+--   코어 색인에서 찾고 porchr.action("search.go")로 그 결과에 간다. 이 플러그인이 없으면 그 창들도 없다 (그 키는 등록한 플러그인이 없다고 알린다)
 --
 -- 엔진(porchr-ui)과 나누는 것: 무엇을 띄우고(언제·어떤 키·어떤 후보) 무엇을 넣나와 키는 엔진이 갖는다. 이 플러그인은 엔진이 읽어 준 것
 -- (porchr.keys.pending()·porchr.completion())을 그린다. 자동완성 메뉴는 그린 뒤 porchr.completion.claim으로 맡는다: 이 플러그인이 없거나
@@ -14,5 +17,7 @@ local M = {
   completion = require("porchr_code.pickers.completion"),
   select = require("porchr_code.pickers.select"),
   lists = require("porchr_code.pickers.lists"),
+  sessions = require("porchr_code.pickers.sessions"),
+  search = require("porchr_code.pickers.search"),
 }
 return M
