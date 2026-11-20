@@ -5,7 +5,7 @@
 -- pick_win.new(spec) → 창: spec = { name, prefix(거르는 줄 머리 글), ellipsis(넘쳐 앞을 자르면 …), text(키 설명 글 표), count() → 줄 수,
 --   render(w)(줄·자리를 그린다),
 --   choose(w)(Enter), cancel(w)(Esc·Ctrl+O·포커스가 나갔다·보는 세션이 바뀌었다: 창은 닫혔다), on_change(w)(거르는 글이 바뀌었다),
---   keys = { [키] = fn(w) }(창 안 키를 더한다) }
+--   on_paste(글) → 글(붙여 넣은 글을 넣기 전에 다듬는다: 엔진 글 받는 줄의 on_paste), keys = { [키] = fn(w) }(창 안 키를 더한다) }
 -- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
 --   w.last_text(닫을 때의 거르는 글)·w:set_text(t)·w:render()
 local P = porchr
@@ -59,6 +59,7 @@ function M.new(spec)
         text = text or "",
         prefix = { { spec.prefix, "PickerPrompt" } },
         ellipsis = spec.ellipsis,
+        on_paste = spec.on_paste,
         on_change = function()
           w.cursor, w.top = 0, 0
           if spec.on_change then spec.on_change(w) end
