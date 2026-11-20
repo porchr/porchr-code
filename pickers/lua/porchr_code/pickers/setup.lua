@@ -36,12 +36,12 @@ local TEXT = {
   keymap_question = L("porchr-ui를 어떤 조작으로 쓸까", "How do you want to control porchr-ui?"),
   keymap_intro = L("고른 조작 플러그인이 키(모드와 키 묶음)를 정한다. porchr 설정 파일은 고치지 않는다: 답은 state 폴더에 둔다",
     "The control plugin you pick sets the keys (modes and key bindings). porchr's config file is not changed: the answer is kept in the state folder"),
-  keymap_forced_cli = L("지금은 --plugin이 이긴다: 여기서 고른 답은 --plugin에 조작 플러그인 없이 띄울 때 쓰인다",
-    "--plugin wins now: the answer chosen here is used when porchr-ui starts without a control plugin in --plugin"),
-  keymap_forced_config = L("설정 파일 [ui] plugins가 이긴다: 여기서 고른 답은 거기서 조작 플러그인을 뺀 뒤에 쓰인다",
-    "The config file's [ui] plugins wins now: the answer chosen here is used once the control plugin is removed from it"),
-  keymap_later = L("나중에 바꾸기: %s설정 파일 [ui] plugins (조작 플러그인을 적으면 그것이 이긴다)",
-    "To change later: %s[ui] plugins in the config file (it wins when it names a control plugin)"),
+  keymap_forced_cli = L("지금은 --plugin이 이긴다: 여기서 고른 답은 --plugin 없이(설정 파일 [ui] plugins도 없이) 띄울 때 쓰인다",
+    "--plugin wins now: the answer chosen here is used when porchr-ui starts without --plugin (and without [ui] plugins)"),
+  keymap_forced_config = L("설정 파일 [ui] plugins가 이긴다: 여기서 고른 답은 [ui] plugins를 지운 뒤에 쓰인다",
+    "The config file's [ui] plugins wins now: the answer chosen here is used once [ui] plugins is removed"),
+  keymap_later = L("나중에 바꾸기: %s설정 파일 [ui] plugins (적으면 그것이 이긴다)",
+    "To change later: %s[ui] plugins in the config file (when it is there, it wins)"),
   keymap_hint = L("↑↓·1~%d 고르기 · Enter 정하기 · Esc 다음에 다시", "↑↓·1~%d choose · Enter set · Esc ask again later"),
 }
 
