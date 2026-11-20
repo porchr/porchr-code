@@ -166,7 +166,9 @@ local function render()
     return out
   end
   local drawn = {}
+  -- 줄 i(0부터)의 그린 줄들 (없는 줄이면 빈 표: 줄이 없는 창)
   local function lines_of(i)
+    if not rows[i + 1] then return {} end
     if not drawn[i] then drawn[i] = draw_row(i, rows[i + 1]) end
     return drawn[i]
   end
@@ -280,6 +282,21 @@ local function half()
   local s = cur and cur.shown or 0
   if s == 0 then return 5 end
   return math.max(math.floor(s / 2), 1)
+end
+
+-- 지금 고르기 창 (읽기만: 시험·다른 플러그인이 무엇이 떠 있는지 본다): { prompt, cursor(1부터), rows = { { 칸, … } } }(걸러진 줄, 여럿 고르기면
+-- 첫 칸이 ✓·), 없으면 nil
+function M.current()
+  local c = cur
+  if not c then return nil end
+  local rows = {}
+  for _, r in ipairs(visible(c)) do
+    local cells = {}
+    if c.opts.multi then cells[1] = r.mark and MARK_ON or MARK_OFF end
+    for _, x in ipairs(r.cells) do cells[#cells + 1] = x end
+    rows[#rows + 1] = cells
+  end
+  return { prompt = c.opts.prompt, cursor = c.cursor + 1, rows = rows }
 end
 
 local handle = {}

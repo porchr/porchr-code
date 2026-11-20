@@ -500,6 +500,8 @@ local function countdown(resets_at, now)
   return m .. "m"
 end
 
+M.countdown = countdown
+
 local function window_label(name)
   if name == "five_hour" then return TEXT.usage_five_hour end
   if name == "seven_day" then return TEXT.usage_seven_day end
