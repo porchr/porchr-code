@@ -688,10 +688,15 @@ P.on_ui("win", function(ev)
   end
 end)
 
+-- 닫힌 Lua 창(목록 창·글 받는 창)인가: 거기서 돌아왔으면 돌아갈 곳으로 적지 않는다 (트리에서 연 ? 도움말을 닫은 뒤 q가 닫힌 창으로 가지 않게)
+local function closed_win(name)
+  return name ~= "input" and name ~= "transcript" and name ~= "permission" and P.win.get(name) == nil
+end
+
 P.on_ui("focus", function(ev)
   start()
   if ev.to == "tree" then
-    if ev.from ~= nil and ev.from ~= "tree" then back = ev.from end
+    if ev.from ~= nil and ev.from ~= "tree" and not closed_win(ev.from) then back = ev.from end
     focused = true
   elseif ev.from == "tree" then
     focused = false

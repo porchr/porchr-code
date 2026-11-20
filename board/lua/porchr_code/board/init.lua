@@ -831,7 +831,9 @@ P.on_ui("focus", function(ev)
   -- 보드와 상관없는 포커스 이동이면 다시 그리지 않는다
   if ev.to ~= "board" and ev.from ~= "board" then return end
   if ev.to == "board" then
-    if ev.from ~= nil and ev.from ~= "board" and ev.from ~= "board_edit" then back = ev.from end
+    -- 닫힌 Lua 창(목록 창·글 받는 창)에서 돌아왔으면 돌아갈 곳으로 적지 않는다 (보드에서 연 ? 도움말을 닫은 뒤 q가 닫힌 창으로 가지 않게)
+    local closed = ev.from ~= "input" and ev.from ~= "transcript" and ev.from ~= "permission" and P.win.get(ev.from) == nil
+    if ev.from ~= nil and ev.from ~= "board" and ev.from ~= "board_edit" and not closed then back = ev.from end
     focused = true
   elseif ev.from == "board" then
     -- 더하기·고치기 창으로 가는 것은 보드를 나가는 것이 아니다
