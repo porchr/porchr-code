@@ -119,6 +119,11 @@ local function unreadable()
   if A.load == "ready" and A.list then return A.list.unreadable end
 end
 
+-- 도는 코어가 이어받기를 모른다 (옛 코어): 그 까닭 글
+local function unsupported()
+  if A.load == "ready" and A.list then return A.list.unsupported end
+end
+
 -- 세션 목록에서 그 porchr 세션 (없으면 nil)
 local function session(id)
   for _, i in ipairs(P.sessions() or {}) do
@@ -134,10 +139,12 @@ function M.entry_label(e)
   return C.short(e.agent_session_id)
 end
 
--- 거르는 글이 바뀌었으면 줄을 다시 만든다: 고친 때가 늦은 것부터 온 차례 그대로 지금 폴더와 그 아래 → 다른 폴더
-local function refresh(w, force)
+-- 거르는 글이 바뀌었으면 줄을 다시 만든다: 고친 때가 늦은 것부터 온 차례 그대로 지금 폴더와 그 아래 → 다른 폴더.
+-- keep: 거르는 글은 그대로이고 세션 목록만 바뀌었다 (가진 porchr 세션 이름으로 거르는 줄이 바뀔 수 있다): 맨 위 줄은 그대로, 커서는 같은 항목에
+local function refresh(w, force, keep)
   local f = C.lower(C.trim(w:text()))
   if not force and A.built_for == f then return end
+  local was = keep and #A.rows > 0 and (entries()[A.rows[math.min(w.cursor, #A.rows - 1) + 1]] or {}).agent_session_id or nil
   local here, other = {}, {}
   for k, e in ipairs(entries()) do
     local hit = f == ""
@@ -157,6 +164,16 @@ local function refresh(w, force)
   for _, k in ipairs(other) do here[#here + 1] = k end
   A.rows = here
   A.built_for = f
+  if keep then
+    for k, i in ipairs(A.rows) do
+      if entries()[i].agent_session_id == was then
+        w.cursor = k - 1
+        break
+      end
+    end
+    w.cursor = math.min(w.cursor, math.max(#A.rows - 1, 0))
+    return
+  end
   w.cursor = math.min(w.cursor, math.max(#A.rows - 1, 0))
   w.top = 0
 end
@@ -286,6 +303,8 @@ win = pick_win.new({
         msg = string.format(TEXT.loading, cli)
       elseif A.load == "failed" then
         msg = A.err or ""
+      elseif unsupported() then
+        msg = unsupported()
       elseif unreadable() then
         msg = string.format(TEXT.unreadable, cli, unreadable())
       elseif C.trim(text) == "" then
@@ -380,6 +399,8 @@ win = pick_win.new({
     refresh(w)
     -- 이어받는 중에는 Enter를 받지 않는다
     if A.busy then return end
+    -- 옛 코어: 친 id·이름으로도 이어받을 수 없다 (그 까닭만)
+    if unsupported() then return P.notify(unsupported()) end
     if #A.rows == 0 then
       local typed = C.trim(w:text())
       if typed == "" then
@@ -423,7 +444,8 @@ P.on_ui("confirm", function() if win:is_open() then win:render() end end)
 -- 세션 목록이 바뀌면 다시 그린다 (가진 porchr 세션 이름)
 P.on_ui("sessions", function()
   if win:is_open() then
-    refresh(win, true)
+    -- 거르는 글이 없으면 줄은 그대로다 (이름은 그릴 때 읽는다)
+    if C.trim(win:text()) ~= "" then refresh(win, true, true) end
     win:render()
   end
 end)

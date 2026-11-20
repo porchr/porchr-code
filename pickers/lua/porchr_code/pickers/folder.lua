@@ -56,6 +56,7 @@ local function chars(s) return utf8.len(s) or #s end
 
 -- 폴더 안 이름 (dir의 실제 경로 + 이름)
 local function join(dir, name)
+  if dir == "" then return name end
   if ends(dir, "/") then return dir .. name end
   return dir .. "/" .. name
 end
