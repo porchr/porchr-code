@@ -1,6 +1,7 @@
 -- porchr-code pickers: 키·입력에 붙어 뜨는 창 (플러그인 API 3).
 -- - which-key 창 "which_key": 앞 키(leader 등)를 누르고 잠깐 있으면 다음에 누를 수 있는 키 (which_key.lua)
 -- - 자동완성 메뉴 "completion"·설명 창 "completion_docs": 슬래시 명령·낱말·@ 경로 후보와 고른 명령의 설명 (completion.lua)
+-- - 고르기 창 "ui_select"·글 받는 창 "ui_input": porchr.ui.select·porchr.ui.input (vim.ui 모양, 뒤에 읽은 플러그인이 덮을 수 있다, select.lua)
 --
 -- 엔진(porchr-ui)과 나누는 것: 무엇을 띄우고(언제·어떤 키·어떤 후보) 무엇을 넣나와 키는 엔진이 갖는다. 이 플러그인은 엔진이 읽어 준 것
 -- (porchr.keys.pending()·porchr.completion())을 그린다. 자동완성 메뉴는 그린 뒤 porchr.completion.claim으로 맡는다: 이 플러그인이 없거나
@@ -9,5 +10,6 @@
 local M = {
   which_key = require("porchr_code.pickers.which_key"),
   completion = require("porchr_code.pickers.completion"),
+  select = require("porchr_code.pickers.select"),
 }
 return M
