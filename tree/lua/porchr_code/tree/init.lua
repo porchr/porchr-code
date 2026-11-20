@@ -688,12 +688,22 @@ P.on_ui("win", function(ev)
   end
 end)
 
+-- 닫힌 Lua 창(목록 창·글 받는 창)인가: 거기서 돌아왔으면 돌아갈 곳으로 적지 않는다 (트리에서 연 ? 도움말을 닫은 뒤 q가 닫힌 창으로 가지 않게)
+local function closed_win(name)
+  return name ~= "input" and name ~= "transcript" and name ~= "permission" and P.win.get(name) == nil
+end
+
 P.on_ui("focus", function(ev)
   start()
   if ev.to == "tree" then
-    if ev.from ~= nil and ev.from ~= "tree" then back = ev.from end
+    if ev.from ~= nil and ev.from ~= "tree" and not closed_win(ev.from) then back = ev.from end
     focused = true
-  elseif ev.from == "tree" then
+  elseif ev.to_modal then
+    -- 떠 있는 modal 창(목록 창·? 도움말)으로 간 것은 트리를 나간 것이 아니다: 떠 있는 트리도 닫지 않고, 트리에서 열었으면 포커스 모양 그대로
+    -- (porchr-ui도 그 창을 연 창을 포커스 모양으로 그린다)
+    return
+  elseif ev.from == "tree" or (focused and ev.from_modal) then
+    -- 트리를 나갔다 (트리에서 연 목록 창을 닫고 다른 창으로 갔어도)
     focused = false
     -- 떠 있는 트리는 나가면 닫는다 (neo-tree float와 같다)
     if win and floating() then close() end
