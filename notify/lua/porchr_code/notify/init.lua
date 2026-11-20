@@ -8,9 +8,13 @@
 --   세션을 열 때 다시 받는 지난 이벤트는 건너뛴다 (porchr.state().replay_seq)
 -- - 턴 끝, 다른 세션: notify_scope = "all"일 때, 엔진이 알려 준 턴을 마친 세션(on_ui("sessions")의 ended)으로
 -- - 설정 파일 [ui] notify_turn_end = false면 턴 끝은 알리지 않는다 (답 대기는 알린다), [ui] notify = "off"면 데스크톱 알림·벨이 없다
--- 제목은 `porchr · <세션 이름>`. 이 플러그인을 끄면([ui] disable = ["porchr-code.notify"]) 답 대기·턴 끝 알림이 없다
+-- 제목은 `porchr · <세션 이름>`. 이 플러그인을 끄면([ui] disable = ["porchr-code.notify"]) 답 대기·턴 끝 알림이 없다.
+--
+-- 화면의 알림 창(porchr.notify와 엔진의 알림을 대화 창 오른쪽 위에 몇 초)도 이 플러그인이다: notices.lua. 끄면 엔진이 알림을 창 없이 맨 아래
+-- 줄 끝에 보인다
 local P = porchr
 local model = require("porchr_code.notify.model")
+local notices = require("porchr_code.notify.notices")
 
 local ko = type(P.lang) == "function" and P.lang() == "ko"
 local function L(ko_text, en_text)
@@ -30,7 +34,7 @@ local TEXT = {
   agent_exited = L("에이전트가 턴 도중에 끝났다", "The agent exited during the turn"),
 }
 
-local M = { model = model, text = TEXT }
+local M = { model = model, text = TEXT, notices = notices }
 
 -- 알림 설정 (설정 파일 [ui] notify·notify_scope·notify_turn_end)
 local function settings()
