@@ -2,14 +2,17 @@
 -- - which-key 창 "which_key": 앞 키(leader 등)를 누르고 잠깐 있으면 다음에 누를 수 있는 키 (which_key.lua)
 -- - 자동완성 메뉴 "completion"·설명 창 "completion_docs": 슬래시 명령·낱말·@ 경로 후보와 고른 명령의 설명 (completion.lua)
 -- - 고르기 창 "ui_select"·글 받는 창 "ui_input": porchr.ui.select·porchr.ui.input (vim.ui 모양, 뒤에 읽은 플러그인이 덮을 수 있다, select.lua)
+-- - 목록 창: 키맵 목록·창 도움말·지난 알림·테마 고르기·흐름 보기·세션 정보·구독 사용량 (같은 이름의 동작, porchr.ui.select 위에, lists.lua)
 --
 -- 엔진(porchr-ui)과 나누는 것: 무엇을 띄우고(언제·어떤 키·어떤 후보) 무엇을 넣나와 키는 엔진이 갖는다. 이 플러그인은 엔진이 읽어 준 것
 -- (porchr.keys.pending()·porchr.completion())을 그린다. 자동완성 메뉴는 그린 뒤 porchr.completion.claim으로 맡는다: 이 플러그인이 없거나
 -- 고장 나 맡지 않으면 엔진이 색 없는 최소판 메뉴를 그린다 (설명 창 없이). which-key 창은 이 플러그인이 없으면 뜨지 않는다 (키는 그대로 돈다).
--- 찾기 줄(/)은 머리줄 자리의 statusline 플러그인이 그린다
+-- 목록 창은 엔진이 읽어 준 것(porchr.keymap.list()·porchr.flows() …)으로 이 플러그인이 글과 창을 정한다: 이 플러그인이 없으면 목록 창도 없다
+-- (그 키는 등록한 플러그인이 없다고 알린다). 찾기 줄(/)은 머리줄 자리의 statusline 플러그인이 그린다
 local M = {
   which_key = require("porchr_code.pickers.which_key"),
   completion = require("porchr_code.pickers.completion"),
   select = require("porchr_code.pickers.select"),
+  lists = require("porchr_code.pickers.lists"),
 }
 return M
