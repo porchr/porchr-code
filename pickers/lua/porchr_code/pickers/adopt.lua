@@ -317,7 +317,8 @@ win = pick_win.new({
         out[#out + 1] = { { l, "Dim" } }
       end
     end
-    local top = math.max(math.min(w.top, cursor), sat(cursor - sat(list_h - 1)))
+    -- 줄이 줄었으면(세션 목록이 바뀌어 거른 줄이 빠졌다) 맨 위 줄도 끝에 맞춘다
+    local top = math.max(math.min(w.top, cursor, sat(n - list_h)), sat(cursor - sat(list_h - 1)))
     w.top = top
     local list = entries()
     -- 표시 칸은 보이는 줄 가운데 가장 넓은 것 (줄마다 이름·폴더 칸이 같은 자리에)
