@@ -4,7 +4,7 @@
 -- 엔진(porchr-ui)과 나누는 것:
 -- - 알림과 지난 알림은 엔진이 갖는다. 새 알림은 on_ui("notify")로 오고, 띄울 알림은 porchr.notify.claim으로 맡는다. 이 플러그인이 맡지 않은
 --   알림(이 플러그인이 없다·고장 났다)은 엔진이 창 없이 맨 아래 줄 끝에 보인다
--- - 알림 창은 맨 위 층(zindex 200 이상)이라 고르기·목록·확인 창 위에 뜬다. 맥락 보드가 붙어 있으면 그 왼쪽(대화 칸 오른쪽 위)에
+-- - 알림 창은 맨 위 층(zindex 200 이상)이라 고르기·목록 창 위에 뜬다 (확인 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그리지 않는다). 맥락 보드가 붙어 있으면 그 왼쪽(대화 칸 오른쪽 위)에
 local P = porchr
 
 local ko = type(P.lang) == "function" and P.lang() == "ko"
@@ -122,9 +122,12 @@ local function drop(id)
 end
 
 P.on_ui("notify", function(ev)
+  -- 띄울 칸이 없는 낮은·좁은 화면이면 맡지 않는다: porchr-ui가 맨 아래 줄 끝에 보인다 (아무 데도 안 보인 채 사라지지 않게)
+  local a = area()
+  local room = a.height >= 6 and a.width >= 24
   for _, n in ipairs(ev.new or {}) do
     local left = (n.ttl_ms or 0) - (n.age_ms or 0)
-    if n.level ~= "debug" and left > 0 then
+    if room and n.level ~= "debug" and left > 0 then
       live[#live + 1] = { id = n.id, level = n.level, msg = n.msg }
       -- 떠 있는 시간이 지나면 내린다
       P.timer.start(left, function()
