@@ -4,7 +4,7 @@
 
 [porchr-ui](https://github.com/porchr/porchr-ui)의 기본 화면. porchr-ui는 그리는 엔진이다: 대화 글과 입력 글을 그리고, 화면의 나머지(배치, 창, 테마, 아이콘)는 플러그인이 정한다. 이 저장소는 porchr의 기본 화면을 이루는 플러그인 묶음이다.
 
-> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → 답 창 → 확인 창·알림 창 → which-key·자동완성 메뉴 → …). 그때까지 옮기지 않은 부품(목록 창, 세션 고르기 창, 처음 실행 창 등)은 porchr-ui가 그린다.
+> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → 답 창 → 확인 창·알림 창 → which-key·자동완성 메뉴 → 목록 창 → …). 그때까지 옮기지 않은 부품(세션 고르기 창, 세션 찾기 창, 처음 실행 창 등)은 porchr-ui가 그린다.
 
 ## 든 것
 
@@ -18,7 +18,7 @@
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
-| `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창 (아래 "고르기 창") |
+| `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창, 고르기 창 `porchr.ui.select`·글 받는 창 `porchr.ui.input`, 목록 창 (아래 "고르기 창") |
 | `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
@@ -79,7 +79,7 @@
 | `j` `k` `↑` `↓` `gg` `G` `{` `}` / `Ctrl+d` `Ctrl+u` / `Enter` / `p` | 줄 이동, 칸 단위 이동 (숫자 접두) / 반 화면 아래·위 / 원래 메시지로 (대화 창의 그 블록, `''`로 돌아온다), 칸 제목이면 접기·펴기 / 미리 보기 (대화 창만 옮기고 보드에 남는다) |
 | `a` / `r` / `x` / `d` / `za` / `q` / `?` | 커서 칸에 더하기 / 고치기 / 끝 표시, 다시 누르면 풀기 (할 일·정할 것·사용자 칸) / 지우기 (확인 창) / 칸 접기·펴기 / 보드 닫기 / 이 창의 키 도움말 |
 | `A` / `K` / 세션 칸 제목에서 `r` `d` | 이 세션에 칸 더하기 (첫 줄 이름, Alt+Enter 설명) / 칸·항목 정보 (출처·설명·원래 메시지) / 칸 이름·설명 바꾸기, 칸 지우기 (항목은 메모로). 모든 세션에 둘 칸은 설정 파일 `[board] sections` |
-| `P` | 앞 세션에서 가져오기 (`/clear`로 연 세션이면 `/clear` 앞 세션, 흐름의 다음 단계면 앞 단계 세션, fork한 세션이면 fork 앞 세션): 그 보드의 항목 목록 창, `Tab`으로 여럿 고르고 `Enter`로 복사 (고른 것이 없으면 커서 줄). 가져온 항목의 `Enter`는 앞 세션의 그 메시지로. `p`(미리 보기)의 짝 |
+| `P` | 앞 세션에서 가져오기 (`/clear`로 연 세션이면 `/clear` 앞 세션, 흐름의 다음 단계면 앞 단계 세션, fork한 세션이면 fork 앞 세션): 그 보드의 항목을 고르는 창(`porchr.fetch("board")`로 읽어 `porchr.ui.select`로), `Tab`으로 여럿 고르고 `Enter`로 복사 (고른 것이 없으면 커서 줄). 가져온 항목의 `Enter`는 앞 세션의 그 메시지로. `p`(미리 보기)의 짝 |
 
 내장 키맵이면 (조작 플러그인 없이): Ctrl+P, 보드에서 `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc`.
 
@@ -116,7 +116,18 @@
 - **설명 창** (창 `completion_docs`): 슬래시 명령 줄에 잠깐 머물면 메뉴 오른쪽(자리가 없으면 왼쪽, 그다음 위)에 설명 전체·`인자: …`·`다른 이름: …`. `completion.docs_down`·`docs_up`으로 넘긴다
 - 메뉴는 그린 뒤 `porchr.completion.claim`으로 맡는다. 이름표: porchr-ui의 `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. 키는 porchr-ui의 `completion.*` 동작이고 조작 플러그인이 `win = "completion"`으로 묶는다
 - 찾기 줄(`/` `?`)은 `statusline`이 머리줄 자리에 그린다 (위 "상태 줄")
-- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.pickers"]`) which-key 창이 없고 (키는 같다), porchr-ui가 최소판 자동완성 메뉴를 그린다: 같은 줄·자리, 색 없이 (고른 줄 뒤집기, 맞은 글자 굵게, 힌트 흐리게), 설명 창 없이
+- **고르기 창 `porchr.ui.select(items, opts, on_choice)`** (창 `ui_select`, 화면 가운데, vim.ui.select 모양): 맨 위 거르기 줄(`거르기 › `, 친 글이 든 줄만), 줄마다 칸(마지막 칸은 감는다), 커서 줄 `❯`, 아래 안내 줄과 `커서/모두`. 키: ↑↓·Ctrl+P/N 옮기기, Ctrl+D·Ctrl+U 반 화면, Home·End, Enter 고르기, Esc·Ctrl+O 그만두기(`on_choice(nil)`), BS·Ctrl+W·Ctrl+C 거르는 글 지우기. 거르기 줄이 없는 창(`filter = false`)은 `j` `k` `gg` `G`·`q`. `opts`: `prompt`(제목, 준 글 그대로), `format_item`(글 또는 칸 표), `filter`, `hint`, `empty`, `cursor`, `detail`(커서 줄의 Markdown 미리 보기를 목록 아래에), `on_move`(커서 줄이 바뀔 때), `multi`(Tab으로 여럿 고르기: 첫 칸 `✓`·`·`), `keys`(창 안 키 더하기), `col_max`(앞 칸 폭 한도, 기본 24), `key`(같은 줄을 가리는 값). 돌려주는 손잡이로 `update(items, opts)`·`close()`·`is_open()`. 이름표: porchr-ui의 `PickerCursor`, `PickerPrompt`, `FloatHint`, `Dim`과 이 플러그인의 `ListBorder`(떠 있는 창 테두리 굵게)·`ListSeparator`(미리 보기 위 가름 줄)
+- **글 받는 창 `porchr.ui.input(opts, on_confirm)`** (창 `ui_input`): `opts.prompt`가 글 앞 머리, `opts.default`가 처음 글. Enter는 `on_confirm(글)`, Esc·Ctrl+C는 `on_confirm(nil)`
+- 둘 다 **다른 플러그인이 덮을 수 있다** (`porchr.ui.select = function(items, opts, on_choice) … end`를 이 묶음 뒤에 읽는 플러그인이 놓으면 아래 목록 창들도 그것을 부른다). 떠 있는 동안 그 창을 연 입력창·대화 창은 porchr-ui가 포커스 모양 그대로 그린다
+- **목록 창** (porchr-ui 동작 이름 그대로 등록: 조작 플러그인·`init.lua`가 그 이름으로 묶는다):
+  - `keymap.list` 키맵 목록 (`porchr.keymap.list()`, 제목에 `<leader>`가 무엇인지), `keymap.window` 지금 창에만 쓰는 키 (맨 끝에 모든 키 보기 키, 트리는 빼고)
+  - `notify.history` 지난 알림 (새것부터 `N초 전  수준  글`)
+  - `theme.pick` 테마 고르기: 지금 테마 줄에서 시작, 커서 줄 테마를 바로 입혀 보고 Esc는 되돌린다, Enter로 정하면 알린다 (`porchr.theme.list()`·`theme.set`, 이 porchr-ui를 닫을 때까지)
+  - `flow.view` 흐름 보기: 지금 세션(sub면 그 main)이 든 흐름의 단계 줄(`●`·`① 이름`·상태·세션), 커서 줄 단계의 보고 미리 보기, Enter 그 단계 세션, Ctrl+G 그 보고 파일을 `$EDITOR`로 (`porchr.flows()`·`porchr.flow.report`·동작 `flow.edit_report`, 흐름이 바뀌면 다시)
+  - `session.info` 세션 정보: 거르기 없이, Enter 커서 줄의 값 복사, `y` 세션 id 복사, `r` 이름 바꾸기 (두벌식 자모도)
+  - `usage.view` 구독 사용량: 거르기 없이, 열 때 코어에 다시 묻고(`usage.refresh`) 바뀌면 다시 그린다
+  - 보드 가져오기 창은 `board`의 `P`(`board.copy_prev`)가 같은 `porchr.ui.select`로 연다 (아래 "맥락 보드")
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.pickers"]`) which-key 창이 없고 (키는 같다), porchr-ui가 최소판 자동완성 메뉴를 그린다: 같은 줄·자리, 색 없이 (고른 줄 뒤집기, 맞은 글자 굵게, 힌트 흐리게), 설명 창 없이. 목록 창도 없다: 그 키는 등록한 플러그인이 없다고 알린다 (`porchr.ui.select`도 없다)
 
 ## 답 창
 

@@ -4,7 +4,7 @@ English · [한국어](README.ko.md)
 
 The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-ui is a drawing engine: it draws the conversation and the input text, and plugins define everything else on screen (layout, panes, themes, icons). This repository is the bundle of plugins that makes up porchr's default screen.
 
-> Work in progress. The screen moves out of porchr-ui into this bundle one part at a time (themes → layout and session tree → context board → header line → answer pane → confirm and notification windows → which-key and completion menu → …). Until then porchr-ui still draws the parts that have not moved (list windows, session pickers, the first-run window, …).
+> Work in progress. The screen moves out of porchr-ui into this bundle one part at a time (themes → layout and session tree → context board → header line → answer pane → confirm and notification windows → which-key and completion menu → list windows → …). Until then porchr-ui still draws the parts that have not moved (the session picker, the session search window, the first-run window, …).
 
 ## What is in it
 
@@ -18,7 +18,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `transcript/` | `porchr-code.transcript` | Conversation decorations: the turn-end line (see "Conversation decorations" below) |
 | `ask/` | `porchr-code.ask` | The answer pane for permission requests, questions, plan approval, flow handoffs and held messages (see "Answer pane" below) |
 | `confirm/` | `porchr-code.confirm` | The confirm window: deleting sessions, a board item or section, handing off a flow, adopt conflicts (see "Confirm window" below) |
-| `pickers/` | `porchr-code.pickers` | The which-key window, the completion menu and its docs window (see "Pickers" below) |
+| `pickers/` | `porchr-code.pickers` | The which-key window, the completion menu and its docs window, the picker `porchr.ui.select` and input box `porchr.ui.input`, the list windows (see "Pickers" below) |
 | `notify/` | `porchr-code.notify` | The notification window, and when and with what text to send desktop notifications: answer waits and turn ends (see "Notifications" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
@@ -79,7 +79,7 @@ On the right, from the top of the screen to the bottom (floats when tree + board
 | `j` `k` `↑` `↓` `gg` `G` `{` `}` / `Ctrl+d` `Ctrl+u` / `Enter` / `p` | Move by line, move by section (count prefix) / Half page down·up / Go to the original message (that block in the conversation pane, `''` returns), on a section title close·open it / Preview (moves only the conversation pane, you stay in the board) |
 | `a` / `r` / `x` / `d` / `za` / `q` / `?` | Add to the cursor section / Edit / Mark done, again to undo (To do·Open questions·user sections) / Delete (confirm window) / Toggle section / Close board / Key help for this window |
 | `A` / `K` / `r` `d` on a session section title | Add a section to this session (first line name, Alt+Enter description) / Section·item info (source·description·original message) / Change the section name·description, delete the section (its items move to Notes). Sections for all sessions go in the config file `[board] sections` |
-| `P` | Copy from the session before (the session before `/clear` for a session opened with `/clear`, the previous step's session for a later flow step, the session it was forked from for a fork): a list of that board's items, `Tab` picks several, `Enter` copies (the cursor row if none picked). `Enter` on a copied item goes to that message in the old session. Pairs with `p` (preview) |
+| `P` | Copy from the session before (the session before `/clear` for a session opened with `/clear`, the previous step's session for a later flow step, the session it was forked from for a fork): a picker of that board's items (read with `porchr.fetch("board")`, shown with `porchr.ui.select`), `Tab` picks several, `Enter` copies (the cursor row if none picked). `Enter` on a copied item goes to that message in the old session. Pairs with `p` (preview) |
 
 With the built-in keymap (no keymap plugin): Ctrl+P, and `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc` in the board.
 
@@ -116,7 +116,18 @@ The `pickers` plugin draws the windows that pop up with keys and typing. What to
 - **Docs window** (window `completion_docs`): rest on a slash command row for a moment and its whole description, `Arguments: …` and `Aliases: …` show to the right of the menu (left when there is no room, then above). `completion.docs_down`·`docs_up` scroll it
 - The menu is claimed with `porchr.completion.claim` after it is drawn. Highlights: porchr-ui's `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. The keys are porchr-ui's `completion.*` actions, bound by the keymap plugin with `win = "completion"`
 - The search line (`/` `?`) is drawn by `statusline` in the header line's place (see "Status lines")
-- Without this plugin (`[ui] disable = ["porchr-code.pickers"]`) there is no which-key window (the keys work the same), and porchr-ui draws its minimal completion menu: the same rows and place without colors (selected row reversed, matched letters bold, hints dim) and no docs window
+- **Picker `porchr.ui.select(items, opts, on_choice)`** (window `ui_select`, centered, shaped like vim.ui.select): a filter line at the top (`Filter › `, keeps the rows that contain what you type), cells per row (the last cell wraps), the cursor row `❯`, a hint line with `cursor/total` at the bottom. Keys: ↑↓·Ctrl+P/N move, Ctrl+D·Ctrl+U half a page, Home·End, Enter chooses, Esc·Ctrl+O cancel (`on_choice(nil)`), BS·Ctrl+W·Ctrl+C erase the filter. A window without a filter line (`filter = false`) moves with `j` `k` `gg` `G` and closes with `q`. `opts`: `prompt` (the title, as given), `format_item` (text or a table of cells), `filter`, `hint`, `empty`, `cursor`, `detail` (a Markdown preview of the cursor row under the list), `on_move` (when the cursor row changes), `multi` (Tab picks several: the first cell is `✓` or `·`), `keys` (more keys inside the window), `col_max` (width cap of the leading cells, default 24), `key` (identifies the same row). The returned handle has `update(items, opts)`, `close()`, `is_open()`. Highlight groups: porchr-ui's `PickerCursor`, `PickerPrompt`, `FloatHint`, `Dim`, and this plugin's `ListBorder` (bold float border) and `ListSeparator` (the line above the preview)
+- **Input box `porchr.ui.input(opts, on_confirm)`** (window `ui_input`): `opts.prompt` before the text, `opts.default` as the first text. Enter calls `on_confirm(text)`, Esc·Ctrl+C `on_confirm(nil)`
+- **Other plugins can replace both** (a plugin read after this bundle sets `porchr.ui.select = function(items, opts, on_choice) … end`, and the list windows below call it). While one is open, porchr-ui keeps drawing the input box or conversation it was opened from as focused
+- **List windows** (registered under porchr-ui's action names, which keymap plugins and `init.lua` bind):
+  - `keymap.list` all keys (`porchr.keymap.list()`, the title says what `<leader>` is), `keymap.window` the keys just for this window (the last row is the key for all keys, except in the tree)
+  - `notify.history` past notifications (newest first: `Ns ago  level  text`)
+  - `theme.pick` pick a theme: starts on the current theme, the cursor row's theme applies at once, Esc reverts, Enter keeps it and says so (`porchr.theme.list()`·`theme.set`, until this porchr-ui closes)
+  - `flow.view` the flow of this session (or of its main): a row per step (`●`, `① name`, state, session), a preview of the cursor step's report, Enter goes to that step's session, Ctrl+G opens the report file in `$EDITOR` (`porchr.flows()`, `porchr.flow.report`, action `flow.edit_report`; redrawn when the flow changes)
+  - `session.info` session info: no filter, Enter copies the cursor row's value, `y` copies the session id, `r` renames (Korean jamo keys too)
+  - `usage.view` subscription usage: no filter, asks the core again on open (`usage.refresh`) and redraws when it changes
+  - The board's copy window opens from `board`'s `P` (`board.copy_prev`) with the same `porchr.ui.select` (see "Context board")
+- Without this plugin (`[ui] disable = ["porchr-code.pickers"]`) there is no which-key window (the keys work the same), and porchr-ui draws its minimal completion menu: the same rows and place without colors (selected row reversed, matched letters bold, hints dim) and no docs window. There are no list windows either: their keys say no plugin registers them (and there is no `porchr.ui.select`)
 
 ## Answer pane
 
