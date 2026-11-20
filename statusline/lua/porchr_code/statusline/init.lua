@@ -108,7 +108,7 @@ hl("AgentDetail", { link = "Dim" })                 -- 괄호 (9s · ↓ 1.2k to
 hl("AgentWaiting", { link = "Attention", bold = true }) -- 답 대기, 다른 세션 답 대기
 hl("AgentMode", { link = "Accent", bold = true })   -- 입력창이 숨었을 때 보이는 모드
 
-model.setup(P.str.width, P.str.truncate)
+model.setup(P.str.width, P.str.truncate, P.str.graphemes)
 
 -- ── git 브랜치 (폴더마다: 글 = 브랜치(고친 것이 있으면 *), false = 저장소가 아니다) ──
 -- 띄운 환경의 저장소 변수는 물려주지 않는다 (있으면 모든 폴더가 그 저장소로 읽힌다). 잠금을 잡지 않게 --no-optional-locks

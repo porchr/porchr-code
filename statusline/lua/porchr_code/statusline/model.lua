@@ -6,9 +6,15 @@ local M = {}
 M.SPIN = { "·", "✢", "✳", "✶", "✻", "✽", "✽", "✻", "✶", "✳", "✢", "·" }
 M.SPIN_MS = 120
 
-local W, TRUNC
-function M.setup(width, truncate)
+local W, TRUNC, GRAPHEMES
+function M.setup(width, truncate, graphemes)
   W, TRUNC = width, truncate
+  -- 글자 모음으로 나누기 (없으면 UTF-8 글자로: 시험·옛 엔진)
+  GRAPHEMES = graphemes or function(s)
+    local t = {}
+    for _, c in utf8.codes(s) do t[#t + 1] = utf8.char(c) end
+    return t
+  end
 end
 
 -- 한 줄로 (줄바꿈은 빈칸) 폭에 맞춰 자른다 (넘치면 …)
@@ -386,12 +392,13 @@ function M.cmdline(cl, width, text)
   end
   local room = math.max(width - (W(right) + 2), 1)
   local cur = math.min(cl.cursor or #t, #t)
-  -- 커서 앞 글을 보이는 첫 글자 (바이트, 1부터)
+  -- 커서 앞 글을 보이는 첫 글자 (바이트, 1부터). 글자 모음 하나씩 넘긴다 (NFD 한글·ZWJ 그림 글자가 모음 가운데서 시작하지 않게)
   local from = 1
-  while W(t:sub(from, cur)) >= room and from <= cur do
-    local c = t:byte(from)
-    local n = c >= 0xF0 and 4 or c >= 0xE0 and 3 or c >= 0xC0 and 2 or 1
-    from = from + n
+  if W(t:sub(1, cur)) >= room then
+    for _, g in ipairs(GRAPHEMES(t:sub(1, cur))) do
+      if W(t:sub(from, cur)) < room or from > cur then break end
+      from = from + #g
+    end
   end
   local shown = trunc_chars(t:sub(from), room)
   local used = 1 + W(shown)
