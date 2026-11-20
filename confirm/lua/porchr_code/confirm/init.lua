@@ -68,7 +68,9 @@ M.render = render
 local function answer(choice)
   local c = P.confirm.get()
   if not c then return end
-  P.confirm.answer(c.id, choice)
+  -- 엔진이 받지 않으면(막 뜬 창, 다 보이지 않는다) 그 까닭을 알린다 (말없이 버리지 않게)
+  local ok, why = P.confirm.answer(c.id, choice)
+  if not ok and why then P.notify(why, "warn") end
 end
 
 local function key(lhs, f)

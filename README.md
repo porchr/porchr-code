@@ -128,7 +128,7 @@ Draws, in the screen center, the confirm window porchr-ui's actions open before 
 | `m` `M` `ㅡ` / `f` `F` `ㄹ` | Only when there is a second choice: delete only the main of a main with subs / fork in an adopt or send conflict |
 
 - The width is the screen width - 4, kept to 20~64 cells; the lines wrap. The border and title use the group `ConfirmBorder`, the hint line `FloatHint`
-- While a confirm window is open every key comes to this window (porchr-ui sends them; unbound keys are swallowed). On a screen too low for all its text this window isn't drawn and porchr-ui's minimal one shows instead (it takes no yes)
+- While a confirm window is open every key comes to this window (porchr-ui sends them; unbound keys are swallowed). When porchr-ui doesn't take a yes (the window just appeared, or isn't fully shown), the reason shows as a notification. On a screen too low for all its text this window isn't drawn and porchr-ui's minimal one shows instead (it takes no yes)
 - Without this plugin (`[ui] disable = ["porchr-code.confirm"]`) porchr-ui shows its minimal confirm window (the same text and keys, without colors)
 
 ## Notifications
