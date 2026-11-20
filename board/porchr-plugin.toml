@@ -5,5 +5,5 @@ version = "0.1.0-dev.0"
 api = 3
 # 이 플러그인이 맡는 것: 맥락 보드 창 "board"·더하기/고치기 창 "board_edit"과 동작 board.*. 기본 키를 가진 조작 모양 (porchr.style())
 kind = "screen"
-styles = ["nvim"]
+styles = ["nvim", "normal"]
 entry = "init.lua"

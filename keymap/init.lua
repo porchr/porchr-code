@@ -1,0 +1,202 @@
+-- porchr-code keymap: normal 조작 플러그인 (플러그인 API 3, kind = "keymap", style = "normal").
+-- Claude Code처럼 모드 없이 바로 입력하고 Claude Code의 키를 쓴다 (Claude Code 2.1.328 기본 키에 맞췄다). Claude Code에 없는 porchr 기능은
+-- Ctrl+X 묶음에 둔다 (Claude Code도 Ctrl+X를 앞 키로 쓴다: Ctrl+X Ctrl+E 에디터 등). 키 입력만 맡는다: 마우스·붙여넣기·한글 조합은 엔진,
+-- 트리·보드 창 안의 키는 그 화면 플러그인이 porchr.style() == "normal"이면 묶는다 (모드 이름은 아래 "chat" 하나).
+-- 입력창 글 편집 키(BS·Del·화살표·Home·End·Ctrl+A·E·W·H, Alt+Enter·Shift+Enter·Ctrl+J 줄바꿈, Option+← → 단어)는 엔진 것이 그대로 남는다.
+-- 묶지 않은 것: Ctrl+h/j/k/l 창 이동(입력 편집 키다: 창은 Ctrl+T·Ctrl+P·Ctrl+O·Esc와 마우스로), 실행 취소 Ctrl+_ (엔진의 실행 취소는 INSERT
+-- 한 번 단위라 모드 없는 입력에서는 맞지 않는다), Claude Code의 Ctrl+R 지난 글 찾기·Ctrl+S 쓰던 글 치워 두기·Ctrl+V 그림·Alt+P 모델 등
+-- (porchr에 아직 없다). 키 제약: F키를 쓰지 않는다. Option+숫자는 AeroSpace가 쓴다. Ctrl+B는 tmux 앞 키라 쓰지 않는다.
+local P = porchr
+
+-- 글 언어: 키 설명·묶음 이름·알림은 설정 파일 맨 위 lang (porchr.lang()). 모드·키 이름은 두 언어 같다
+local ko = type(P.lang) == "function" and P.lang() == "ko"
+local function L(ko_text, en_text)
+  if ko then return ko_text end
+  return en_text
+end
+
+-- 엔진의 내장 전역 키(Ctrl+Q·Ctrl+X·Tab 등)는 끈다: 이 플러그인이 다 묶는다 (Tab은 흐린 글 받기, Shift+Tab은 권한 모드, Ctrl+X는 묶음)
+P.opt.builtin_keys = false
+-- 한글 상태에서도 입력창 밖(트리·보드·대화 창)의 글자 키가 먹게: 두벌식 자모를 같은 자리 영문 키로 (입력창에서는 한글 그대로)
+P.opt.hangul_keys = true
+-- 대화 창의 y(블록 복사)는 시스템 클립보드에도
+P.opt.clipboard = "unnamedplus"
+
+-- 모드는 하나: 글을 받는 모드, 이름표 없음 (입력창 제목에 모드가 보이지 않는다). 이름이 "normal"이 아닌 것은 nvim을 생각하고 "normal" 모드에
+-- 묶은 키(사용자 init.lua·남의 플러그인의 <leader> 키 등)가 이 조작에서 먹지 않게 하려는 것이다 (Space가 앞 키가 되어 입력창에 Space를 못 치지 않게)
+local M = "chat"
+P.mode.define(M, { label = "", input = true, cursor = "bar" })
+P.mode.set(M)
+
+local map = P.keymap.set
+local function st() return P.state() or {} end
+local function input_empty() return (st().input or "") == "" end
+local function in_turn() return st().in_turn == true end
+
+-- 두 번 누르면 나가기 (Claude Code의 Ctrl+C·Ctrl+D 두 번): 처음 누르면 알리고 2초 안에 한 번 더 누르면 porchr-ui를 닫는다.
+-- 에이전트는 코어에서 계속 돈다 (porchr ui로 다시 붙는다)
+local armed, disarm = nil, nil
+local function quit_twice(name)
+  if armed == name then
+    P.action("quit")
+    return
+  end
+  armed = name
+  if disarm then P.timer.stop(disarm) end
+  disarm = P.timer.start(2000, function()
+    armed, disarm = nil, nil
+  end)
+  P.notify(string.format(L("%s를 한 번 더 누르면 나간다 (에이전트는 코어에서 계속 돈다)", "Press %s again to exit (agents keep running in the core)"), name))
+end
+
+-- ── 입력창 (Claude Code의 Chat). 먼저 묶은 것이 바닥 안내 줄의 앞에 온다 ──
+local function imap(keys, target, desc, opts)
+  opts = opts or {}
+  opts.desc, opts.win = desc, "input"
+  map(M, keys, target, opts)
+end
+imap("<CR>", "prompt.submit", L("보내기", "send"))
+-- Esc는 턴 중에만 멈추기 (Claude Code의 esc to interrupt). 쉬는 턴의 Esc는 아무것도 하지 않는다. 진행 줄의 멈추기 키가 이것이다
+imap("<Esc>", "agent.cancel", L("턴 멈추기 (턴 중)", "stop the turn (in a turn)"), { when = in_turn })
+imap("<S-Tab>", "permission_mode.next", L("다음 권한 모드", "next permission mode"))
+-- 빈 입력창의 ?는 키 목록 (Claude Code의 ? for shortcuts). 글이 있으면 ? 글자 그대로
+imap("?", "keymap.list", L("키 목록 (빈 입력창)", "shortcuts (empty input)"), { when = input_empty })
+-- Tab: 흐린 글 받기 (낱말 후보·다음 질문 추천, Claude Code와 같다). 흐린 글이 없으면 아무것도 하지 않는다
+imap("<Tab>", "completion.accept_ghost", L("흐린 글 받기", "accept ghost text"))
+imap("<C-Space>", "completion.show", L("자동완성 열기", "open completion"), { hidden = true })
+imap("<C-k>", "edit.delete_to_end", L("줄 끝까지 지우기", "delete to end of line"), { hidden = true })
+imap("<C-u>", "edit.delete_line_back", L("줄 앞까지 지우기", "delete to start of line"), { hidden = true })
+
+-- 자동완성 메뉴가 열려 있을 때 (Claude Code의 Autocomplete): ↑↓ 옮기기, Tab 받기, Enter 고른 것 넣기(고른 것이 없으면 보내기), Esc 닫기
+for _, m in ipairs({
+  { "<Up>", "completion.prev", L("앞 후보", "previous item") },
+  { "<C-p>", "completion.prev", L("앞 후보", "previous item") },
+  { "<Down>", "completion.next", L("다음 후보", "next item") },
+  { "<C-n>", "completion.next", L("다음 후보", "next item") },
+  { "<Tab>", "completion.select_and_accept", L("고르고 넣기", "select and insert") },
+  { "<CR>", "completion.accept", L("고른 후보 넣기 (없으면 보내기)", "insert selected item (none selected: send)") },
+  { "<Esc>", "completion.hide", L("자동완성 닫기", "close completion") },
+}) do
+  map(M, m[1], m[2], { desc = m[3], win = "completion" })
+end
+
+-- ── 어디서나 ──
+-- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다). 입력창이 아닌 창(트리·보드 등)에서는
+-- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C)
+map(M, "<C-c>", function()
+  local focus = st().focus
+  if focus ~= "input" and focus ~= "permission" then
+    P.action("focus.input")
+    return
+  end
+  if focus == "input" and not input_empty() then
+    P.action("input.clear")
+    return
+  end
+  if in_turn() then
+    P.action("agent.cancel")
+    return
+  end
+  quit_twice("Ctrl+C")
+end, L("글 지우기 · 턴 멈추기 · 두 번 누르면 나가기", "clear input · stop the turn · press twice to exit"))
+-- Ctrl+D: 입력창에서만. 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리·보드에서 vim 습관의 Ctrl+D가 나가지 않게)
+map(M, "<C-d>", function()
+  if st().focus ~= "input" then return end
+  if input_empty() then
+    quit_twice("Ctrl+D")
+  else
+    P.action("input.delete")
+  end
+end, L("두 번 누르면 나가기 (빈 입력창)", "press twice to exit (empty input)"))
+map(M, "<C-g>", "editor.open", L("에디터로 입력창 편집 ($EDITOR)", "edit input in $EDITOR"))
+map(M, "<C-l>", "input.clear", L("입력 지우기", "clear input"))
+-- Ctrl+O: 대화 창 ↔ 입력창 (Claude Code의 대화 보기 Ctrl+O 자리)
+map(M, "<C-o>", function()
+  if st().focus == "transcript" then
+    P.action("focus.input")
+  else
+    P.win.focus("transcript")
+  end
+end, L("대화 창 ↔ 입력창", "conversation ↔ input"))
+map(M, "<C-f>", "search.sessions", L("세션 찾기 (모든 세션)", "search sessions (all sessions)"))
+
+-- ── Ctrl+X 묶음: porchr 기능 (잠깐 있으면 which-key 창) ──
+P.keymap.group("<C-x>", "porchr")
+local function xmap(k, target, desc, hidden)
+  map(M, "<C-x>" .. k, target, { desc = desc, hidden = hidden })
+end
+xmap("s", "session.pick", L("세션 고르기", "pick session"))
+xmap("n", "session.new", L("새 세션", "new session"))
+xmap("N", "session.new_folder", L("새 세션 (폴더 고르기)", "new session (pick folder)"))
+xmap("u", "session.new_sub", L("sub 세션 (지금 main 아래)", "sub session (under the current main)"))
+xmap("f", "session.fork", L("세션 fork", "fork session"))
+xmap("A", "session.adopt", L("에이전트 세션 이어받기", "adopt an agent session"))
+xmap("r", "session.rename", L("세션 이름 바꾸기", "rename session"))
+xmap("i", "session.info", L("세션 정보", "session info"))
+xmap("y", "session.yank", L("세션 id 복사", "copy session id"))
+xmap("d", "session.delete", L("세션 지우기", "delete session"))
+xmap("o", "session.other", L("바로 전 세션", "alternate session"))
+xmap("[", "session.prev", L("앞 세션", "previous session"))
+xmap("]", "session.next", L("다음 세션", "next session"))
+xmap("a", "ask.focus", L("답 창으로", "go to the answer pane"))
+xmap("w", "session.next_waiting", L("답 대기 세션으로", "go to a session waiting for an answer"))
+xmap("c", "agent.cancel", L("턴 멈추기", "stop the turn"))
+xmap("b", "tasks.jump", L("백그라운드 작업으로", "go to background task"))
+xmap("j", "subs.jump", L("도는 sub로", "go to running sub session"))
+xmap("v", "flow.view", L("흐름 보기", "flow view"))
+xmap("h", "flow.handoff", L("흐름 넘기기 (입력창의 글이 보고)", "hand off the flow (input is the report)"))
+xmap("t", "transcript.toggle_tools", L("끝난 도구 블록 숨기기/보이기", "hide/show finished tool blocks"))
+xmap("T", "theme.pick", L("테마 고르기 (미리 보기)", "pick theme (preview)"))
+xmap("I", "input.toggle", L("입력창 켜기/끄기", "toggle input box"))
+xmap("l", "notify.history", L("지난 알림", "notification history"))
+xmap("U", "usage.view", L("구독 사용량", "subscription usage"))
+xmap("p", "setup.permission", L("권한 모드 다시 고르기", "pick permission mode again"))
+xmap("k", "setup.keymap", L("조작 플러그인 다시 고르기", "pick control plugin again"))
+xmap("?", "keymap.list", L("키맵 목록", "keymaps"))
+xmap("R", "core.reconnect", L("코어 다시 붙기", "reconnect to core"))
+xmap("<C-e>", "editor.open", L("에디터로 입력창 편집 ($EDITOR)", "edit input in $EDITOR"), true)
+-- Claude Code의 Ctrl+X Ctrl+K(백그라운드 에이전트 끄기)는 porchr에 없다: 묶지 않으면 Ctrl+K만 다시 처리되어 줄 끝까지 지운다
+xmap("<C-k>", function()
+  P.notify(L("Claude Code의 Ctrl+X Ctrl+K(백그라운드 에이전트 끄기)는 porchr에 없다", "Claude Code's Ctrl+X Ctrl+K (kill background agents) isn't in porchr"))
+end, L("(Claude Code의 백그라운드 에이전트 끄기: 없다)", "(Claude Code's kill background agents: not here)"), true)
+xmap("<C-c>", "quit", L("나가기", "quit"))
+
+-- ── 대화 창 (Claude Code의 대화 보기 Transcript): 블록 단위로 옮긴다 ──
+local function tmap(keys, target, desc, hidden)
+  map(M, keys, target, { desc = desc, win = "transcript", hidden = hidden })
+end
+tmap("<Up>", "block.prev", L("앞 블록", "previous block"))
+tmap("<Down>", "block.next", L("다음 블록", "next block"))
+tmap("k", "block.prev", L("앞 블록", "previous block"), true)
+tmap("j", "block.next", L("다음 블록", "next block"), true)
+tmap("<C-n>", "block.next", L("다음 블록", "next block"), true)
+tmap("g", "block.first", L("맨 위", "top"))
+tmap("G", "block.last", L("맨 아래", "bottom"))
+tmap("<Home>", "block.first", L("맨 위", "top"), true)
+tmap("<End>", "block.last", L("맨 아래", "bottom"), true)
+tmap("<Space>", "block.page_down", L("다음 쪽", "page down"))
+tmap("b", "block.page_up", L("앞 쪽", "page up"))
+tmap("<PageDown>", "block.page_down", L("다음 쪽", "page down"), true)
+tmap("<PageUp>", "block.page_up", L("앞 쪽", "page up"), true)
+tmap("<C-d>", "block.page_down", L("다음 쪽", "page down"), true)
+tmap("<C-u>", "block.page_up", L("앞 쪽", "page up"), true)
+tmap("<C-f>", "block.page_down", L("다음 쪽", "page down"), true)
+tmap("<CR>", "block.toggle", L("펼치기/접기", "expand/collapse"))
+tmap("<Right>", "block.full", L("전부 펴기", "expand fully"))
+tmap("<Left>", "block.close", L("한 단계 접기", "collapse one level"))
+-- Ctrl+E: 모든 블록 전부 펴기 ↔ 접기 (Claude Code 대화 보기의 Ctrl+E 다 보이기 자리)
+local all_open = false
+tmap("<C-e>", function()
+  all_open = not all_open
+  P.action(all_open and "block.open_every" or "block.close_every")
+end, L("모든 블록 펴기 ↔ 접기", "expand all ↔ collapse all"))
+tmap("y", "block.yank", L("블록 원문 복사", "copy block raw text"))
+tmap("[", "turn.prev", L("앞 턴", "previous turn"))
+tmap("]", "turn.next", L("다음 턴", "next turn"))
+tmap("<Esc>", "focus.input", L("입력창으로", "back to input"))
+tmap("q", "focus.input", L("입력창으로", "back to input"), true)
+tmap("<C-c>", "focus.input", L("입력창으로", "back to input"), true)
+
+-- 답 창(권한 요청·질문·계획 승인)의 키는 화면 묶음의 ask 플러그인이 조작 모양과 상관없이 갖는다: ↑↓·Ctrl+N/P·숫자·Enter·Esc(답 창에서 나가기,
+-- 요청은 기다린다)·Space(여러 개 고르기). 답 창은 쓰던 글이 없으면 요청이 올 때 저절로 포커스를 받고, 있으면 Ctrl+X a로 간다
+-- 세션 트리(Ctrl+T)·맥락 보드(Ctrl+P)와 그 창 안 키는 화면 묶음의 tree·board 플러그인이 조작 모양 normal이면 묶는다

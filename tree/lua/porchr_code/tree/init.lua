@@ -773,6 +773,53 @@ if style == "nvim" then
   tmap("<Esc>", "tree.cancel", L("고르기 그만", "Stop selecting"))
   tmap("q", "tree.toggle", L("트리 닫기", "Close tree"))
   tmap("?", "keymap.window", L("이 도움말", "This help"))
+elseif style == "normal" then
+  -- normal 조작 (porchr-code keymap, 모드 하나 "chat"): 트리는 Ctrl+T (엔진 내장 키맵과 같은 자리). 트리 창 안은 글을 받지 않아 글자 키가
+  -- 동작이다 (한글 상태 자모도 같은 자리 영문 키로). ↑↓와 j k·Ctrl+N도 (Ctrl+P는 어디서나 보드), Esc는 고르기 중이면 그만, 아니면 입력창으로
+  local c = "chat"
+  local map = P.keymap.set
+  map(c, "<C-t>", "tree.toggle", L("세션 트리", "Session tree"))
+  local function tmap(keys, target, desc, hidden)
+    map(c, keys, target, { desc = desc, win = "tree", hidden = hidden })
+  end
+  tmap("<Up>", "tree.up", L("위", "Up"), true)
+  tmap("<Down>", "tree.down", L("아래", "Down"), true)
+  tmap("k", "tree.up", L("위", "Up"), true)
+  tmap("j", "tree.down", L("아래", "Down"), true)
+  tmap("<C-n>", "tree.down", L("아래", "Down"), true)
+  tmap("<Home>", "tree.first", L("맨 위", "Top"), true)
+  tmap("<End>", "tree.last", L("맨 아래", "Bottom"), true)
+  tmap("g", "tree.first", L("맨 위", "Top"), true)
+  tmap("G", "tree.last", L("맨 아래", "Bottom"), true)
+  tmap("<PageDown>", "tree.half_down", L("반 화면 아래", "Half page down"), true)
+  tmap("<PageUp>", "tree.half_up", L("반 화면 위", "Half page up"), true)
+  tmap("<CR>", "tree.open", L("열기 · 폴더 접기/펴기 · 고르기 중이면 고르기/풀기", "Open · toggle folder · while selecting: select/unselect"))
+  tmap("<Left>", "tree.collapse", L("접기 (블록 안이면 그 폴더·main으로 올라가 접기)", "Close (inside a block: go up to its folder or main and close it)"))
+  tmap("<Right>", "tree.expand", L("펴기 (펼친 폴더·main이면 첫 줄로)", "Open (if open: go to its first row)"))
+  tmap("<Space>", "tree.fold", L("접기/펴기 (폴더·main)", "Toggle (folder or main)"))
+  tmap("H", "tree.scope", L("모든 세션 ↔ 띄운 폴더 아래", "All sessions ↔ under the launch folder"))
+  tmap("M", "tree.scope_main", L("지금 main만 ↔ 되돌리기", "Current main only ↔ back"))
+  tmap("a", "tree.new", L("새 세션 (이 폴더)", "New session (this folder)"))
+  tmap("s", "tree.new_sub", L("sub 세션 (이 main 아래)", "Sub session (under this main)"))
+  tmap("A", "session.new_folder", L("새 세션 (폴더 고르기)", "New session (pick folder)"))
+  tmap("y", "tree.yank", L("세션 id 복사 (폴더 줄이면 경로)", "Copy session id (on a folder: its path)"))
+  tmap("r", "tree.rename", L("이름 바꾸기", "Rename"))
+  tmap("e", "tree.toggle_width", L("넓게 ↔ 되돌리기", "Widen ↔ back"))
+  tmap("c", "tree.fork", L("fork (커서 세션)", "Fork (cursor session)"))
+  tmap("<A-Up>", "tree.move_up", L("위로 옮기기", "Move up"))
+  tmap("<A-Down>", "tree.move_down", L("아래로 옮기기", "Move down"))
+  tmap("d", "tree.delete", L("지우기 (확인 창: y·Enter 예, n·Esc 아니오, sub가 딸린 main이면 m main만)", "Delete (confirm: y·Enter yes, n·Esc no, m main only when it has subs)"))
+  tmap("<Del>", "tree.delete", L("지우기", "Delete"), true)
+  tmap("v", "tree.select", L("여러 개 고르기 (↑↓로 범위, Enter 고르기/풀기)", "Select multiple (range with ↑↓, Enter select/unselect)"))
+  tmap("<Esc>", function()
+    if t.select then
+      P.action("tree.cancel")
+    else
+      P.action("focus.input")
+    end
+  end, L("고르기 그만 · 입력창으로", "Stop selecting · back to input"))
+  tmap("q", "tree.toggle", L("트리 닫기", "Close tree"))
+  tmap("?", "keymap.window", L("이 도움말", "This help"))
 end
 
 return M

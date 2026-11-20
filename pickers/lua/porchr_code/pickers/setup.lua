@@ -10,6 +10,8 @@
 -- 셋은 manual → auto → bypass (더 묻는 쪽부터), 처음에는 고른 줄이 없다 (추천 표시 없음). ↑↓·Ctrl+N/P나 1~3으로 고른 뒤 Enter.
 -- 낮은 화면이면 덜 중요한 줄(안내 글·빈 줄·나중에 바꾸기)부터 빼고, 셋과 경고가 다 들어가지 않으면 까닭만 보이고 Esc만 받는다.
 -- 그리는 모양은 옮기기 전 엔진 창 그대로다 (화면 가운데, 폭 화면-4를 24~88, 테두리 AskBorder 굵게)
+-- 조작 고르기 쪽 (kind = "keymap"): 켤 때의 처음 실행이면 권한 모드 앞에 깔린 조작 플러그인을 묻는다 (이름 차례, 처음엔 고른 줄 없음, 설명은 그
+-- 플러그인 매니페스트의 글). 고르면 엔진이 답을 코어에 남기고 플러그인을 다시 읽는다 (이 Lua 상태는 버려진다). 키·가드는 권한 모드 쪽과 같다
 local P = porchr
 local C = require("porchr_code.pickers.common")
 local L, W, sat = C.L, C.W, C.sat
@@ -29,6 +31,18 @@ local TEXT = {
   too_small = L("창이 작아서 다 보이지 않는다 (%d줄 넘게 필요). 터미널을 키우면 고를 수 있다",
     "The window is too small to show everything (needs more than %d lines). Make the terminal bigger to choose"),
   too_small_hint = L("Esc 다음에 다시", "Esc ask again later"),
+  -- 조작 고르기 쪽 (엔진 최소판과 같은 글)
+  keymap_title = L(" 처음 실행 · 조작 ", " First run · Controls "),
+  keymap_question = L("porchr-ui를 어떤 조작으로 쓸까", "How do you want to control porchr-ui?"),
+  keymap_intro = L("고른 조작 플러그인이 키(모드와 키 묶음)를 정한다. porchr 설정 파일은 고치지 않는다: 답은 state 폴더에 둔다",
+    "The control plugin you pick sets the keys (modes and key bindings). porchr's config file is not changed: the answer is kept in the state folder"),
+  keymap_forced_cli = L("지금은 --plugin이 이긴다: 여기서 고른 답은 --plugin 없이(설정 파일 [ui] plugins도 없이) 띄울 때 쓰인다",
+    "--plugin wins now: the answer chosen here is used when porchr-ui starts without --plugin (and without [ui] plugins)"),
+  keymap_forced_config = L("설정 파일 [ui] plugins가 이긴다: 여기서 고른 답은 [ui] plugins를 지운 뒤에 쓰인다",
+    "The config file's [ui] plugins wins now: the answer chosen here is used once [ui] plugins is removed"),
+  keymap_later = L("나중에 바꾸기: %s설정 파일 [ui] plugins (적으면 그것이 이긴다)",
+    "To change later: %s[ui] plugins in the config file (when it is there, it wins)"),
+  keymap_hint = L("↑↓·1~%d 고르기 · Enter 정하기 · Esc 다음에 다시", "↑↓·1~%d choose · Enter set · Esc ask again later"),
 }
 
 local M = { text = TEXT }
@@ -91,12 +105,21 @@ local function render()
   local w = math.min(math.min(math.max(sat(sw - 4), 24), 88), sw)
   local inner = math.max(w - 4, 1)
   local agent = s.agent or ""
+  local keymap = s.kind == "keymap"
   -- 늘 보일 것: 제목, 읽지 못한 것·설정 파일이 이긴다는 것, 셋과 경고, 키 안내
-  local title = styled(string.format(TEXT.question, agent), inner, { bold = true })
-  local intro = styled(string.format(TEXT.intro, agent, agent), inner, "Dim")
+  local title, intro
   local notes = {}
-  for _, e in ipairs(s.errors or {}) do extend(notes, styled(e, inner, "Warn")) end
-  if s.config_value then extend(notes, styled(string.format(TEXT.config_wins, s.config_value, agent), inner, "Warn")) end
+  if keymap then
+    title = styled(TEXT.keymap_question, inner, { bold = true })
+    intro = styled(TEXT.keymap_intro, inner, "Dim")
+    if s.forced == "cli" then extend(notes, styled(TEXT.keymap_forced_cli, inner, "Warn")) end
+    if s.forced == "config" then extend(notes, styled(TEXT.keymap_forced_config, inner, "Warn")) end
+  else
+    title = styled(string.format(TEXT.question, agent), inner, { bold = true })
+    intro = styled(string.format(TEXT.intro, agent, agent), inner, "Dim")
+    for _, e in ipairs(s.errors or {}) do extend(notes, styled(e, inner, "Warn")) end
+    if s.config_value then extend(notes, styled(string.format(TEXT.config_wins, s.config_value, agent), inner, "Warn")) end
+  end
   local rows = {}
   for i, c in ipairs(s.choices or {}) do
     local selected = st.cursor == i
@@ -104,7 +127,10 @@ local function render()
     local now = c.current and TEXT.current_tag or ""
     local head = mark .. i .. ". "
     local sel = selected and "AskSelected" or nil
-    extend(rows, prefixed(head, c.choice .. now .. "  " .. (c.description or ""), inner, sel, sel))
+    local desc = c.description or ""
+    -- 설명이 없는 조작 플러그인은 조작 모양 이름을 (엔진 최소판과 같다)
+    if keymap and desc == "" then desc = "(" .. (c.style or "") .. ")" end
+    extend(rows, prefixed(head, c.choice .. now .. "  " .. desc, inner, sel, sel))
     local wn = c.warning
     if wn then
       local pad = string.rep(" ", W(head))
@@ -114,9 +140,9 @@ local function render()
       extend(rows, prefixed(pad, string.format(TEXT.copied_from, wn.source or ""), inner, nil, "Dim"))
     end
   end
-  local k = P.keymap.lookup("setup.permission")
-  local later = styled(string.format(TEXT.later, k and (k .. " · ") or ""), inner, "Dim")
-  local hint = styled(TEXT.hint, inner, "AskHint")
+  local k = P.keymap.lookup(keymap and "setup.keymap" or "setup.permission")
+  local later = styled(string.format(keymap and TEXT.keymap_later or TEXT.later, k and (k .. " · ") or ""), inner, "Dim")
+  local hint = styled(keymap and string.format(TEXT.keymap_hint, #(s.choices or {})) or TEXT.hint, inner, "AskHint")
   local avail = sat(sh - 2)
   local full, compact = {}, {}
   for _, part in ipairs({ title, intro, notes, { { { "" } } }, rows, { { { "" } } }, later, hint }) do extend(full, part) end
@@ -135,7 +161,7 @@ local function render()
   local h = math.min(#body + 2, sh)
   P.buf.set_lines(buf, body)
   P.win.set_config(WIN, {
-    title = { { TEXT.title } },
+    title = { { keymap and TEXT.keymap_title or TEXT.title } },
     float = { relative = "screen", row = math.floor(sat(sh - h) / 2), col = math.floor(sat(sw - w) / 2), width = w, height = h, zindex = 250 },
   })
   P.win.hide(WIN, false)

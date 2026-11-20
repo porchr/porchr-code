@@ -5,5 +5,5 @@ version = "0.1.0-dev.0"
 api = 3
 # 이 플러그인이 맡는 것: 답 창 "permission" (권한 요청·질문·계획 승인·흐름 문·잡아 둔 글). 기본 키는 모든 조작 모양에 같고, nvim이면 j k도
 kind = "screen"
-styles = ["nvim"]
+styles = ["nvim", "normal"]
 entry = "init.lua"

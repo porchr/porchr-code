@@ -1,0 +1,15 @@
+# porchr 플러그인 매니페스트 (porchr-ui가 읽는다): porchr-code 묶음의 normal 조작 플러그인
+name = "keymap"
+version = "0.1.0-dev.0"
+# 플러그인 API 버전. porchr-ui가 아는 버전과 다르면 읽지 않고 알린다. API는 P3까지 바뀔 수 있다
+api = 3
+# 조작 플러그인 (키 입력만 맡는다). porchr-ui는 조작 플러그인을 하나만 읽고, 화면 플러그인은 style로 자기 기본 키를 고른다 (porchr.style()).
+# 묶음 안의 조작 플러그인이라 이름은 porchr-code.keymap (설정 파일 [ui] plugins·처음 실행 창의 조작 고르기)
+kind = "keymap"
+style = "normal"
+entry = "init.lua"
+
+# 처음 실행 창의 조작 고르기에 보이는 설명
+[description]
+en = "Like Claude Code: type right away without modes, Claude Code keys (Esc stops a turn, Shift+Tab permission mode, Ctrl+X for porchr)"
+ko = "Claude Code처럼: 모드 없이 바로 입력, Claude Code 키 (Esc 턴 멈추기, Shift+Tab 권한 모드, porchr 기능은 Ctrl+X)"
