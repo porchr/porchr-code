@@ -51,6 +51,16 @@ local TEXT = {
     "No session before this one: this session was not opened with /clear, is not a fork and is not a later step of a flow"),
   add_block_where = L("대화 창에서 쓴다 (지금 블록이나 고른 글을 보드에)", "Use it in the conversation (adds the current block or the selected text to the board)"),
   added = L("보드 + %s: %s", "Board + %s: %s"),
+  -- 앞 세션 보드에서 가져오기 창 (porchr.ui.select, 화면 묶음 pickers)
+  copy_title = L(" %s(%s)에서 가져오기 ", " Copy from %s (%s) "),
+  copy_hint = L("Tab 고르기 · Enter 가져오기 (고른 것이 없으면 커서 줄) · Esc 닫기", "Tab pick · Enter copy (the cursor line if none picked) · Esc close"),
+  copy_empty = L("맞는 항목이 없다", "No matching items"),
+  prev_board_empty = L("세션 %s(%s)의 보드가 비어 있다", "The board of session %s (%s) is empty"),
+  copy_read_failed = L("/clear 앞 세션의 보드를 읽지 못했다: %s", "Could not read the board of the session before /clear: %s"),
+  why_fork = L("fork 앞", "before the fork"),
+  why_clear = L("/clear 앞", "before /clear"),
+  why_step = L("앞 단계 %d \"%s\"", "previous step %d \"%s\""),
+  no_select = L("고르기 창(porchr.ui.select)이 없다: 화면 묶음 pickers가 놓는다", "No picker (porchr.ui.select): the pickers screen plugin sets it"),
 }
 
 -- 기본 칸의 이름 (그 칸이 보드에 없어도: 보드를 읽기 전의 Space ma 더하기 창 제목)
@@ -631,7 +641,53 @@ actions["board.info"] = { function()
     notify(sec.desc and (sec.title .. ": " .. from .. " · " .. sec.desc) or (sec.title .. ": " .. from))
   end
 end, L("칸·항목 정보 (출처·설명·원래 메시지)", "Section·item info (source·description·original message)"), false }
--- 앞 세션의 보드에서 가져오기: /clear로 이 세션을 연 세션, fork한 앞 세션, 아니면 흐름의 앞 단계 세션 (그 보드의 엔진 목록 창: Tab 고르기, Enter)
+-- 앞 세션의 보드에서 가져오기: /clear로 이 세션을 연 세션, fork한 앞 세션, 아니면 흐름의 앞 단계 세션. 그 보드를 읽어(porchr.fetch("board"))
+-- 고르기 창(porchr.ui.select, 여럿 고르기)에 칸 차례대로: Tab 고르기, Enter 가져오기 (고른 것이 없으면 커서 줄)
+local function flow_step_of(session)
+  for _, f in ipairs(P.flows() or {}) do
+    for _, st in ipairs(f.steps or {}) do
+      if st.session_id == session then return st end
+      for _, e in ipairs(st.earlier_session_ids or {}) do
+        if e == session then return st end
+      end
+    end
+  end
+end
+
+-- 가져오기 창 제목의 "어떤 앞 세션인가": /clear 앞, fork 앞, 앞 단계 1 "요청 파악"
+local function copy_source_why(me, from)
+  if (me and me.cleared_from) ~= from and (me and me.forked_from) == from then return TEXT.why_fork end
+  local st = flow_step_of(from)
+  if st and (me and me.cleared_from) ~= from then return string.format(TEXT.why_step, st.index, st.name) end
+  return TEXT.why_clear
+end
+
+local function copy_open(me, from, b)
+  local rows = {}
+  for _, sec in ipairs(b.sections or {}) do
+    for _, it in ipairs(b.items or {}) do
+      if it.kind == sec.kind then rows[#rows + 1] = { id = it.id, cells = { sec.title, it.done and (it.text .. " ✓") or it.text } } end
+    end
+  end
+  local why = copy_source_why(me, from)
+  if #rows == 0 then return notify(string.format(TEXT.prev_board_empty, session_name(from), why)) end
+  local sel = P.ui and P.ui.select
+  if type(sel) ~= "function" then return notify(TEXT.no_select, "warn") end
+  sel(rows, {
+    prompt = string.format(TEXT.copy_title, session_name(from), why),
+    hint = TEXT.copy_hint,
+    empty = TEXT.copy_empty,
+    multi = true,
+    key = function(r) return r.id end,
+    format_item = function(r) return r.cells end,
+  }, function(picked)
+    if type(picked) ~= "table" or #picked == 0 then return end
+    local ids = {}
+    for _, r in ipairs(picked) do ids[#ids + 1] = r.id end
+    P.action("board.copy", { from = from, ids = ids })
+  end)
+end
+
 actions["board.copy_prev"] = { function()
   local me_id = (P.state() or {}).session_id
   local list = P.sessions() or {}
@@ -646,11 +702,11 @@ actions["board.copy_prev"] = { function()
       if type(f) == "table" and f.flow_id == me.flow_step.flow_id and f.index == me.flow_step.index - 1 then from = s.session_id end
     end
   end
-  if from then
-    P.action("board.copy", { from = from })
-  else
-    notify(TEXT.no_prev_session)
-  end
+  if not from then return notify(TEXT.no_prev_session) end
+  P.fetch("board", { session = from }, function(ok, b)
+    if not ok then return notify(string.format(TEXT.copy_read_failed, tostring(b)), "error") end
+    copy_open(me, from, b)
+  end)
 end, L("앞 세션(/clear 앞·fork 앞·앞 단계)에서 가져오기 (Tab 고르기, Enter)", "Copy from the session before (/clear, fork, previous step) (Tab pick, Enter)"), false }
 -- 대화 창의 지금 블록(visual이면 고른 글)을 보드에 더하는 창. 칸은 메모부터 (Tab으로 바꾼다), 원래 메시지는 그 블록의 첫 이벤트
 actions["board.add_block"] = { function()
