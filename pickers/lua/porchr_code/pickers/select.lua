@@ -520,6 +520,13 @@ P.on_ui("focus", function()
   if cur_input and f ~= INPUT then input_finish(nil) end
 end)
 
+-- 보는 세션이 바뀌면 그만둔다 (그 창의 줄은 앞 세션 것: 보드 가져오기가 새 세션 보드로, 세션 정보가 앞 세션 값을 복사하지 않게.
+-- 옮기기 전 엔진 목록 창도 세션을 바꾸면 닫혔다)
+P.on_ui("session", function()
+  if cur then cancel() end
+  if cur_input then input_finish(nil) end
+end)
+
 P.ui.select = M.select
 P.ui.input = M.input
 
