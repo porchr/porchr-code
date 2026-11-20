@@ -6,6 +6,7 @@
 --
 -- 머리줄 양 끝에는 세션 트리·맥락 보드 켜기 버튼 (◧ ◨, 누르면 tree.toggle·board.toggle: 그 플러그인이 있을 때만).
 -- 입력창(엔진 창 input) 제목에 모드와 누르는 중인 키를 보인다 (` 입력 · NORMAL · d2 `, porchr.win.set_config로 제목만: 테두리·여백은 그대로).
+-- 찾기 줄(`/`·`?`)이 떠 있으면 머리줄 자리에 그것을 그리고 porchr.cmdline.claim으로 맡는다 (키와 찾기는 엔진. 이 플러그인이 없으면 엔진 최소판).
 --
 -- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리·보드 버튼),
 -- input_title (기본 true: 입력창 제목. false면 이 플러그인은 입력창 제목을 정하지 않는다: 사용자 init.lua에서 제목을 정할 때)
@@ -33,6 +34,8 @@ local TEXT = {
   peer_running = L("도는 중", "running"),
   peer_queued = L("우편함 %d", "inbox %d"),
   quit_label = L("나가기", "Quit"),
+  -- 찾기 줄에서 찾은 곳이 없다
+  cmdline_not_found = L(" [없음] ", " [none] "),
   -- 바닥 안내 줄 (내장 키맵의 키)
   footer = {
     disconnected = L("코어와 연결 끊김", "Disconnected from the core"),
@@ -283,13 +286,32 @@ local function put_input_title(st)
   end
 end
 
+-- 찾기 줄이 떠 있으면 머리줄 자리에 그리고 맡는다 (엔진은 맡은 창이 보이면 그리지 않고 이 창이 놓은 터미널 커서를 쓴다: 한글 조합 자리)
+local cursor_set = false
+local function put_header(c, hw)
+  local cl = P.cmdline()
+  if cl then
+    local line, col = model.cmdline(cl, hw, TEXT)
+    put("header", { line })
+    P.win.set_term_cursor(wins.header, 0, col)
+    cursor_set = true
+    P.cmdline.claim(cl.rev, wins.header)
+    return
+  end
+  if cursor_set then
+    P.win.set_term_cursor(wins.header, nil)
+    cursor_set = false
+  end
+  put("header", { model.header(c, hw, os.time(), M.buttons()) })
+end
+
 render = function()
   local st = P.state() or {}
   put_input_title(st)
   local c = context(st)
   if not c then return end
   local hw = width_of("header")
-  if hw then put("header", { model.header(c, hw, os.time(), M.buttons()) }) end
+  if hw then put_header(c, hw) end
   local p = model.progress(c)
   put("progress", p and { p } or nil, true)
   local tw = width_of("tasks") or hw
@@ -335,7 +357,7 @@ local function follow_cwd()
   end
 end
 
-for _, kind in ipairs({ "resize", "status", "usage", "search", "sessions", "focus", "mode", "keys" }) do
+for _, kind in ipairs({ "resize", "status", "usage", "search", "sessions", "focus", "mode", "keys", "cmdline" }) do
   P.on_ui(kind, function() render() end)
 end
 P.on_ui("session", function()

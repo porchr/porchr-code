@@ -358,6 +358,54 @@ end
 
 -- ── 입력창 제목 (엔진 창 input의 틀, 로드맵 UP-5c): ` 입력 · NORMAL · d2 ` ──
 -- 모드 이름표(조작 플러그인의 모드), 누르는 중인 키(vim showcmd)는 입력창에 포커스가 있을 때만. 조작 플러그인이 없으면(모드가 없다) ` 입력 `
+-- 찾기 줄 (`/글`, 머리줄 자리, 로드맵 UP-6b): porchr.cmdline()을 폭 하나의 조각 줄로. 오른쪽은 치는 동안 찾은 결과 (` W [1/5] `·` [없음] `).
+-- 커서 앞 글이 칸을 넘으면 앞을 잘라 커서가 보이게 한다. 돌려주는 것: 줄, 터미널 커서 칸 (엔진이 그리던 찾기 줄과 같은 셈)
+local function trunc_chars(s, width)
+  s = s:gsub("\n", " ")
+  if W(s) <= width then return s end
+  local out, w = {}, 0
+  for _, c in utf8.codes(s) do
+    local ch = utf8.char(c)
+    local cw = W(ch)
+    if w + cw + 1 > width then break end
+    out[#out + 1] = ch
+    w = w + cw
+  end
+  return table.concat(out) .. "…"
+end
+
+function M.cmdline(cl, width, text)
+  local t = cl.text or ""
+  local right = ""
+  if t ~= "" and cl.incsearch then
+    if cl.found then
+      right = string.format(" %s[%d/%d] ", cl.found.wrapped and "W " or "", cl.found.index, cl.found.total)
+    else
+      right = text.cmdline_not_found
+    end
+  end
+  local room = math.max(width - (W(right) + 2), 1)
+  local cur = math.min(cl.cursor or #t, #t)
+  -- 커서 앞 글을 보이는 첫 글자 (바이트, 1부터)
+  local from = 1
+  while W(t:sub(from, cur)) >= room and from <= cur do
+    local c = t:byte(from)
+    local n = c >= 0xF0 and 4 or c >= 0xE0 and 3 or c >= 0xC0 and 2 or 1
+    from = from + n
+  end
+  local shown = trunc_chars(t:sub(from), room)
+  local used = 1 + W(shown)
+  local pad = sat(width - (used + W(right)))
+  local line = {
+    { cl.prompt or "/", "CmdlinePrompt" },
+    { shown },
+    { string.rep(" ", pad) },
+    { right, cl.found and "Dim" or "NotFound" },
+  }
+  local col = math.min(1 + W(t:sub(from, cur)), math.max(width - 1, 0))
+  return line, col
+end
+
 function M.input_title(st, text)
   local mode = st.mode_label and (" · " .. st.mode_label) or ""
   local keys = (st.showcmd and st.focus == "input") and (" · " .. st.showcmd) or ""
