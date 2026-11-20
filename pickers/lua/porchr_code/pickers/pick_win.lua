@@ -1,0 +1,130 @@
+-- porchr-code pickers: 거르는 줄이 위에 있는 떠 있는 고르기 창 하나 (세션 고르기·세션 찾기가 쓴다, 플러그인 API 3)
+-- 키는 옮기기 전 엔진 고르기 창 그대로다: Esc·Ctrl+O 닫기, Enter 고르기, ↑↓·Ctrl+P/N 한 줄, Ctrl+D/U 반 화면(그린 목록 높이의 절반),
+-- Home·End 맨 위·아래, BS·Alt+BS 한 글자·Ctrl+W 낱말·Ctrl+C 모두 지우기(지울 것이 없어도 커서는 맨 위로), 거르는 글은 늘 끝에 쓴다.
+--
+-- pick_win.new(spec) → 창: spec = { name, prefix(거르는 줄 머리 글), text(키 설명 글 표), count() → 줄 수, render(w)(줄·자리를 그린다),
+--   choose(w)(Enter), cancel(w)(Esc·Ctrl+O·포커스가 나갔다·보는 세션이 바뀌었다: 창은 닫혔다), on_change(w)(거르는 글이 바뀌었다),
+--   keys = { [키] = fn(w) }(창 안 키를 더한다) }
+-- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
+--   w.last_text(닫을 때의 거르는 글)·w:set_text(t)·w:render()
+local P = porchr
+
+local M = {}
+
+-- 보통 떠 있는 창(50) 위, which-key(150)·맨 위 층(200) 밑 (select.lua와 같다)
+M.Z = 100
+
+function M.new(spec)
+  local w = { cursor = 0, top = 0, shown = 0, name = spec.name, buf = P.buf.create(), opened = false }
+  local T = spec.text
+
+  function w:is_open() return self.opened end
+  function w:text() return P.win.get_prompt(self.name) or "" end
+  function w:render() if self.opened then spec.render(self) end end
+
+  function w:close()
+    if not self.opened then return end
+    self.last_text = self:text()
+    self.opened = false
+    if P.win.get(self.name) then P.win.close(self.name) end
+  end
+
+  local function cancel()
+    if not w.opened then return end
+    w:close()
+    if spec.cancel then spec.cancel(w) end
+  end
+
+  function w:set_text(t)
+    P.win.set_prompt(self.name, t)
+    self.cursor, self.top = 0, 0
+  end
+
+  function w:open(text, keep)
+    if self.opened then return self:render() end
+    self.opened = true
+    if not keep then self.cursor, self.top = 0, 0 end
+    P.win.open(self.buf, {
+      name = self.name,
+      float = { relative = "screen", row = 0, col = 0, width = 20, height = 6, zindex = M.Z },
+      border = "single",
+      padding = { 0, 1, 0, 1 },
+      winhl = { FloatBorder = "ListBorder" },
+      cursor = "none",
+      enter = true,
+      modal = true,
+      prompt = {
+        text = text or "",
+        prefix = { { spec.prefix, "PickerPrompt" } },
+        on_change = function()
+          w.cursor, w.top = 0, 0
+          if spec.on_change then spec.on_change(w) end
+          w:render()
+        end,
+      },
+    })
+    self:render()
+  end
+
+  local function step(d)
+    local n = spec.count(w)
+    if n > 0 then w.cursor = math.min(math.max(w.cursor + d, 0), n - 1) end
+    w:render()
+  end
+  local function half()
+    if w.shown == 0 then return 5 end
+    return math.max(math.floor(w.shown / 2), 1)
+  end
+
+  -- 지우기: 지울 것이 없어도 커서는 맨 위로. 낱말은 글 받는 줄이 지운다 (on_change)
+  local function erase(how)
+    return function()
+      local t = w:text()
+      if t == "" then
+        w.cursor, w.top = 0, 0
+        w:render()
+        return true
+      end
+      if how == "word" then return false end
+      w:set_text(how == "char" and t:sub(1, (utf8.offset(t, -1) or 1) - 1) or "")
+      if spec.on_change then spec.on_change(w) end
+      w:render()
+      return true
+    end
+  end
+
+  local function key(lhs, f, desc)
+    P.keymap.set("normal", lhs, function()
+      if not w.opened then return false end
+      return f()
+    end, { win = w.name, hidden = true, desc = desc })
+  end
+  key("<Esc>", cancel, T.key_close)
+  key("<C-o>", cancel, T.key_close)
+  key("<CR>", function() spec.choose(w) end, T.key_choose)
+  key("<Up>", function() step(-1) end, T.key_prev)
+  key("<Down>", function() step(1) end, T.key_next)
+  key("<C-p>", function() step(-1) end, T.key_prev)
+  key("<C-n>", function() step(1) end, T.key_next)
+  key("<C-d>", function() step(half()) end, T.key_half_down)
+  key("<C-u>", function() step(-half()) end, T.key_half_up)
+  key("<Home>", function() step(-math.huge) end, T.key_first)
+  key("<End>", function() step(math.huge) end, T.key_last)
+  for _, k in ipairs({ "<Left>", "<Right>", "<C-a>", "<C-e>" }) do key(k, function() end, T.key_none) end
+  key("<BS>", erase("char"), T.key_erase)
+  key("<M-BS>", erase("char"), T.key_erase)
+  key("<C-w>", erase("word"), T.key_erase_word)
+  key("<C-c>", erase("all"), T.key_erase_all)
+  for k, f in pairs(spec.keys or {}) do key(k, function() return f(w) end, T.key_extra) end
+
+  -- 포커스가 창을 나가면(마우스로 밖을 눌렀다) 그만둔다
+  P.on_ui("focus", function()
+    if w.opened and (P.state() or {}).focus ~= w.name then cancel() end
+  end)
+  -- 보는 세션이 바뀌면 그만둔다 (앞 세션에서 연 창의 일이 새 세션에 가지 않게. 옮기기 전 엔진 창도 세션을 바꾸면 닫혔다)
+  P.on_ui("session", function() if w.opened then cancel() end end)
+  P.on_ui("resize", function() w:render() end)
+  return w
+end
+
+return M
