@@ -323,6 +323,8 @@ end
 win = pick_win.new({
   name = "session_search",
   prefix = TEXT.prompt,
+  -- 창보다 긴 말은 앞을 …로 잘라 끝(커서 쪽)이 보이게 (옮기기 전 엔진 창과 같다)
+  ellipsis = true,
   text = TEXT,
   count = function() return #(rows_now()) end,
   render = render,

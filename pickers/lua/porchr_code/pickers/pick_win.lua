@@ -2,7 +2,8 @@
 -- 키는 옮기기 전 엔진 고르기 창 그대로다: Esc·Ctrl+O 닫기, Enter 고르기, ↑↓·Ctrl+P/N 한 줄, Ctrl+D/U 반 화면(그린 목록 높이의 절반),
 -- Home·End 맨 위·아래, BS·Alt+BS 한 글자·Ctrl+W 낱말·Ctrl+C 모두 지우기(지울 것이 없어도 커서는 맨 위로), 거르는 글은 늘 끝에 쓴다.
 --
--- pick_win.new(spec) → 창: spec = { name, prefix(거르는 줄 머리 글), text(키 설명 글 표), count() → 줄 수, render(w)(줄·자리를 그린다),
+-- pick_win.new(spec) → 창: spec = { name, prefix(거르는 줄 머리 글), ellipsis(넘쳐 앞을 자르면 …), text(키 설명 글 표), count() → 줄 수,
+--   render(w)(줄·자리를 그린다),
 --   choose(w)(Enter), cancel(w)(Esc·Ctrl+O·포커스가 나갔다·보는 세션이 바뀌었다: 창은 닫혔다), on_change(w)(거르는 글이 바뀌었다),
 --   keys = { [키] = fn(w) }(창 안 키를 더한다) }
 -- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
@@ -56,6 +57,7 @@ function M.new(spec)
       prompt = {
         text = text or "",
         prefix = { { spec.prefix, "PickerPrompt" } },
+        ellipsis = spec.ellipsis,
         on_change = function()
           w.cursor, w.top = 0, 0
           if spec.on_change then spec.on_change(w) end
