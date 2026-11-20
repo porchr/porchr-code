@@ -118,7 +118,7 @@
 - 찾기 줄(`/` `?`)은 `statusline`이 머리줄 자리에 그린다 (위 "상태 줄")
 - **고르기 창 `porchr.ui.select(items, opts, on_choice)`** (창 `ui_select`, 화면 가운데, vim.ui.select 모양): 맨 위 거르기 줄(`거르기 › `, 친 글이 든 줄만), 줄마다 칸(마지막 칸은 감는다), 커서 줄 `❯`, 아래 안내 줄과 `커서/모두`. 키: ↑↓·Ctrl+P/N 옮기기, Ctrl+D·Ctrl+U 반 화면, Home·End, Enter 고르기, Esc·Ctrl+O 그만두기(`on_choice(nil)`), BS·Ctrl+W·Ctrl+C 거르는 글 지우기. 거르기 줄이 없는 창(`filter = false`)은 `j` `k` `gg` `G`·`q`. `opts`: `prompt`(제목, 준 글 그대로), `format_item`(글 또는 칸 표), `filter`, `hint`, `empty`, `cursor`, `detail`(커서 줄의 Markdown 미리 보기를 목록 아래에), `on_move`(커서 줄이 바뀔 때), `multi`(Tab으로 여럿 고르기: 첫 칸 `✓`·`·`), `keys`(창 안 키 더하기), `col_max`(앞 칸 폭 한도, 기본 24), `key`(같은 줄을 가리는 값). 돌려주는 손잡이로 `update(items, opts)`·`close()`·`is_open()`. 이름표: porchr-ui의 `PickerCursor`, `PickerPrompt`, `FloatHint`, `Dim`과 이 플러그인의 `ListBorder`(떠 있는 창 테두리 굵게)·`ListSeparator`(미리 보기 위 가름 줄)
 - **글 받는 창 `porchr.ui.input(opts, on_confirm)`** (창 `ui_input`): `opts.prompt`가 글 앞 머리, `opts.default`가 처음 글. Enter는 `on_confirm(글)`, Esc·Ctrl+C는 `on_confirm(nil)`
-- 둘 다 **다른 플러그인이 덮을 수 있다** (`porchr.ui.select = function(items, opts, on_choice) … end`를 이 묶음 뒤에 읽는 플러그인이 놓으면 아래 목록 창들도 그것을 부른다). 떠 있는 동안 그 창을 연 입력창·대화 창은 porchr-ui가 포커스 모양 그대로 그린다
+- 둘 다 **다른 플러그인이 덮을 수 있다** (`porchr.ui.select = function(items, opts, on_choice) … end`를 이 묶음 뒤에 읽는 플러그인이 놓으면 아래 목록 창들도 그것을 부른다). 떠 있는 동안 그 창을 연 창(입력창·대화 창·트리·보드)은 porchr-ui가 포커스 모양 그대로 그리고, `tree`·`board`는 그리로 간 포커스(`on_ui("focus")`의 `to_modal`)를 나간 것으로 보지 않는다 (좁은 화면의 떠 있는 트리·보드에서 `?`를 눌러도 닫히지 않는다)
 - **목록 창** (porchr-ui 동작 이름 그대로 등록: 조작 플러그인·`init.lua`가 그 이름으로 묶는다):
   - `keymap.list` 키맵 목록 (`porchr.keymap.list()`, 제목에 `<leader>`가 무엇인지), `keymap.window` 지금 창에만 쓰는 키 (맨 끝에 모든 키 보기 키, 트리는 빼고)
   - `notify.history` 지난 알림 (새것부터 `N초 전  수준  글`)
