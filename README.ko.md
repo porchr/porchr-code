@@ -4,7 +4,7 @@
 
 [porchr-ui](https://github.com/porchr/porchr-ui)의 기본 화면. porchr-ui는 그리는 엔진이다: 대화 글과 입력 글을 그리고, 화면의 나머지(배치, 창, 테마, 아이콘)는 플러그인이 정한다. 이 저장소는 porchr의 기본 화면을 이루는 플러그인 묶음이다.
 
-> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → …). 그때까지 옮기지 않은 부품(답 창, 머리줄, 고르기 창 등)은 porchr-ui가 그린다.
+> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → 답 창 → 확인 창·알림 창 → which-key·자동완성 메뉴 → …). 그때까지 옮기지 않은 부품(목록 창, 세션 고르기 창, 처음 실행 창 등)은 porchr-ui가 그린다.
 
 ## 든 것
 
@@ -14,10 +14,11 @@
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(대화 창, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
-| `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드 (아래 "상태 줄") |
+| `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드, 찾기 줄 (아래 "상태 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
+| `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창 (아래 "고르기 창") |
 | `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
@@ -91,10 +92,11 @@
 - **진행 줄** (창 `progress`, 대화 창 맨 아래, 보일 것이 없으면 숨는다): Claude Code 터미널처럼 늘 영어 `✻ Thinking… (12s · ↓ 1.2k tokens) · (도는 도구) · <키> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, 깐 판·도는 판 차이, 연결 중인 MCP 서버. 입력창이 숨었으면 모드가 맨 앞. 도는 글리프는 조각의 `anim`
 - **작업 줄** (창 `tasks`, 입력창 밑): 백그라운드 작업 줄 `↻ 백그라운드 2 · …`과 도는 sub 줄 `⇉ 도는 sub 2 · …`, 있을 때만
 - **바닥 안내 줄** (창 `footer`, 맨 아래 줄): 내장 키맵이나 조작 플러그인 모드의 키
+- **찾기 줄** (`/` `?`, 떠 있는 동안 머리줄 자리): `/글`과 치는 동안 찾은 결과(` W [1/5] `, ` [없음] `), 터미널 커서는 그 줄에 (입력기가 한글을 조합하는 자리). 키와 찾기는 porchr-ui 것이고(`porchr.cmdline()`) 이 플러그인은 `porchr.cmdline.claim`으로 맡는다. 이름표: porchr-ui의 `CmdlinePrompt`, `NotFound`, `Dim`
 - **입력창 제목** (엔진 창 `input`): ` 입력 · NORMAL · d2 `. 조작 플러그인 모드의 이름과 누르는 중인 키(vim showcmd, 입력창에 있을 때만). 제목만 정한다 (`porchr.win.set_config("input", { title })`: 입력창 테두리·여백은 porchr-ui 기본이나 다른 플러그인이 정한 것 그대로). 모드가 바뀔 때마다 제목을 다시 정하므로, 입력창 제목을 직접 정하려면(사용자 `init.lua`) `porchr.opt.input_title = false`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`), `porchr.opt.input_title` (기본 `true`, `false`면 입력창 제목을 정하지 않는다)
 - **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
-- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그리고, 입력창 제목은 ` 입력 `(모드 없이)이다
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그리고, 입력창 제목은 ` 입력 `(모드 없이), 찾기 줄은 porchr-ui 최소판(같은 글·커서, 색 없이)이다
 
 ## 대화 창 꾸밈
 
@@ -104,6 +106,17 @@
 - **이름표:** porchr-ui의 `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui가 턴이 끝난 까닭으로 고른다)
 - 블록 머리표·접힌 줄 글·도구 요약 줄은 porchr-ui 기본 그대로다 (porchr-ui의 아이콘 이름과 이름표: 아이콘 글리프는 `theme/`의 세트, 색은 테마). 바꾸려면 사용자 `init.lua`에서 같은 종류를 놓는다 (뒤가 이긴다)
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
+
+## 고르기 창
+
+`pickers` 플러그인이 키·입력에 붙어 뜨는 창을 그린다. 무엇을 언제 보이나와 키는 porchr-ui가 갖고, 이 플러그인은 porchr-ui가 읽어 준 것을 그린다.
+
+- **which-key 창** (창 `which_key`, 아래 오른쪽 바닥 안내 줄 위): 앞 키(`<leader>`·`g`·`z` …)를 누르고 잠깐 있으면(`porchr.opt.timeoutlen`, 300ms) 다음에 누를 수 있는 키 (`porchr.keys.pending()`): `키 → 설명`, 묶음은 `+이름`, 낮으면 여러 칸으로. 마크 글자를 기다리면(`'` `` ` ``) 마크 목록. Esc 그만두기·BS 한 키 뒤로(porchr-ui의 키). 눌러도 밑의 창으로 가지 않는다. 이름표: porchr-ui의 `WhichKey`, `WhichKeyGroup`, `WhichKeyDesc`, `FloatBorder`, `Dim`
+- **자동완성 메뉴** (창 `completion`, 입력창 커서 줄 위, 이름 첫 글자를 바꿀 낱말 첫 글자에 맞춰): 슬래시 명령 ` /이름 (별칭)  인자 힌트  설명 첫 줄`, 낱말 ` 낱말  출처`, `@` 경로 ` @경로`(긴 경로는 앞을 줄인다). 고른 줄은 `PmenuSel`, 친 글과 맞은 글자는 `PmenuMatch`, 힌트·설명·출처는 `PmenuExtra`, 아래 테두리에 `고른 줄/모두`와 글 가운데 메뉴(스킬만)면 ` 스킬 `, 경로 후보의 기준 폴더가 세션 폴더와 다르면 위 테두리에 ` @ · 폴더 `. 10줄까지. 커서 자리는 porchr-ui가 그리기 전에 프레임마다 센다 (`porchr.completion().anchor`)
+- **설명 창** (창 `completion_docs`): 슬래시 명령 줄에 잠깐 머물면 메뉴 오른쪽(자리가 없으면 왼쪽, 그다음 위)에 설명 전체·`인자: …`·`다른 이름: …`. `completion.docs_down`·`docs_up`으로 넘긴다
+- 메뉴는 그린 뒤 `porchr.completion.claim`으로 맡는다. 이름표: porchr-ui의 `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. 키는 porchr-ui의 `completion.*` 동작이고 조작 플러그인이 `win = "completion"`으로 묶는다
+- 찾기 줄(`/` `?`)은 `statusline`이 머리줄 자리에 그린다 (위 "상태 줄")
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.pickers"]`) which-key 창이 없고 (키는 같다), porchr-ui가 최소판 자동완성 메뉴를 그린다: 같은 줄·자리, 색 없이 (고른 줄 뒤집기, 맞은 글자 굵게, 힌트 흐리게), 설명 창 없이
 
 ## 답 창
 

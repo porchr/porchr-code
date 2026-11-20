@@ -4,7 +4,7 @@ English · [한국어](README.ko.md)
 
 The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-ui is a drawing engine: it draws the conversation and the input text, and plugins define everything else on screen (layout, panes, themes, icons). This repository is the bundle of plugins that makes up porchr's default screen.
 
-> Work in progress. The screen moves out of porchr-ui into this bundle one part at a time (themes → layout and session tree → context board → header line → …). Until then porchr-ui still draws the parts that have not moved (answer pane, header line, pickers, …).
+> Work in progress. The screen moves out of porchr-ui into this bundle one part at a time (themes → layout and session tree → context board → header line → answer pane → confirm and notification windows → which-key and completion menu → …). Until then porchr-ui still draws the parts that have not moved (list windows, session pickers, the first-run window, …).
 
 ## What is in it
 
@@ -14,10 +14,11 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `layout/` | `porchr-code.layout` | The layout: session tree on the left \| middle column (conversation pane, answer pane, input box, header line) \| context board on the right. The tree floats when the screen is narrower than 100 columns, the board when tree + board + 60 columns of conversation don't fit |
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
-| `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line, hint line and the mode in the input box title (see "Status lines" below) |
+| `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line, hint line, the mode in the input box title and the search line (see "Status lines" below) |
 | `transcript/` | `porchr-code.transcript` | Conversation decorations: the turn-end line (see "Conversation decorations" below) |
 | `ask/` | `porchr-code.ask` | The answer pane for permission requests, questions, plan approval, flow handoffs and held messages (see "Answer pane" below) |
 | `confirm/` | `porchr-code.confirm` | The confirm window: deleting sessions, a board item or section, handing off a flow, adopt conflicts (see "Confirm window" below) |
+| `pickers/` | `porchr-code.pickers` | The which-key window, the completion menu and its docs window (see "Pickers" below) |
 | `notify/` | `porchr-code.notify` | The notification window, and when and with what text to send desktop notifications: answer waits and turn ends (see "Notifications" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
@@ -91,10 +92,11 @@ The lines around the input box and at the bottom of the conversation pane, drawn
 - **Progress line** (window `progress`, the last line of the conversation pane, hidden when there is nothing to show): always English, like the Claude Code terminal, `✻ Thinking… (12s · ↓ 1.2k tokens) · (running tool) · <key> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, an installed·running version difference, MCP servers still connecting. While the input box is hidden, the mode comes first. The spinning glyph is a chunk `anim`
 - **Tasks line** (window `tasks`, under the input box): the background tasks line `↻ 2 background · …` and the running subs line `⇉ 2 running subs · …`, each only while there is something
 - **Hint line** (window `footer`, the bottom line): the keys of the built-in keymap or of the keymap plugin's mode
+- **Search line** (`/` `?`, in the header line's place while it is open): `/text` and, while you type, what was found (` W [1/5] `, ` [none] `), with the terminal cursor on it (where an input method composes Korean). The keys and the search are porchr-ui's (`porchr.cmdline()`); this plugin claims it with `porchr.cmdline.claim`. Highlights: porchr-ui's `CmdlinePrompt`, `NotFound`, `Dim`
 - **Input box title** (engine window `input`): ` Input · NORMAL · d2 `, the keymap plugin mode's name and the keys being pressed (vim showcmd, only while you are in the input box). It sets only the title (`porchr.win.set_config("input", { title })`: the input box border and padding stay porchr-ui's default or what another plugin set). It sets the title again whenever the mode changes, so to set the input box title yourself (your `init.lua`), use `porchr.opt.input_title = false`
 - **Options** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (default `true`; porchr-nvim sets `false`), `porchr.opt.header_buttons` (default `true`), `porchr.opt.input_title` (default `true`; `false` leaves the input box title alone)
 - **Highlights:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (and porchr-ui's `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`). Icons: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (the `nerd` set in `theme/` has its own for the first three)
-- Without this plugin (`[ui] disable = ["porchr-code.statusline"]`), porchr-ui shows only its minimal status line `<session id> · <state> · <permission mode>` in the header line's place, and the input box title is ` Input ` (no mode)
+- Without this plugin (`[ui] disable = ["porchr-code.statusline"]`), porchr-ui shows only its minimal status line `<session id> · <state> · <permission mode>` in the header line's place, the input box title is ` Input ` (no mode), and the search line is porchr-ui's minimal one (the same text and cursor, without colors)
 
 ## Conversation decorations
 
@@ -104,6 +106,17 @@ porchr-ui draws the conversation text (agent text, Markdown, tool results); the 
 - **Highlights:** porchr-ui's `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui picks one from why the turn ended)
 - Block markers, folded-line text and tool summary lines stay porchr-ui's default (porchr-ui's icon names and highlights: the glyphs come from the icon set in `theme/`, the colors from the theme). To change them, set the same kind in your `init.lua` (the later one wins)
 - Without this plugin (`[ui] disable = ["porchr-code.transcript"]`), porchr-ui draws its minimal turn-end line `Turn ended (end_turn) · 30s` (following `lang`)
+
+## Pickers
+
+The `pickers` plugin draws the windows that pop up with keys and typing. What to show and when, and the keys, stay porchr-ui's; this plugin draws what porchr-ui reads it.
+
+- **which-key window** (window `which_key`, at the bottom right above the hint line): when you press a leading key (`<leader>`, `g`, `z` …) and wait a moment (`porchr.opt.timeoutlen`, 300 ms), the keys you can press next (`porchr.keys.pending()`): `key → description`, groups as `+name`, in several columns when the screen is low. While waiting for a mark letter (`'` `` ` ``), the marks. Esc cancels and BS goes back one key (porchr-ui's keys). A click on it doesn't reach the window below. Highlights: porchr-ui's `WhichKey`, `WhichKeyGroup`, `WhichKeyDesc`, `FloatBorder`, `Dim`
+- **Completion menu** (window `completion`, above the cursor line of the input box, the first letter of the names under the first letter of the word being replaced): slash commands ` /name (alias)  argument hint  first line of the description`, words ` word  source`, `@` paths ` @path` (long paths lose their beginning). The selected row is `PmenuSel`, the letters that match what you typed `PmenuMatch`, hints·descriptions·sources `PmenuExtra`; the bottom border shows `selected/all` and, for a menu in the middle of the text (skills only), ` Skills `; when the path candidates' base folder isn't the session folder, the top border shows ` @ · folder `. Up to 10 rows. porchr-ui works out where the cursor is for each frame before it is drawn (`porchr.completion().anchor`)
+- **Docs window** (window `completion_docs`): rest on a slash command row for a moment and its whole description, `Arguments: …` and `Aliases: …` show to the right of the menu (left when there is no room, then above). `completion.docs_down`·`docs_up` scroll it
+- The menu is claimed with `porchr.completion.claim` after it is drawn. Highlights: porchr-ui's `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. The keys are porchr-ui's `completion.*` actions, bound by the keymap plugin with `win = "completion"`
+- The search line (`/` `?`) is drawn by `statusline` in the header line's place (see "Status lines")
+- Without this plugin (`[ui] disable = ["porchr-code.pickers"]`) there is no which-key window (the keys work the same), and porchr-ui draws its minimal completion menu: the same rows and place without colors (selected row reversed, matched letters bold, hints dim) and no docs window
 
 ## Answer pane
 
