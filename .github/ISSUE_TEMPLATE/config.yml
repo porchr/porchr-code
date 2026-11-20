@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability · 보안 취약점
+    url: https://github.com/porchr/porchr/security/advisories/new
+    about: Report privately, not as an issue · 이슈가 아니라 비공개로 알린다
+  - name: Not about the screen, or across repositories · 화면이 아니거나 여러 저장소에 걸친 것
+    url: https://github.com/porchr/porchr/issues/new/choose
+    about: Core, CLI, install, or not sure where it goes · 코어, CLI, 설치, 어디인지 모를 때
