@@ -5,5 +5,5 @@ version = "0.1.0-dev.0"
 api = 3
 # 이 플러그인이 맡는 것: 세션 트리 창 "tree"와 동작 tree.*. 기본 키를 가진 조작 모양 (porchr.style())
 kind = "screen"
-styles = ["nvim"]
+styles = ["nvim", "normal"]
 entry = "init.lua"

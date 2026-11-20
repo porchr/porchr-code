@@ -896,6 +896,42 @@ if style == "nvim" then
   bmap("za", "board.fold", L("칸 접기/펴기", "Toggle section"))
   bmap("q", "board.toggle", L("보드 닫기", "Close board"))
   bmap("?", "keymap.window", L("이 도움말", "This help"))
+elseif style == "normal" then
+  -- normal 조작 (porchr-code keymap, 모드 하나 "chat"): 보드는 Ctrl+P (엔진 내장 키맵과 같은 자리), 대화 창의 지금 블록을 보드에 Ctrl+X m.
+  -- 보드 창 안은 글을 받지 않아 글자 키가 동작이다 (한글 상태 자모도 같은 자리 영문 키로). Esc는 입력창으로
+  local c = "chat"
+  local map = P.keymap.set
+  map(c, "<C-p>", "board.toggle", L("맥락 보드 열기/닫기", "Toggle context board"))
+  map(c, "<C-x>m", "board.add_block", L("지금 블록을 보드에", "Add this block to the board"))
+  local function bmap(keys, target, desc, hidden)
+    map(c, keys, target, { desc = desc, win = "board", hidden = hidden })
+  end
+  bmap("<Up>", "board.up", L("위", "Up"), true)
+  bmap("<Down>", "board.down", L("아래", "Down"), true)
+  bmap("k", "board.up", L("위", "Up"), true)
+  bmap("j", "board.down", L("아래", "Down"), true)
+  bmap("<C-p>", "board.up", L("위", "Up"), true)
+  bmap("<C-n>", "board.down", L("아래", "Down"), true)
+  bmap("<Home>", "board.first", L("맨 위", "Top"), true)
+  bmap("<End>", "board.last", L("맨 아래", "Bottom"), true)
+  bmap("g", "board.first", L("맨 위", "Top"), true)
+  bmap("G", "board.last", L("맨 아래", "Bottom"), true)
+  bmap("<PageDown>", "board.half_down", L("반 화면 아래", "Half page down"), true)
+  bmap("<PageUp>", "board.half_up", L("반 화면 위", "Half page up"), true)
+  bmap("<CR>", "board.open", L("원래 메시지로 · 칸 접기/펴기", "Go to original message · toggle section"))
+  bmap("p", "board.preview", L("미리 보기 (대화 창만 옮긴다)", "Preview (moves only the conversation)"))
+  bmap("a", "board.add", L("더하기 (커서 칸에)", "Add (to the cursor section)"))
+  bmap("A", "board.section_add", L("칸 더하기 (이 세션)", "Add section (this session)"))
+  bmap("i", "board.info", L("칸·항목 정보 (출처·설명·원래 메시지)", "Section·item info (source·description·original message)"))
+  bmap("P", "board.copy_prev", L("앞 세션(/clear 앞·fork 앞·앞 단계)에서 가져오기 (Tab 고르기, Enter)", "Copy from the session before (/clear, fork, previous step) (Tab pick, Enter)"))
+  bmap("r", "board.edit", L("고치기 (첫 줄 글, 다음 줄부터 자세히. 세션 칸 제목이면 이름·설명)", "Edit (first line: text, next lines: details. On a session section title: name·description)"))
+  bmap("x", "board.done", L("끝 표시 (할 일·정할 것·사용자 칸)", "Mark done (To do·Open questions·user sections)"))
+  bmap("d", "board.delete", L("지우기 (확인 창. 세션 칸 제목이면 칸, 항목은 메모로)", "Delete (confirm. On a session section title: the section, its items move to Notes)"))
+  bmap("<Del>", "board.delete", L("지우기", "Delete"), true)
+  bmap("<Space>", "board.fold", L("칸 접기/펴기", "Toggle section"))
+  bmap("<Esc>", "focus.input", L("입력창으로", "Back to input"))
+  bmap("q", "board.toggle", L("보드 닫기", "Close board"))
+  bmap("?", "keymap.window", L("이 도움말", "This help"))
 end
 
 return M
