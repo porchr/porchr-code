@@ -17,7 +17,8 @@
 | `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드 (아래 "상태 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
-| `notify/` | `porchr-code.notify` | 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
+| `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
+| `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
 
@@ -116,7 +117,23 @@
 - 답 줄과 키 규칙은 `lua/porchr_code/ask/model.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.ask"]`) porchr-ui의 최소판 답 고르기
 
+## 확인 창
+
+porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(세션 지우기, 보드 항목·칸 지우기, 흐름 넘기기, 이어받기·보내기 충돌)을 화면 가운데에 그린다 (창 이름 `confirm`). 제목·설명 줄·안내 줄은 porchr-ui의 글이고(`porchr.confirm.get()`), 예를 고르면 할 일도 porchr-ui가 갖는다. 키는 모든 조작 모양에 같다:
+
+| 키 | 하는 일 |
+|---|---|
+| `y` `Y` `ㅛ` `Enter` | 예 |
+| `n` `N` `ㅜ` `q` `ㅂ` `Esc` | 아니오 |
+| `m` `M` `ㅡ` / `f` `F` `ㄹ` | 둘째 갈래가 있을 때만: sub가 딸린 main 지우기의 main만 / 이어받기·보내기 충돌의 fork |
+
+- 폭은 화면 폭 - 4를 20~64칸으로, 설명 줄은 접는다. 테두리·제목은 이름표 `ConfirmBorder`, 안내 줄은 `FloatHint`
+- 확인 창이 떠 있는 동안 키는 모두 이 창으로 온다 (porchr-ui가 보낸다: 묶지 않은 키는 삼킨다). 글이 다 들어가지 않는 낮은 화면이면 이 창은 그리지 않고 porchr-ui의 최소판이 뜬다 (예는 받지 않는다)
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.confirm"]`) porchr-ui의 최소판 확인 창 (같은 글·키, 색 없이)
+
 ## 알림
+
+**알림 창:** porchr-ui와 플러그인의 알림(`porchr.notify`)을 대화 창 오른쪽 위에 띄운다 (맥락 보드가 붙어 있으면 그 왼쪽, 창 이름 `notice1`~`notice3`). 새것이 위에 셋까지, 테두리 색은 수준마다 `Notify`(정보)·`NotifyWarn`(주의)·`NotifyError`(오류)이고 주의·오류는 테두리에 제목이 붙는다 (아이콘 세트의 `NotifyWarn`·`NotifyError` 글리프). 네 줄이 넘는 글은 넷째 줄 끝에 `…`. 떠 있는 시간(정보·주의 5초, 오류 8초)은 porchr-ui가 정하고, 기록(`debug`)은 띄우지 않는다. 맨 위 층이라 고르기·목록·확인 창 위에 뜬다. 이 플러그인이 없으면 porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 
 데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다.
 
@@ -124,8 +141,8 @@
 - **턴 끝, 보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
 - **턴 끝, 다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
 - 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다 (답 대기는 알린다). `[ui] notify = "off"`면 데스크톱 알림·벨이 없다 (다른 세션 답 대기의 알림 창은 있다)
-- 글 규칙은 `lua/porchr_code/notify/model.lua`
-- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 답 대기·턴 끝을 알리지 않는다 (답을 기다리는 다른 세션 수는 `statusline`의 진행 줄에, 그것도 없으면 porchr-ui 최소판 상태 줄에 보인다)
+- 글 규칙은 `lua/porchr_code/notify/model.lua`, 알림 창은 `lua/porchr_code/notify/notices.lua`
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 답 대기·턴 끝을 알리지 않는다 (답을 기다리는 다른 세션 수는 `statusline`의 진행 줄에, 그것도 없으면 porchr-ui 최소판 상태 줄에 보인다). 알림 창도 없다: porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 
 ## 라이선스
 
