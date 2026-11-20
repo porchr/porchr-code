@@ -81,9 +81,15 @@ for _, m in ipairs({
 end
 
 -- ── 어디서나 ──
--- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다)
+-- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다). 입력창이 아닌 창(트리·보드 등)에서는
+-- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C)
 map(M, "<C-c>", function()
-  if not input_empty() then
+  local focus = st().focus
+  if focus ~= "input" and focus ~= "permission" then
+    P.action("focus.input")
+    return
+  end
+  if focus == "input" and not input_empty() then
     P.action("input.clear")
     return
   end
@@ -93,8 +99,9 @@ map(M, "<C-c>", function()
   end
   quit_twice("Ctrl+C")
 end, L("글 지우기 · 턴 멈추기 · 두 번 누르면 나가기", "clear input · stop the turn · press twice to exit"))
--- Ctrl+D: 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기
+-- Ctrl+D: 입력창에서만. 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리·보드에서 vim 습관의 Ctrl+D가 나가지 않게)
 map(M, "<C-d>", function()
+  if st().focus ~= "input" then return end
   if input_empty() then
     quit_twice("Ctrl+D")
   else
@@ -148,6 +155,10 @@ xmap("k", "setup.keymap", L("조작 플러그인 다시 고르기", "pick contro
 xmap("?", "keymap.list", L("키맵 목록", "keymaps"))
 xmap("R", "core.reconnect", L("코어 다시 붙기", "reconnect to core"))
 xmap("<C-e>", "editor.open", L("에디터로 입력창 편집 ($EDITOR)", "edit input in $EDITOR"), true)
+-- Claude Code의 Ctrl+X Ctrl+K(백그라운드 에이전트 끄기)는 porchr에 없다: 묶지 않으면 Ctrl+K만 다시 처리되어 줄 끝까지 지운다
+xmap("<C-k>", function()
+  P.notify(L("Claude Code의 Ctrl+X Ctrl+K(백그라운드 에이전트 끄기)는 porchr에 없다", "Claude Code's Ctrl+X Ctrl+K (kill background agents) isn't in porchr"))
+end, L("(Claude Code의 백그라운드 에이전트 끄기: 없다)", "(Claude Code's kill background agents: not here)"), true)
 xmap("<C-c>", "quit", L("나가기", "quit"))
 
 -- ── 대화 창 (Claude Code의 대화 보기 Transcript): 블록 단위로 옮긴다 ──
@@ -158,7 +169,6 @@ tmap("<Up>", "block.prev", L("앞 블록", "previous block"))
 tmap("<Down>", "block.next", L("다음 블록", "next block"))
 tmap("k", "block.prev", L("앞 블록", "previous block"), true)
 tmap("j", "block.next", L("다음 블록", "next block"), true)
-tmap("<C-p>", "block.prev", L("앞 블록", "previous block"), true)
 tmap("<C-n>", "block.next", L("다음 블록", "next block"), true)
 tmap("g", "block.first", L("맨 위", "top"))
 tmap("G", "block.last", L("맨 아래", "bottom"))
@@ -170,6 +180,7 @@ tmap("<PageDown>", "block.page_down", L("다음 쪽", "page down"), true)
 tmap("<PageUp>", "block.page_up", L("앞 쪽", "page up"), true)
 tmap("<C-d>", "block.page_down", L("다음 쪽", "page down"), true)
 tmap("<C-u>", "block.page_up", L("앞 쪽", "page up"), true)
+tmap("<C-f>", "block.page_down", L("다음 쪽", "page down"), true)
 tmap("<CR>", "block.toggle", L("펼치기/접기", "expand/collapse"))
 tmap("<Right>", "block.full", L("전부 펴기", "expand fully"))
 tmap("<Left>", "block.close", L("한 단계 접기", "collapse one level"))

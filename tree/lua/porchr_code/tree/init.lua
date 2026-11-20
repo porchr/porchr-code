@@ -775,7 +775,7 @@ if style == "nvim" then
   tmap("?", "keymap.window", L("이 도움말", "This help"))
 elseif style == "normal" then
   -- normal 조작 (porchr-code keymap, 모드 하나 "chat"): 트리는 Ctrl+T (엔진 내장 키맵과 같은 자리). 트리 창 안은 글을 받지 않아 글자 키가
-  -- 동작이다 (한글 상태 자모도 같은 자리 영문 키로). 화살표·↑↓ 대신 j k·Ctrl+N/P도, Esc는 고르기 중이면 그만, 아니면 입력창으로
+  -- 동작이다 (한글 상태 자모도 같은 자리 영문 키로). ↑↓와 j k·Ctrl+N도 (Ctrl+P는 어디서나 보드), Esc는 고르기 중이면 그만, 아니면 입력창으로
   local c = "chat"
   local map = P.keymap.set
   map(c, "<C-t>", "tree.toggle", L("세션 트리", "Session tree"))
@@ -786,7 +786,6 @@ elseif style == "normal" then
   tmap("<Down>", "tree.down", L("아래", "Down"), true)
   tmap("k", "tree.up", L("위", "Up"), true)
   tmap("j", "tree.down", L("아래", "Down"), true)
-  tmap("<C-p>", "tree.up", L("위", "Up"), true)
   tmap("<C-n>", "tree.down", L("아래", "Down"), true)
   tmap("<Home>", "tree.first", L("맨 위", "Top"), true)
   tmap("<End>", "tree.last", L("맨 아래", "Bottom"), true)

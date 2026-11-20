@@ -898,7 +898,7 @@ if style == "nvim" then
   bmap("?", "keymap.window", L("이 도움말", "This help"))
 elseif style == "normal" then
   -- normal 조작 (porchr-code keymap, 모드 하나 "chat"): 보드는 Ctrl+P (엔진 내장 키맵과 같은 자리), 대화 창의 지금 블록을 보드에 Ctrl+X m.
-  -- 보드 창 안은 글을 받지 않아 글자 키가 동작이다 (한글 상태 자모도 같은 자리 영문 키로). Esc는 입력창으로
+  -- 보드 창 안은 글을 받지 않아 글자 키가 동작이다 (한글 상태 자모도 같은 자리 영문 키로). Esc는 입력창으로, Ctrl+P는 보드 안에서도 닫기
   local c = "chat"
   local map = P.keymap.set
   map(c, "<C-p>", "board.toggle", L("맥락 보드 열기/닫기", "Toggle context board"))
@@ -910,7 +910,6 @@ elseif style == "normal" then
   bmap("<Down>", "board.down", L("아래", "Down"), true)
   bmap("k", "board.up", L("위", "Up"), true)
   bmap("j", "board.down", L("아래", "Down"), true)
-  bmap("<C-p>", "board.up", L("위", "Up"), true)
   bmap("<C-n>", "board.down", L("아래", "Down"), true)
   bmap("<Home>", "board.first", L("맨 위", "Top"), true)
   bmap("<End>", "board.last", L("맨 아래", "Bottom"), true)
