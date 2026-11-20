@@ -4,7 +4,7 @@
 
 [porchr-ui](https://github.com/porchr/porchr-ui)의 기본 화면. porchr-ui는 그리는 엔진이다: 대화 글과 입력 글을 그리고, 화면의 나머지(배치, 창, 테마, 아이콘)는 플러그인이 정한다. 이 저장소는 porchr의 기본 화면을 이루는 플러그인 묶음이다.
 
-> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → 답 창 → 확인 창·알림 창 → which-key·자동완성 메뉴 → 목록 창 → …). 그때까지 옮기지 않은 부품(세션 고르기 창, 세션 찾기 창, 처음 실행 창 등)은 porchr-ui가 그린다.
+> 만드는 중. 화면은 porchr-ui에서 이 묶음으로 부품 하나씩 옮겨 온다 (테마 → 배치·세션 트리 → 맥락 보드 → 머리줄 → 답 창 → 확인 창·알림 창 → which-key·자동완성 메뉴 → 목록 창 → 세션 고르기·세션 찾기·이름 바꾸기 창 → …). 그때까지 옮기지 않은 부품(폴더 골라 새 세션 창, 이어받기 창, 처음 실행 창)은 porchr-ui가 그린다.
 
 ## 든 것
 
@@ -18,7 +18,7 @@
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
-| `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창, 고르기 창 `porchr.ui.select`·글 받는 창 `porchr.ui.input`, 목록 창 (아래 "고르기 창") |
+| `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창, 고르기 창 `porchr.ui.select`·글 받는 창 `porchr.ui.input`, 목록 창, 세션 고르기·세션 찾기·이름 바꾸기 창 (아래 "고르기 창") |
 | `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3).
@@ -127,7 +127,11 @@
   - `session.info` 세션 정보: 거르기 없이, Enter 커서 줄의 값 복사, `y` 세션 id 복사, `r` 이름 바꾸기 (두벌식 자모도)
   - `usage.view` 구독 사용량: 거르기 없이, 열 때 코어에 다시 묻고(`usage.refresh`) 바뀌면 다시 그린다
   - 보드 가져오기 창은 `board`의 `P`(`board.copy_prev`)가 같은 `porchr.ui.select`로 연다 (아래 "맥락 보드")
-- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.pickers"]`) which-key 창이 없고 (키는 같다), porchr-ui가 최소판 자동완성 메뉴를 그린다: 같은 줄·자리, 색 없이 (고른 줄 뒤집기, 맞은 글자 굵게, 힌트 흐리게), 설명 창 없이. 목록 창도 없다: 그 키는 등록한 플러그인이 없다고 알린다 (`porchr.ui.select`도 없다)
+- **세션 고르기** `session.pick` (창 `session_pick`, 화면 가운데, 내장 키맵 Ctrl+O): 모든 세션이 답을 기다리는 세션 → 턴이 도는 세션 → 최근 활동 순, 줄은 `❯ 상태 이름 (지금)  id 8자 · 폴더`(이름 앞 출처 아이콘 ⑂·⤷). 글자로 거른다(이름·폴더·id에 든 글, 대소문자 무시: 조작 모양과 상관없이 `j` `k`도 거르는 글), Enter 그 세션으로(`session.switch`), Esc·Ctrl+O 닫기, ↑↓·Ctrl+P/N·Ctrl+D/U·Home·End, BS·Ctrl+W·Ctrl+C 거르는 글 지우기
+- **세션 찾기** `search.sessions` (창 `session_search`, 내장 키맵 Ctrl+F): 위에 `찾기 › ` 입력 줄, 아래 결과 줄 `❯ 시각  세션 이름  종류  앞뒤 글`(찾은 말은 `Search`, 서브에이전트 안쪽은 종류 앞 `↳`). 치고 150ms 멈추면 porchr-ui가 코어 색인에서 찾는다(`porchr.fetch("search")`, 늦게 온 옛 답은 버린다), Ctrl+T 이 폴더 아래만 ↔ 모든 세션, 말이 세션 id 앞 4글자 이상이면 그 세션 줄이 맨 위, Enter 그 결과로(`search.go`: 다른 세션이면 바꾼 뒤 그 블록, 원래 메시지가 없는 보드 항목은 보드 창의 그 항목). 닫아도 말·결과·커서는 남아 다시 열면 그대로다 (오류였거나 색인 중이었거나 범위의 폴더가 바뀌었으면 다시 찾는다). 창보다 긴 말은 앞을 `…`로 자른다. `search.sessions_word`(커서 낱말로)는 porchr-ui가 말을 만들어 `search.sessions{ text }`를 부른다
+- **이름 바꾸기** `session.rename` (창 `session_rename`, 인자 없이 지금 세션, `{ id }`면 그 세션: 트리 `r`·세션 정보 `r`): 한 줄, 제목에 세션 id 8자, 아래 안내. Enter 바꾸기(`session.title.set`: 그대로면 아무것도 하지 않는다, 사용자가 정한 이름을 비우면 자동 이름으로), Esc·Ctrl+C 그만두기. 글 편집 키는 porchr-ui의 글 받는 줄 (←→·Home·End·Ctrl+A/E·Ctrl+W·Ctrl+U·Alt+BS·Del)
+- 세 창 모두 보는 세션이 바뀌거나 포커스가 나가면 그만둔다. 이름표: porchr-ui의 `PickerCursor`, `PickerPrompt`, `FloatHint`, `Dim`, `Search`, `Warn`, `StateRunning`·`StateIdle`·`StateExited`, `TreeCurrent`와 이 플러그인의 `ListBorder`, `PickerWaiting`(답 대기 수 굵게), `PickerCurrent`(지금 세션 이름 굵게)
+- 이 플러그인이 없으면(`[ui] disable = ["porchr-code.pickers"]`) which-key 창이 없고 (키는 같다), porchr-ui가 최소판 자동완성 메뉴를 그린다: 같은 줄·자리, 색 없이 (고른 줄 뒤집기, 맞은 글자 굵게, 힌트 흐리게), 설명 창 없이. 목록 창과 세션 고르기·세션 찾기·이름 바꾸기 창도 없다: 그 키는 등록한 플러그인이 없다고 알린다 (`porchr.ui.select`도 없다)
 
 ## 답 창
 
@@ -157,7 +161,7 @@ porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(�
 
 ## 알림
 
-**알림 창:** porchr-ui와 플러그인의 알림(`porchr.notify`)을 대화 창 오른쪽 위에 띄운다 (맥락 보드가 붙어 있으면 그 왼쪽, 창 이름 `notice1`~`notice3`). 새것이 위에 셋까지, 테두리 색은 수준마다 `Notify`(정보)·`NotifyWarn`(주의)·`NotifyError`(오류)이고 주의·오류는 테두리에 제목이 붙는다 (아이콘 세트의 `NotifyWarn`·`NotifyError` 글리프). 네 줄이 넘는 글은 넷째 줄 끝에 `…`. 떠 있는 시간(정보·주의 5초, 오류 8초)은 porchr-ui가 정하고, 기록(`debug`)은 띄우지 않는다. 맨 위 층이라 고르기·목록 창 위에 뜬다 (확인·이름 바꾸기·처음 실행 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그동안 그리지 않는다). 띄울 칸이 없는 낮은(6줄 아래)·좁은(24칸 아래) 화면에서 온 알림은 맡지 않아 porchr-ui가 맨 아래 줄 끝에 보인다. 이 플러그인이 없으면 porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
+**알림 창:** porchr-ui와 플러그인의 알림(`porchr.notify`)을 대화 창 오른쪽 위에 띄운다 (맥락 보드가 붙어 있으면 그 왼쪽, 창 이름 `notice1`~`notice3`). 새것이 위에 셋까지, 테두리 색은 수준마다 `Notify`(정보)·`NotifyWarn`(주의)·`NotifyError`(오류)이고 주의·오류는 테두리에 제목이 붙는다 (아이콘 세트의 `NotifyWarn`·`NotifyError` 글리프). 네 줄이 넘는 글은 넷째 줄 끝에 `…`. 떠 있는 시간(정보·주의 5초, 오류 8초)은 porchr-ui가 정하고, 기록(`debug`)은 띄우지 않는다. 맨 위 층이라 고르기·목록·이름 바꾸기 창 위에 뜬다 (확인·처음 실행 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그동안 그리지 않는다). 띄울 칸이 없는 낮은(6줄 아래)·좁은(24칸 아래) 화면에서 온 알림은 맡지 않아 porchr-ui가 맨 아래 줄 끝에 보인다. 이 플러그인이 없으면 porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 
 데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다.
 
