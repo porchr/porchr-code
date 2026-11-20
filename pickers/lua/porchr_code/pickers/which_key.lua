@@ -32,13 +32,19 @@ local function hide()
   end
 end
 
--- 놓을 칸: 화면에서 붙은 바닥 안내 줄을 뺀 곳
+-- 놓을 칸: 화면에서 붙은 바닥 안내 줄을 뺀 곳. 답 창에 포커스가 있으면 그 위까지 (porchr-ui는 포커스가 있는 답 창을 떠 있는 창 위에 다시
+-- 그린다: 답 창을 가리지 않게. 그 밑에 숨지 않고 답 창 위에 뜬다)
 local function area()
-  local screen = (P.state() or {}).screen or { width = 0, height = 0 }
+  local st = P.state() or {}
+  local screen = st.screen or { width = 0, height = 0 }
   local h = screen.height
   local ok, f = pcall(P.win.get_view, "footer")
   if ok and f and f.placed and not f.floating and f.rect and f.rect.width > 0 and f.rect.height > 0 then
     h = math.max(h - f.rect.height, 0)
+  end
+  if st.focus == "permission" then
+    local ok2, a = pcall(P.win.get_view, "permission")
+    if ok2 and a and a.rect and a.rect.height > 0 then h = math.min(h, a.rect.row) end
   end
   return { x = 0, y = 0, width = screen.width, height = h }
 end
@@ -108,9 +114,10 @@ M.render = render
 
 P.on_ui("keys", render)
 P.on_ui("resize", render)
--- 바닥 안내 줄이 뜨고 지면 자리가 바뀐다
+-- 바닥 안내 줄·답 창이 뜨고 지거나 포커스가 옮기면 자리가 바뀐다
 P.on_ui("win", function(ev)
-  if ev and ev.name == "footer" then render() end
+  if ev and (ev.name == "footer" or ev.name == "permission") then render() end
 end)
+P.on_ui("focus", render)
 
 return M

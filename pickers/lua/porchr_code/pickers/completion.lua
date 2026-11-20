@@ -276,7 +276,7 @@ local function hide_all()
   show(DOCS, false)
 end
 
-local function render()
+local function draw()
   local c = P.completion()
   if not c then return hide_all() end
   local screen = (P.state() or {}).screen or { width = 0, height = 0 }
@@ -310,6 +310,15 @@ local function render()
   end
   -- 맡기는 다 그린 뒤에 (그리다 오류가 나면 맡지 않아 엔진 최소판이 뜬다)
   P.completion.claim(c.rev, MENU)
+end
+
+-- 그리다 오류가 나면 메뉴·설명 창을 둘 다 숨기고 오류를 그대로 낸다 (엔진은 맡지 않은 메뉴를 최소판으로 그린다: 옛 설명 창이 남지 않게)
+local function render()
+  local ok, err = pcall(draw)
+  if not ok then
+    pcall(hide_all)
+    error(err, 0)
+  end
 end
 M.render = render
 
