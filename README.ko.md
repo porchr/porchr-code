@@ -111,7 +111,7 @@
 
 `pickers` 플러그인이 키·입력에 붙어 뜨는 창을 그린다. 무엇을 언제 보이나와 키는 porchr-ui가 갖고, 이 플러그인은 porchr-ui가 읽어 준 것을 그린다.
 
-- **which-key 창** (창 `which_key`, 아래 오른쪽 바닥 안내 줄 위): 앞 키(`<leader>`·`g`·`z` …)를 누르고 잠깐 있으면(`porchr.opt.timeoutlen`, 300ms) 다음에 누를 수 있는 키 (`porchr.keys.pending()`): `키 → 설명`, 묶음은 `+이름`, 낮으면 여러 칸으로. 마크 글자를 기다리면(`'` `` ` ``) 마크 목록. Esc 그만두기·BS 한 키 뒤로(porchr-ui의 키). 눌러도 밑의 창으로 가지 않는다. 이름표: porchr-ui의 `WhichKey`, `WhichKeyGroup`, `WhichKeyDesc`, `FloatBorder`, `Dim`
+- **which-key 창** (창 `which_key`, 아래 오른쪽 바닥 안내 줄 위): 앞 키(`<leader>`·`g`·`z` …)를 누르고 잠깐 있으면(`porchr.opt.timeoutlen`, 300ms) 다음에 누를 수 있는 키 (`porchr.keys.pending()`): `키 → 설명`, 묶음은 `+이름`, 낮으면 여러 칸으로. 마크 글자를 기다리면(`'` `` ` ``) 마크 목록. Esc 그만두기·BS 한 키 뒤로(porchr-ui의 키). 답 창에 있는 동안은 답 창 위에 뜬다 (porchr-ui는 포커스가 있는 답 창을 떠 있는 창 위에 그린다). 눌러도 밑의 창으로 가지 않는다. 이름표: porchr-ui의 `WhichKey`, `WhichKeyGroup`, `WhichKeyDesc`, `FloatBorder`, `Dim`
 - **자동완성 메뉴** (창 `completion`, 입력창 커서 줄 위, 이름 첫 글자를 바꿀 낱말 첫 글자에 맞춰): 슬래시 명령 ` /이름 (별칭)  인자 힌트  설명 첫 줄`, 낱말 ` 낱말  출처`, `@` 경로 ` @경로`(긴 경로는 앞을 줄인다). 고른 줄은 `PmenuSel`, 친 글과 맞은 글자는 `PmenuMatch`, 힌트·설명·출처는 `PmenuExtra`, 아래 테두리에 `고른 줄/모두`와 글 가운데 메뉴(스킬만)면 ` 스킬 `, 경로 후보의 기준 폴더가 세션 폴더와 다르면 위 테두리에 ` @ · 폴더 `. 10줄까지. 커서 자리는 porchr-ui가 그리기 전에 프레임마다 센다 (`porchr.completion().anchor`)
 - **설명 창** (창 `completion_docs`): 슬래시 명령 줄에 잠깐 머물면 메뉴 오른쪽(자리가 없으면 왼쪽, 그다음 위)에 설명 전체·`인자: …`·`다른 이름: …`. `completion.docs_down`·`docs_up`으로 넘긴다
 - 메뉴는 그린 뒤 `porchr.completion.claim`으로 맡는다. 이름표: porchr-ui의 `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. 키는 porchr-ui의 `completion.*` 동작이고 조작 플러그인이 `win = "completion"`으로 묶는다
