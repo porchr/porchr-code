@@ -26,11 +26,30 @@ end
 local TEXT = {
   filter = L("거르기 › ", "Filter › "),
   hint = L("↑↓ 고르기 · 글자로 거르기 · Esc 닫기", "↑↓ select · type to filter · Esc close"),
+  -- 창 안 키의 설명 (키맵 목록에 보인다)
+  key_close = L("고르기 창 닫기", "Close the picker"),
+  key_choose = L("고르기 창: 커서 줄 고르기", "Picker: choose the cursor line"),
+  key_prev = L("고르기 창: 위 줄", "Picker: line above"),
+  key_next = L("고르기 창: 아래 줄", "Picker: line below"),
+  key_half_down = L("고르기 창: 반 화면 아래", "Picker: half a page down"),
+  key_half_up = L("고르기 창: 반 화면 위", "Picker: half a page up"),
+  key_first = L("고르기 창: 맨 위", "Picker: first line"),
+  key_last = L("고르기 창: 맨 아래", "Picker: last line"),
+  key_none = L("고르기 창: 거르는 글은 끝에만 쓴다", "Picker: the filter is typed at its end only"),
+  key_erase = L("고르기 창: 거르는 글 한 글자 지우기", "Picker: erase a filter character"),
+  key_erase_word = L("고르기 창: 거르는 글 낱말 지우기", "Picker: erase a filter word"),
+  key_erase_all = L("고르기 창: 거르는 글 모두 지우기", "Picker: clear the filter"),
+  key_mark = L("고르기 창: 커서 줄 고르기·풀기 (여럿 고르는 창)", "Picker: mark or unmark the cursor line (multi-pick)"),
+  key_gg = L("고르기 창: gg 맨 위 (거르기 줄이 없는 창)", "Picker: gg first line (no filter line)"),
+  key_extra = L("고르기 창: 그 창이 더한 키", "Picker: a key added by that picker"),
+  key_input_close = L("글 받는 창 그만두기", "Cancel the input box"),
 }
 local MARK_ON, MARK_OFF = "✓", "·"
 
 -- 목록 창 테두리: 떠 있는 창 테두리를 굵게 (옛 엔진 목록 창과 같다)
 P.hl.set("ListBorder", { link = "FloatBorder", bold = true, default = true })
+-- 미리 보기 위 가름 줄: 떠 있는 창 테두리 색 그대로 (창의 FloatBorder는 ListBorder로 바꿔 그려서 따로 이름)
+P.hl.set("ListSeparator", { link = "FloatBorder", default = true })
 
 local M = { text = TEXT, MARK_ON = MARK_ON, MARK_OFF = MARK_OFF }
 
@@ -199,7 +218,7 @@ local function render()
   while #out < list_h do out[#out + 1] = { { "" } } end
   if detail then
     local room = sat(all_h - list_h - 1)
-    out[#out + 1] = { { string.rep("─", inner_w), "FloatBorder" } }
+    out[#out + 1] = { { string.rep("─", inner_w), "ListSeparator" } }
     local md = P.markdown.lines(detail, math.max(inner_w, 1))
     for k = 1, math.min(#md, room) do out[#out + 1] = md[k] end
     while #out < all_h do out[#out + 1] = { { "" } } end
@@ -237,6 +256,7 @@ local function moved()
   end
 end
 
+-- 닫는다 (고르기 창은 modal인 떠 있는 창: 그동안 그 창을 연 창은 porchr-ui가 포커스 모양 그대로 그린다)
 local function close_win()
   if P.win.get(NAME) then P.win.close(NAME) end
 end
@@ -345,7 +365,7 @@ local function bind_extra(keys)
         local it, i = cursor_item(c)
         f(it, i, handle)
         return true
-      end, { win = NAME, hidden = true })
+      end, { win = NAME, hidden = true, desc = TEXT.key_extra })
     end
   end
 end
@@ -376,22 +396,22 @@ function M.select(items, opts, on_choice)
 end
 
 -- 키 (조작 모양과 상관없이: 옛 엔진 목록 창의 키). 창 키맵은 거르기 줄보다 먼저
-local function key(lhs, f)
-  P.keymap.set("normal", lhs, f, { win = NAME, hidden = true })
+local function key(lhs, f, desc)
+  P.keymap.set("normal", lhs, f, { win = NAME, hidden = true, desc = desc })
 end
-key("<Esc>", cancel)
-key("<C-o>", cancel)
-key("<CR>", choose)
-key("<Up>", function() step(-1) end)
-key("<Down>", function() step(1) end)
-key("<C-p>", function() step(-1) end)
-key("<C-n>", function() step(1) end)
-key("<C-d>", function() step(half()) end)
-key("<C-u>", function() step(-half()) end)
-key("<Home>", function() step(-math.huge) end)
-key("<End>", function() step(math.huge) end)
+key("<Esc>", cancel, TEXT.key_close)
+key("<C-o>", cancel, TEXT.key_close)
+key("<CR>", choose, TEXT.key_choose)
+key("<Up>", function() step(-1) end, TEXT.key_prev)
+key("<Down>", function() step(1) end, TEXT.key_next)
+key("<C-p>", function() step(-1) end, TEXT.key_prev)
+key("<C-n>", function() step(1) end, TEXT.key_next)
+key("<C-d>", function() step(half()) end, TEXT.key_half_down)
+key("<C-u>", function() step(-half()) end, TEXT.key_half_up)
+key("<Home>", function() step(-math.huge) end, TEXT.key_first)
+key("<End>", function() step(math.huge) end, TEXT.key_last)
 -- 거르는 글은 늘 끝에 쓴다: 글 안 커서 옮기기는 하지 않는다
-for _, k in ipairs({ "<Left>", "<Right>", "<C-a>", "<C-e>" }) do key(k, function() end) end
+for _, k in ipairs({ "<Left>", "<Right>", "<C-a>", "<C-e>" }) do key(k, function() end, TEXT.key_none) end
 -- 지우기 (BS·Alt+BS 한 글자, Ctrl+W 낱말, Ctrl+C 모두): 지울 것이 없어도 커서는 맨 위로
 local function erase(how)
   return function()
@@ -417,10 +437,10 @@ local function erase(how)
     return false
   end
 end
-key("<BS>", erase("char"))
-key("<M-BS>", erase("char"))
-key("<C-w>", erase("word"))
-key("<C-c>", erase("all"))
+key("<BS>", erase("char"), TEXT.key_erase)
+key("<M-BS>", erase("char"), TEXT.key_erase)
+key("<C-w>", erase("word"), TEXT.key_erase_word)
+key("<C-c>", erase("all"), TEXT.key_erase_all)
 -- Tab: 여럿 고르기면 커서 줄을 고르거나 풀고 다음 줄로
 key("<Tab>", function()
   local c = cur
@@ -431,7 +451,7 @@ key("<Tab>", function()
   r.mark = not r.mark
   if c.cursor + 1 < #rows then c.cursor = c.cursor + 1 end
   moved()
-end)
+end, TEXT.key_mark)
 -- 거르기 줄이 없는 창: j k gg G로 움직이고 q로 닫는다 (두벌식 자모는 같은 자리 영문 키). 거르기 줄이 있으면 그 글자는 거르는 글
 local function browse(f)
   return function()
@@ -441,16 +461,16 @@ local function browse(f)
     return true
   end
 end
-for _, k in ipairs({ "j", "ㅓ" }) do key(k, browse(function() step(1) end)) end
-for _, k in ipairs({ "k", "ㅏ" }) do key(k, browse(function() step(-1) end)) end
-key("G", browse(function() step(math.huge) end))
+for _, k in ipairs({ "j", "ㅓ" }) do key(k, browse(function() step(1) end), TEXT.key_next) end
+for _, k in ipairs({ "k", "ㅏ" }) do key(k, browse(function() step(-1) end), TEXT.key_prev) end
+key("G", browse(function() step(math.huge) end), TEXT.key_last)
 for _, k in ipairs({ "g", "ㅎ" }) do
   key(k, browse(function(c)
     if c.pending_g then return step(-math.huge) end
     c.pending_g = true
-  end))
+  end), TEXT.key_gg)
 end
-for _, k in ipairs({ "q", "ㅂ" }) do key(k, browse(cancel)) end
+for _, k in ipairs({ "q", "ㅂ" }) do key(k, browse(cancel), TEXT.key_close) end
 
 -- 화면 크기가 바뀌면 다시 그린다. 포커스가 고르기 창을 나가면(마우스로 밖을 눌렀다) 그만둔다
 P.on_ui("resize", function() if cur then render() end end)
@@ -488,8 +508,8 @@ function M.input(opts, on_confirm)
   })
 end
 
-P.keymap.set("normal", "<Esc>", function() input_finish(nil) end, { win = INPUT, hidden = true })
-P.keymap.set("normal", "<C-c>", function() input_finish(nil) end, { win = INPUT, hidden = true })
+P.keymap.set("normal", "<Esc>", function() input_finish(nil) end, { win = INPUT, hidden = true, desc = TEXT.key_input_close })
+P.keymap.set("normal", "<C-c>", function() input_finish(nil) end, { win = INPUT, hidden = true, desc = TEXT.key_input_close })
 P.on_ui("resize", function()
   if cur_input and P.win.get(INPUT) then P.win.set_config(INPUT, { float = input_frame() }) end
 end)
