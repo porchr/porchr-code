@@ -455,8 +455,10 @@ key("<End>", function() step(math.huge) end, TEXT.key_last)
 -- 거르는 글은 늘 끝에 쓴다: 글 안 커서 옮기기는 하지 않는다
 -- (꾸밈 키가 붙어도: 옮기기 전 엔진 목록 창은 ←→를 모두 무시했다. Home·End는 꾸밈이 붙어도 맨 위·아래)
 for _, k in ipairs({ "<Left>", "<Right>", "<S-Left>", "<S-Right>", "<C-a>", "<C-e>" }) do key(k, function() end, TEXT.key_none) end
-for _, k in ipairs({ "<S-Home>", "<C-Home>", "<M-Home>" }) do key(k, function() step(-math.huge) end, TEXT.key_first) end
-for _, k in ipairs({ "<S-End>", "<C-End>", "<M-End>" }) do key(k, function() step(math.huge) end, TEXT.key_last) end
+for _, m in ipairs({ "S-", "C-", "M-", "C-S-", "M-S-", "C-M-", "C-M-S-" }) do
+  key("<" .. m .. "Home>", function() step(-math.huge) end, TEXT.key_first)
+  key("<" .. m .. "End>", function() step(math.huge) end, TEXT.key_last)
+end
 -- 지우기 (BS·Alt+BS 한 글자, Ctrl+W 낱말, Ctrl+C 모두): 지울 것이 없어도 커서는 맨 위로
 local function erase(how)
   return function()

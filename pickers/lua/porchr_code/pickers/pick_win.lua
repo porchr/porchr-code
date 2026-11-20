@@ -122,8 +122,10 @@ function M.new(spec)
   -- 거르는 글은 늘 끝에 쓴다: 글 안 커서 옮기기는 하지 않는다 (꾸밈 키가 붙어도: 옮기기 전 엔진 고르기 창은 ←→를 모두 무시했다)
   for _, k in ipairs({ "<Left>", "<Right>", "<S-Left>", "<S-Right>", "<C-a>", "<C-e>" }) do key(k, function() end, T.key_none) end
   -- Home·End는 꾸밈 키가 붙어도 목록 맨 위·아래 (옮기기 전 엔진 고르기 창과 같다)
-  for _, k in ipairs({ "<S-Home>", "<C-Home>", "<M-Home>" }) do key(k, function() step(-math.huge) end, T.key_first) end
-  for _, k in ipairs({ "<S-End>", "<C-End>", "<M-End>" }) do key(k, function() step(math.huge) end, T.key_last) end
+  for _, m in ipairs({ "S-", "C-", "M-", "C-S-", "M-S-", "C-M-", "C-M-S-" }) do
+    key("<" .. m .. "Home>", function() step(-math.huge) end, T.key_first)
+    key("<" .. m .. "End>", function() step(math.huge) end, T.key_last)
+  end
   key("<BS>", erase("char"), T.key_erase)
   key("<M-BS>", erase("char"), T.key_erase)
   key("<C-w>", erase("word"), T.key_erase_word)
