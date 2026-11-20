@@ -319,16 +319,24 @@ function M.current()
   return { prompt = c.opts.prompt, cursor = c.cursor + 1, rows = rows }
 end
 
-local handle = {}
-function handle.close()
-  if not cur then return end
-  cur = nil
-  close_win()
+-- 고르기 창 하나의 손잡이: 그 창에만 한다 (그 창이 닫혔거나 다른 고르기 창으로 바뀌었으면 아무것도 하지 않는다)
+local function handle_of(c)
+  local h = {}
+  function h.is_open() return cur == c end
+  -- on_choice 없이 닫는다
+  function h.close()
+    if cur ~= c then return end
+    cur = nil
+    close_win()
+  end
+  function h.update(items, opts)
+    if cur ~= c then return end
+    M._update(c, items, opts)
+  end
+  return h
 end
-function handle.is_open() return cur ~= nil end
-function handle.update(items, opts)
-  local c = cur
-  if not c then return end
+
+function M._update(c, items, opts)
   local keep = c.opts.key and cursor_item(c)
   for k, v in pairs(opts or {}) do c.opts[k] = v end
   build_rows(c, items or c.items)
@@ -348,23 +356,28 @@ local function on_change()
   moved()
 end
 
--- 창 안 키를 더한 것 (opts.keys): 묶은 키 (한 번 묶으면 둔다), 지금 창에 그 키가 없으면 받지 않은 키 (거르기 줄 글자로)
+-- 지금 고르기 창이 더한 키(opts.keys)의 함수를 부른다: 있으면 true (기본 키도 그 창에서는 그것이 먼저, 다른 고르기 창에서는 기본 그대로)
+local function run_extra(k)
+  local c = cur
+  local f = c and c.opts.keys and c.opts.keys[k]
+  if not f then return false end
+  local it, i = cursor_item(c)
+  f(it, i, c.handle)
+  return true
+end
+
+-- 창 안 키를 더한 것 (opts.keys): 기본 키가 아닌 것만 묶는다 (한 번 묶으면 둔다). 지금 창에 그 키가 없으면 받지 않은 키 (거르기 줄 글자로)
+local base = {}
 local extra = {}
 local function bind_extra(keys)
   for k in pairs(keys or {}) do
-    if not extra[k] then
+    if not base[k] and not extra[k] then
       extra[k] = true
       P.keymap.set("normal", k, function()
-        local c = cur
-        local f = c and c.opts.keys and c.opts.keys[k]
-        if not f then
-          -- 거르기 줄이 없으면 묶이지 않은 키처럼 아무것도 하지 않는다
-          if c and c.opts.filter == false then return true end
-          return false
-        end
-        local it, i = cursor_item(c)
-        f(it, i, handle)
-        return true
+        if run_extra(k) then return true end
+        -- 거르기 줄이 없으면 묶이지 않은 키처럼 아무것도 하지 않는다
+        if cur and cur.opts.filter == false then return true end
+        return false
       end, { win = NAME, hidden = true, desc = TEXT.key_extra })
     end
   end
@@ -375,6 +388,7 @@ function M.select(items, opts, on_choice)
   -- 다른 고르기 창이 떠 있으면 그만두고 바꾼다
   if cur then cancel() end
   cur = { opts = {}, cursor = 0, top = 0, shown = 0, on_choice = on_choice }
+  cur.handle = handle_of(cur)
   for k, v in pairs(opts) do cur.opts[k] = v end
   build_rows(cur, items or {})
   cur.cursor = math.max((opts.cursor or 1) - 1, 0)
@@ -392,12 +406,17 @@ function M.select(items, opts, on_choice)
     prompt = opts.filter ~= false and { text = "", prefix = { { TEXT.filter, "PickerPrompt" } }, on_change = on_change } or nil,
   })
   render()
-  return handle
+  return cur.handle
 end
 
 -- 키 (조작 모양과 상관없이: 옛 엔진 목록 창의 키). 창 키맵은 거르기 줄보다 먼저
 local function key(lhs, f, desc)
-  P.keymap.set("normal", lhs, f, { win = NAME, hidden = true, desc = desc })
+  base[lhs] = true
+  P.keymap.set("normal", lhs, function()
+    -- 이 고르기 창이 그 키를 더했으면 그것이 먼저 (opts.keys)
+    if run_extra(lhs) then return true end
+    return f()
+  end, { win = NAME, hidden = true, desc = desc })
 end
 key("<Esc>", cancel, TEXT.key_close)
 key("<C-o>", cancel, TEXT.key_close)

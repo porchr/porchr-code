@@ -828,14 +828,19 @@ P.on_ui("focus", function(ev)
     if win then render() end
     return
   end
+  -- 떠 있는 modal 창(목록 창·? 도움말)으로 간 것은 보드를 나간 것이 아니다: 떠 있는 보드도 닫지 않고, 보드에서 열었으면 포커스 모양 그대로
+  -- (porchr-ui도 그 창을 연 창을 포커스 모양으로 그린다)
+  if ev.to_modal then return end
+  -- 보드에서 연 목록 창을 닫고 다른 창으로 갔으면 보드를 나간 것이다
+  local left = focused and ev.from_modal and ev.to ~= "board"
   -- 보드와 상관없는 포커스 이동이면 다시 그리지 않는다
-  if ev.to ~= "board" and ev.from ~= "board" then return end
+  if ev.to ~= "board" and ev.from ~= "board" and not left then return end
   if ev.to == "board" then
     -- 닫힌 Lua 창(목록 창·글 받는 창)에서 돌아왔으면 돌아갈 곳으로 적지 않는다 (보드에서 연 ? 도움말을 닫은 뒤 q가 닫힌 창으로 가지 않게)
     local closed = ev.from ~= "input" and ev.from ~= "transcript" and ev.from ~= "permission" and P.win.get(ev.from) == nil
     if ev.from ~= nil and ev.from ~= "board" and ev.from ~= "board_edit" and not closed then back = ev.from end
     focused = true
-  elseif ev.from == "board" then
+  elseif ev.from == "board" or left then
     -- 더하기·고치기 창으로 가는 것은 보드를 나가는 것이 아니다
     if ev.to == "board_edit" then return end
     focused = false
