@@ -92,13 +92,13 @@ end
 
 -- 말이 세션 id 앞자리면 그 세션들: 빈칸 없는 한 말, 4글자 이상, 대소문자 무시, 이 폴더 아래만이면 그 아래 세션만, 최근에 움직인 것이 위
 function M.id_matches(q, cwd)
-  q = (q or ""):match("^%s*(.-)%s*$"):lower()
-  if (utf8.len(q) or #q) < ID_MIN or q:find("%s") then return {} end
+  q = C.lower(C.trim(q))
+  if (utf8.len(q) or #q) < ID_MIN or C.has_space(q) then return {} end
   local list = P.sessions() or {}
   local at, v = {}, {}
   for k, i in ipairs(list) do
     at[i] = k
-    if i.session_id:lower():sub(1, #q) == q and (st.scope == "all" or under(i.cwd or "", cwd)) then v[#v + 1] = i end
+    if C.lower(i.session_id):sub(1, #q) == q and (st.scope == "all" or under(i.cwd or "", cwd)) then v[#v + 1] = i end
   end
   table.sort(v, function(a, b)
     local ta, tb = a.updated_ts or a.created_ts or 0, b.updated_ts or b.created_ts or 0
@@ -118,7 +118,7 @@ end
 -- 줄: 세션 id 줄 → 기록 결과. 줄마다 { name, kind, hit, session = id 줄의 세션 id }
 local function rows_now()
   local cwd = cwd_now()
-  local typed = utf8.len((query():match("^%s*(.-)%s*$"))) or 0
+  local typed = utf8.len(C.trim(query())) or 0
   local out = {}
   for _, i in ipairs(M.id_matches(query(), cwd)) do
     out[#out + 1] = {
@@ -221,7 +221,7 @@ local function render(w)
     out[1] = { { trunc("  " .. st.err, inner_w), "Warn" } }
   elseif n == 0 then
     local msg
-    if q:match("^%s*$") then
+    if C.trim(q) == "" then
       msg = TEXT.type
     elseif st.shown == nil then
       msg = TEXT.searching
@@ -279,7 +279,7 @@ local function fire()
   end
   st.gen = st.gen + 1
   local q = query()
-  if q:match("^%s*$") then
+  if C.trim(q) == "" then
     st.hits, st.more, st.indexing, st.err, st.shown, st.asked = {}, false, false, nil, nil, nil
     if win then win.cursor, win.top = 0, 0 end
     if win then win:render() end
@@ -371,7 +371,7 @@ function M.open(text)
   if win:is_open() then return win:render() end
   win:open(st.text, true)
   local stale
-  if st.text:match("^%s*$") then
+  if C.trim(st.text) == "" then
     stale = st.shown ~= nil
   else
     stale = not same(st.shown, wanted(cwd_now())) or st.err ~= nil or st.indexing

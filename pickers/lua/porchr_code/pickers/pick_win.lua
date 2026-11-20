@@ -9,6 +9,7 @@
 -- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
 --   w.last_text(닫을 때의 거르는 글)·w:set_text(t)·w:render()
 local P = porchr
+local C = require("porchr_code.pickers.common")
 
 local M = {}
 
@@ -66,6 +67,12 @@ function M.new(spec)
       },
     })
     self:render()
+    -- 포커스를 받지 못한 채 떠 있지 않게: 다음 고리에도 포커스가 이 창에 없으면 그만둔다 (사용자 키가 아닌 길로 열려 답을 기다리는 답 창이
+    -- 포커스를 지켰다: 그대로 두면 이 창에 친다고 본 키가 답 창으로 간다)
+    local opened_as = self
+    P.timer.start(0, function()
+      if opened_as.opened and (P.state() or {}).focus ~= opened_as.name then cancel() end
+    end)
   end
 
   local function step(d)
@@ -88,7 +95,7 @@ function M.new(spec)
         return true
       end
       if how == "word" then return false end
-      w:set_text(how == "char" and t:sub(1, (utf8.offset(t, -1) or 1) - 1) or "")
+      w:set_text(how == "char" and C.drop_last(t) or "")
       if spec.on_change then spec.on_change(w) end
       w:render()
       return true
@@ -112,7 +119,11 @@ function M.new(spec)
   key("<C-u>", function() step(-half()) end, T.key_half_up)
   key("<Home>", function() step(-math.huge) end, T.key_first)
   key("<End>", function() step(math.huge) end, T.key_last)
-  for _, k in ipairs({ "<Left>", "<Right>", "<C-a>", "<C-e>" }) do key(k, function() end, T.key_none) end
+  -- 거르는 글은 늘 끝에 쓴다: 글 안 커서 옮기기는 하지 않는다 (꾸밈 키가 붙어도: 옮기기 전 엔진 고르기 창은 ←→를 모두 무시했다)
+  for _, k in ipairs({ "<Left>", "<Right>", "<S-Left>", "<S-Right>", "<C-a>", "<C-e>" }) do key(k, function() end, T.key_none) end
+  -- Home·End는 꾸밈 키가 붙어도 목록 맨 위·아래 (옮기기 전 엔진 고르기 창과 같다)
+  for _, k in ipairs({ "<S-Home>", "<C-Home>", "<M-Home>" }) do key(k, function() step(-math.huge) end, T.key_first) end
+  for _, k in ipairs({ "<S-End>", "<C-End>", "<M-End>" }) do key(k, function() step(math.huge) end, T.key_last) end
   key("<BS>", erase("char"), T.key_erase)
   key("<M-BS>", erase("char"), T.key_erase)
   key("<C-w>", erase("word"), T.key_erase_word)

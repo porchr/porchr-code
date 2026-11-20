@@ -86,12 +86,12 @@ end
 -- 걸러진 줄: 칸을 빈칸으로 이은 글에 거르는 글이 들어 있다 (대소문자 무시, 앞뒤 빈칸 무시)
 local function visible(c)
   local f = ""
-  if c.opts.filter ~= false then f = (P.win.get_prompt(NAME) or ""):match("^%s*(.-)%s*$"):lower() end
+  if c.opts.filter ~= false then f = P.str.lower(P.str.trim(P.win.get_prompt(NAME) or "")) end
   local out = {}
   for _, r in ipairs(c.rows) do
     local line = table.concat(r.cells, " ")
     if c.opts.multi then line = (r.mark and MARK_ON or MARK_OFF) .. " " .. line end
-    if f == "" or line:lower():find(f, 1, true) then out[#out + 1] = r end
+    if f == "" or P.str.lower(line):find(f, 1, true) then out[#out + 1] = r end
   end
   return out
 end
@@ -422,6 +422,12 @@ function M.select(items, opts, on_choice)
     prompt = opts.filter ~= false and { text = "", prefix = { { TEXT.filter, "PickerPrompt" } }, on_change = on_change } or nil,
   })
   render()
+  -- 포커스를 받지 못한 채 떠 있지 않게: 다음 고리에도 포커스가 이 창에 없으면 그만둔다 (사용자 키가 아닌 길로 열려 답을 기다리는 답 창이
+  -- 포커스를 지켰다: 그대로 두면 이 창에 친다고 본 키가 답 창으로 간다)
+  local c = cur
+  P.timer.start(0, function()
+    if cur == c and (P.state() or {}).focus ~= NAME then cancel() end
+  end)
   return cur.handle
 end
 
@@ -447,7 +453,10 @@ key("<C-u>", function() step(-half()) end, TEXT.key_half_up)
 key("<Home>", function() step(-math.huge) end, TEXT.key_first)
 key("<End>", function() step(math.huge) end, TEXT.key_last)
 -- 거르는 글은 늘 끝에 쓴다: 글 안 커서 옮기기는 하지 않는다
-for _, k in ipairs({ "<Left>", "<Right>", "<C-a>", "<C-e>" }) do key(k, function() end, TEXT.key_none) end
+-- (꾸밈 키가 붙어도: 옮기기 전 엔진 목록 창은 ←→를 모두 무시했다. Home·End는 꾸밈이 붙어도 맨 위·아래)
+for _, k in ipairs({ "<Left>", "<Right>", "<S-Left>", "<S-Right>", "<C-a>", "<C-e>" }) do key(k, function() end, TEXT.key_none) end
+for _, k in ipairs({ "<S-Home>", "<C-Home>", "<M-Home>" }) do key(k, function() step(-math.huge) end, TEXT.key_first) end
+for _, k in ipairs({ "<S-End>", "<C-End>", "<M-End>" }) do key(k, function() step(math.huge) end, TEXT.key_last) end
 -- 지우기 (BS·Alt+BS 한 글자, Ctrl+W 낱말, Ctrl+C 모두): 지울 것이 없어도 커서는 맨 위로
 local function erase(how)
   return function()
@@ -460,7 +469,10 @@ local function erase(how)
       return true
     end
     if how == "char" then
-      P.win.set_prompt(NAME, t:sub(1, (utf8.offset(t, -1) or 1) - 1))
+      -- 끝 글자 모음 하나 (NFD 한글·결합 문자도 한 덩어리)
+      local g = P.str.graphemes(t)
+      g[#g] = nil
+      P.win.set_prompt(NAME, table.concat(g))
       on_change()
       return true
     end

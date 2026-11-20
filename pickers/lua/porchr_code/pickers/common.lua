@@ -50,6 +50,23 @@ function M.home_short(path)
   return path
 end
 
+-- 유니코드 소문자·앞뒤 빈칸 떼기 (엔진 porchr.str: Lua string.lower·%s는 ASCII만)
+function M.lower(s) return P.str.lower(s or "") end
+function M.trim(s) return P.str.trim(s or "") end
+-- 빈칸이 든 글인가 (유니코드 빈칸도)
+function M.has_space(s)
+  for _, g in ipairs(P.str.graphemes(s or "")) do
+    if P.str.trim(g) == "" then return true end
+  end
+  return false
+end
+-- 끝 글자 모음 하나를 뗀다 (NFD 한글·결합 문자도 한 덩어리: 옮기기 전 엔진 거르는 칸의 BS와 같다)
+function M.drop_last(s)
+  local g = P.str.graphemes(s or "")
+  g[#g] = nil
+  return table.concat(g)
+end
+
 -- 세션 id 앞 8자
 function M.short(id) return (id or ""):sub(1, 8) end
 

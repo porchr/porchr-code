@@ -63,10 +63,10 @@ end
 
 -- 걸러진 줄: 이름·폴더·id에 거르는 글이 들어 있다 (대소문자 무시, 앞뒤 빈칸 무시)
 local function rows_of(w)
-  local f = w:text():match("^%s*(.-)%s*$"):lower()
+  local f = C.lower(C.trim(w:text()))
   local out = {}
   for _, i in ipairs(M.ordered(P.sessions() or {})) do
-    if f == "" or (C.label(i) .. " " .. (i.cwd or "") .. " " .. i.session_id):lower():find(f, 1, true) then out[#out + 1] = i end
+    if f == "" or C.lower(C.label(i) .. " " .. (i.cwd or "") .. " " .. i.session_id):find(f, 1, true) then out[#out + 1] = i end
   end
   return out
 end
@@ -139,23 +139,8 @@ local RENAME = "session_rename"
 local rbuf = P.buf.create()
 local editing -- { id, before, user }
 
--- 앞뒤 빈칸을 뗀다 (유니코드 빈칸도: 엔진 trim과 같다)
-local SPACES = { "\u{0085}", "\u{00A0}", "\u{1680}", "\u{2000}", "\u{2001}", "\u{2002}", "\u{2003}", "\u{2004}", "\u{2005}", "\u{2006}",
-  "\u{2007}", "\u{2008}", "\u{2009}", "\u{200A}", "\u{2028}", "\u{2029}", "\u{202F}", "\u{205F}", "\u{3000}" }
-local function trim(s)
-  local again = true
-  while again do
-    again = false
-    local t = s:match("^%s*(.-)%s*$")
-    if t ~= s then s, again = t, true end
-    for _, sp in ipairs(SPACES) do
-      if s:sub(1, #sp) == sp then s, again = s:sub(#sp + 1), true end
-      if #s >= #sp and s:sub(-#sp) == sp then s, again = s:sub(1, -#sp - 1), true end
-    end
-  end
-  return s
-end
-M.trim = trim
+-- 앞뒤 빈칸을 뗀다 (유니코드 빈칸도: 옮기기 전 엔진과 같은 Rust trim)
+local trim = C.trim
 
 local function rename_frame()
   local sw, sh = C.screen()
@@ -204,6 +189,11 @@ function M.rename(id)
     modal = true,
     prompt = { text = editing.before, prefix = {}, on_submit = rename_submit },
   })
+  -- 포커스를 받지 못한 채 떠 있지 않게 (pick_win.lua와 같다): 다음 고리에도 포커스가 없으면 그만둔다
+  local e = editing
+  P.timer.start(0, function()
+    if editing == e and (P.state() or {}).focus ~= RENAME then rename_close() end
+  end)
 end
 
 P.keymap.set("normal", "<Esc>", rename_close, { win = RENAME, hidden = true, desc = TEXT.key_rename_close })
