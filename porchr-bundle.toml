@@ -4,6 +4,6 @@ version = "0.1.0-dev.0"
 # 플러그인 API 버전 (묶음 안 플러그인 매니페스트의 api와 같아야 한다)
 api = 3
 # 기본으로 읽는 플러그인 폴더 (이 차례로). 하나만 끄려면 설정 파일 [ui] disable = ["porchr-code.theme"]
-plugins = ["theme", "layout", "tree", "board", "statusline", "transcript", "ask", "confirm", "notify"]
+plugins = ["theme", "layout", "tree", "board", "statusline", "transcript", "ask", "confirm", "pickers", "notify"]
 # 이 묶음에 든 조작 플러그인 폴더 (고를 때만 읽는다)
 keymaps = []
