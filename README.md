@@ -17,7 +17,8 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `statusline/` | `porchr-code.statusline` | The header line (with tree·board buttons), progress line, tasks line, hint line and the mode in the input box title (see "Status lines" below) |
 | `transcript/` | `porchr-code.transcript` | Conversation decorations: the turn-end line (see "Conversation decorations" below) |
 | `ask/` | `porchr-code.ask` | The answer pane for permission requests, questions, plan approval, flow handoffs and held messages (see "Answer pane" below) |
-| `notify/` | `porchr-code.notify` | When and with what text to send desktop notifications: answer waits and turn ends (see "Notifications" below) |
+| `confirm/` | `porchr-code.confirm` | The confirm window: deleting sessions, a board item or section, handing off a flow, adopt conflicts (see "Confirm window" below) |
+| `notify/` | `porchr-code.notify` | The notification window, and when and with what text to send desktop notifications: answer waits and turn ends (see "Notifications" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order. Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3).
 
@@ -116,7 +117,23 @@ The `ask` plugin draws the answer pane (window `permission`, between the convers
 - The answer rows and their keys are in `lua/porchr_code/ask/model.lua`
 - Without this plugin (`[ui] disable = ["porchr-code.ask"]`), porchr-ui's minimal answer picker
 
+## Confirm window
+
+Draws, in the screen center, the confirm window porchr-ui's actions open before something hard to undo (deleting sessions, deleting a board item or section, handing off a flow, an adopt or send conflict) (window name `confirm`). The title, the lines and the hint line are porchr-ui's text (`porchr.confirm.get()`), and what happens on yes stays with porchr-ui too. The keys are the same for every control style:
+
+| Key | Does |
+|---|---|
+| `y` `Y` `ㅛ` `Enter` | Yes |
+| `n` `N` `ㅜ` `q` `ㅂ` `Esc` | No |
+| `m` `M` `ㅡ` / `f` `F` `ㄹ` | Only when there is a second choice: delete only the main of a main with subs / fork in an adopt or send conflict |
+
+- The width is the screen width - 4, kept to 20~64 cells; the lines wrap. The border and title use the group `ConfirmBorder`, the hint line `FloatHint`
+- While a confirm window is open every key comes to this window (porchr-ui sends them; unbound keys are swallowed). When porchr-ui doesn't take a yes (the window just appeared, or isn't fully shown), the reason shows as a notification. On a screen too low for all its text this window isn't drawn and porchr-ui's minimal one shows instead (it takes no yes)
+- Without this plugin (`[ui] disable = ["porchr-code.confirm"]`) porchr-ui shows its minimal confirm window (the same text and keys, without colors)
+
 ## Notifications
+
+**Notification window:** shows porchr-ui's and plugins' notifications (`porchr.notify`) at the top right of the conversation pane (left of the context board while it is docked; window names `notice1`~`notice3`). Newest on top, up to three; the border color by level is `Notify` (info), `NotifyWarn` (warning) or `NotifyError` (error), and warnings and errors get a border title (the icon set's `NotifyWarn`·`NotifyError` glyphs). Text longer than four lines ends the fourth with `…`. porchr-ui decides how long one stays (info and warnings 5 s, errors 8 s), and log entries (`debug`) don't pop up. It is on the top layer, above pickers and lists (below confirm, rename and first-run windows; porchr-ui doesn't draw it while it would overlap a shown answer pane). A notification that comes while the screen has no room for it (lower than 6 rows, narrower than 24 cells) isn't claimed, so porchr-ui shows it at the end of the bottom row. Without this plugin porchr-ui shows the newest notification on its own, without a window, at the end of the bottom row
 
 The `notify` plugin decides when and with what text to send a desktop notification; porchr-ui sends it (bell, OSC 9, OSC 777, wrapped when inside tmux: `porchr.desktop_notify`). The method is `[ui] notify` in the settings file.
 
@@ -124,8 +141,8 @@ The `notify` plugin decides when and with what text to send a desktop notificati
 - **Turn ends, the session you are viewing:** `Turn finished` when a turn ends, `Turn ended with an error`, `The agent exited during the turn` (following `lang`). A turn you stopped isn't notified, nor are the past turn ends porchr-ui receives again when it opens a session. The agent's text isn't put in
 - **Turn ends, other sessions:** with `[ui] notify_scope = "all"` in the settings file, when a session in a turn becomes idle or exited (also when its next turn starts right after)
 - The title is `porchr · <session name>` (the first 8 characters of the session id when it has no name). With `[ui] notify_turn_end = false` in the settings file, turn ends aren't notified (answer waits are). With `[ui] notify = "off"` there are no desktop notifications or bells (the notice for another session's wait stays)
-- The rules are in `lua/porchr_code/notify/model.lua`
-- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), answer waits and turn ends aren't notified (how many other sessions wait still shows on the progress line of `statusline`, or on porchr-ui's minimal status line without it)
+- The rules are in `lua/porchr_code/notify/model.lua`, the notification window in `lua/porchr_code/notify/notices.lua`
+- Without this plugin (`[ui] disable = ["porchr-code.notify"]`), answer waits and turn ends aren't notified (how many other sessions wait still shows on the progress line of `statusline`, or on porchr-ui's minimal status line without it). There is no notification window either: porchr-ui shows the newest notification without a window at the end of the bottom row
 
 ## License
 
