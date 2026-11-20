@@ -356,10 +356,25 @@ local function on_change()
   moved()
 end
 
--- 지금 고르기 창이 더한 키(opts.keys)의 함수를 부른다: 있으면 true (기본 키도 그 창에서는 그것이 먼저, 다른 고르기 창에서는 기본 그대로)
+-- 키 표기를 porchr-ui가 묶을 때와 같게 (`<enter>`·`<cr>` → `<CR>`): 같은 키를 다른 철자로 주어도 같은 묶음 (고칠 수 없는 표기는 그대로)
+local function norm(k)
+  local ok, v = pcall(P.keymap.normalize, k)
+  if ok and type(v) == "string" then return v end
+  return k
+end
+
+-- 고르기 창이 더한 키를 고른 표기로 (열 때 한 번)
+local function keys_of(opts)
+  local out = {}
+  for k, f in pairs(opts.keys or {}) do out[norm(k)] = f end
+  return out
+end
+
+-- 지금 고르기 창이 더한 키(opts.keys)의 함수를 부른다: 있으면 true (기본 키도 그 창에서는 그것이 먼저, 다른 고르기 창에서는 기본 그대로).
+-- k는 고른 표기
 local function run_extra(k)
   local c = cur
-  local f = c and c.opts.keys and c.opts.keys[k]
+  local f = c and c.keys and c.keys[k]
   if not f then return false end
   local it, i = cursor_item(c)
   f(it, i, c.handle)
@@ -389,10 +404,11 @@ function M.select(items, opts, on_choice)
   if cur then cancel() end
   cur = { opts = {}, cursor = 0, top = 0, shown = 0, on_choice = on_choice }
   cur.handle = handle_of(cur)
+  cur.keys = keys_of(opts)
   for k, v in pairs(opts) do cur.opts[k] = v end
   build_rows(cur, items or {})
   cur.cursor = math.max((opts.cursor or 1) - 1, 0)
-  bind_extra(opts.keys)
+  bind_extra(cur.keys)
   local sw = screen()
   P.win.open(buf, {
     name = NAME,
@@ -411,10 +427,11 @@ end
 
 -- 키 (조작 모양과 상관없이: 옛 엔진 목록 창의 키). 창 키맵은 거르기 줄보다 먼저
 local function key(lhs, f, desc)
-  base[lhs] = true
+  local k = norm(lhs)
+  base[k] = true
   P.keymap.set("normal", lhs, function()
     -- 이 고르기 창이 그 키를 더했으면 그것이 먼저 (opts.keys)
-    if run_extra(lhs) then return true end
+    if run_extra(k) then return true end
     return f()
   end, { win = NAME, hidden = true, desc = desc })
 end
