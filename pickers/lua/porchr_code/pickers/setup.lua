@@ -5,7 +5,8 @@
 --   Claude Code 경고 원문은 코어가 준 글 그대로) porchr.setup.claim으로 맡는다. 이 창이 지금 창을 맡아 글이 다 보이지 않으면(이 플러그인이
 --   없다·고장 났다) 엔진이 최소판(같은 글·키, 색 없이)을 띄운다
 -- - 답은 porchr.setup.answer로: 엔진은 지난 그림에 다 보인 이 창에만, 사용자가 누른 키로만, 치던 글 뒤의 첫 답은 받지 않는다 (받지 않으면 그 까닭을
---   알린다). 답은 코어가 state 폴더에 둔다. Esc는 porchr.setup.close: 아무것도 기억하지 않고 다음에 켤 때 다시 묻는다
+--   알린다). 답은 코어가 state 폴더에 둔다. Esc는 porchr.setup.close: 아무것도 기억하지 않는다. 그 뒤가 어떻게 되는지는 엔진이 s.esc로
+--   알린다 (later 답이 없어 다음에 켤 때 다시 · skip 켤 때의 조작 쪽, 이번에는 건너뛰고 권한 모드로 · keep 바꾸지 않고 닫기): 바닥 안내 글이 그대로 따른다
 -- - 창이 떠 있는 동안 키는 모두 이 창으로 온다 (포커스와 상관없이, 묶지 않은 키는 엔진이 삼킨다)
 -- 셋은 manual → auto → bypass (더 묻는 쪽부터), 처음에는 고른 줄이 없다 (추천 표시 없음). ↑↓·Ctrl+N/P나 1~3으로 고른 뒤 Enter.
 -- 낮은 화면이면 덜 중요한 줄(안내 글·빈 줄·나중에 바꾸기)부터 빼고, 셋과 경고가 다 들어가지 않으면 까닭만 보이고 Esc만 받는다.
@@ -27,10 +28,14 @@ local TEXT = {
   copied_from = L("(%s에서 그대로 옮겼다)", "(copied as is from the %s)"),
   later = L("나중에 바꾸기: %sporchr setup. 고른 답은 새 세션부터 쓴다 (이미 띄운 세션은 그대로)",
     "To change later: %sporchr setup. The answer applies to new sessions (sessions already started stay as they are)"),
-  hint = L("↑↓·1~3 고르기 · Enter 정하기 · Esc 다음에 다시", "↑↓·1~3 choose · Enter set · Esc ask again later"),
+  hint = L("↑↓·1~3 고르기 · Enter 정하기 · %s", "↑↓·1~3 choose · Enter set · %s"),
   too_small = L("창이 작아서 다 보이지 않는다 (%d줄 넘게 필요). 터미널을 키우면 고를 수 있다",
     "The window is too small to show everything (needs more than %d lines). Make the terminal bigger to choose"),
-  too_small_hint = L("Esc 다음에 다시", "Esc ask again later"),
+  -- Esc가 하는 일 (엔진의 s.esc, 엔진 최소판과 같은 글): 조작은 처음 실행에만 물으니 조작 쪽 Esc 뒤 권한 모드에 답하면 다시 묻지 않는다
+  esc_later = L("Esc 다음에 다시", "Esc ask again later"),
+  esc_skip = L("Esc 이번에는 건너뛰기", "Esc skip for now"),
+  esc_skip_keeps = L("Esc 이번에는 건너뛰기 (%s 그대로)", "Esc skip for now (keeps %s)"),
+  esc_keep = L("Esc 바꾸지 않고 닫기", "Esc close without changing"),
   -- 조작 고르기 쪽 (엔진 최소판과 같은 글)
   keymap_title = L(" 처음 실행 · 조작 ", " First run · Controls "),
   keymap_question = L("porchr-ui를 어떤 조작으로 쓸까", "How do you want to control porchr-ui?"),
@@ -40,9 +45,9 @@ local TEXT = {
     "--plugin wins now: the answer chosen here is used when porchr-ui starts without --plugin (and without [ui] plugins)"),
   keymap_forced_config = L("설정 파일 [ui] plugins가 이긴다: 여기서 고른 답은 [ui] plugins를 지운 뒤에 쓰인다",
     "The config file's [ui] plugins wins now: the answer chosen here is used once [ui] plugins is removed"),
-  keymap_later = L("나중에 바꾸기: %s설정 파일 [ui] plugins (적으면 그것이 이긴다)",
-    "To change later: %s[ui] plugins in the config file (when it is there, it wins)"),
-  keymap_hint = L("↑↓·1~%d 고르기 · Enter 정하기 · Esc 다음에 다시", "↑↓·1~%d choose · Enter set · Esc ask again later"),
+  keymap_later = L("나중에 바꾸기: %sporchr setup --keymap <이름> · 설정 파일 [ui] plugins (적으면 그것이 이긴다)",
+    "To change later: %sporchr setup --keymap <name> · [ui] plugins in the config file (when it is there, it wins)"),
+  keymap_hint = L("↑↓·1~%d 고르기 · Enter 정하기 · %s", "↑↓·1~%d choose · Enter set · %s"),
 }
 
 local M = { text = TEXT }
@@ -88,6 +93,16 @@ end
 
 local function extend(t, more)
   for _, l in ipairs(more) do t[#t + 1] = l end
+end
+
+-- Esc 안내: 엔진이 알린 일 그대로 (esc가 없는 엔진이면 옛 글 "다음에 다시")
+local function esc_text(s)
+  if s.esc == "skip" then
+    return s.loaded and string.format(TEXT.esc_skip_keeps, s.loaded) or TEXT.esc_skip
+  elseif s.esc == "keep" then
+    return TEXT.esc_keep
+  end
+  return TEXT.esc_later
 end
 
 local function render()
@@ -142,7 +157,8 @@ local function render()
   end
   local k = P.keymap.lookup(keymap and "setup.keymap" or "setup.permission")
   local later = styled(string.format(keymap and TEXT.keymap_later or TEXT.later, k and (k .. " · ") or ""), inner, "Dim")
-  local hint = styled(keymap and string.format(TEXT.keymap_hint, #(s.choices or {})) or TEXT.hint, inner, "AskHint")
+  local esc = esc_text(s)
+  local hint = styled(keymap and string.format(TEXT.keymap_hint, #(s.choices or {}), esc) or string.format(TEXT.hint, esc), inner, "AskHint")
   local avail = sat(sh - 2)
   local full, compact = {}, {}
   for _, part in ipairs({ title, intro, notes, { { { "" } } }, rows, { { { "" } } }, later, hint }) do extend(full, part) end
@@ -155,7 +171,7 @@ local function render()
   else
     st.too_small = true
     body = styled(string.format(TEXT.too_small, #compact + 2), inner, "Warn")
-    extend(body, styled(TEXT.too_small_hint, inner, "AskHint"))
+    extend(body, styled(esc, inner, "AskHint"))
     while #body > math.max(avail, 1) do body[#body] = nil end
   end
   local h = math.min(#body + 2, sh)
