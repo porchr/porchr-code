@@ -132,31 +132,41 @@ picker = pick_win.new({
     local inner_w = sat(width - 4)
     w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
     -- 화면 줄: 묶음마다 (앞 묶음 뒤 빈 줄) 머리 줄, 세션 줄. at[k + 1] = 세션 k(커서 번호, 0부터)의 화면 줄 (1부터)
-    local lines, at = {}, {}
+    -- head_of[n] = 화면 줄 n이 든 묶음의 머리 줄
+    local lines, at, head_of = {}, {}, {}
     for gi, g in ipairs(groups) do
       if gi > 1 then lines[#lines + 1] = { { "" } } end
       lines[#lines + 1] = { { C.truncate_left(C.home_short(g.folder), inner_w), "TreeFolder" } }
+      local head = #lines
+      head_of[head] = head
       for _, i in ipairs(g.rows) do
         at[#at + 1] = #lines + 1
         lines[#lines + 1] = i
+        head_of[#lines] = head
       end
     end
     local list_h = math.min(math.max(#lines, 1), math.max(sat(sh - 8), 3))
-    w.shown = list_h
     local h = math.min(list_h + 5, sh)
     -- 커서 줄이 보이게: 넘치면 커서 줄이 맨 아래 (묶음 첫 줄이면 그 머리 줄이 바로 위에 보인다)
     local cur = at[w.cursor + 1] or 1
     local top = sat(cur - list_h)
     local out = {}
     if #rows == 0 then out[1] = { { "  " .. TEXT.none, "Dim" } } end
+    local shown = 0
     for n = top + 1, math.min(top + list_h, #lines) do
       local l = lines[n]
-      if l.session_id then
+      -- 맨 위 줄이 묶음 가운데면 그 자리에 그 묶음의 머리 줄 (넘쳐 머리 줄이 위로 밀려나도 보이는 세션의 폴더가 보이게. 커서 줄은 늘 아래에 있다)
+      if n == top + 1 and top > 0 and list_h > 1 and l.session_id and head_of[n] ~= n then
+        out[#out + 1] = lines[head_of[n]]
+      elseif l.session_id then
         out[#out + 1] = M.session_line(l, n == cur, inner_w)
+        shown = shown + 1
       else
         out[#out + 1] = l
       end
     end
+    -- 반 화면(Ctrl+D/U)은 보이는 세션 줄 수의 절반 (커서는 세션 줄만 센다)
+    w.shown = math.max(shown, 1)
     out[#out + 1] = { { "" } }
     out[#out + 1] = { { trunc(TEXT.hint, inner_w), "FloatHint" } }
     P.buf.set_lines(w.buf, out)

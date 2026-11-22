@@ -377,14 +377,15 @@ local function mode_name(m)
   return m
 end
 
--- 토큰 수: Claude Code /usage와 같은 모양 (1000 아래는 그대로, 넘으면 k·m·b에 소수 한 자리)
+-- 토큰 수: Claude Code /usage와 같은 모양 (1000 아래는 그대로, 넘으면 k·m·b에 소수 한 자리, 다섯은 올린다)
 function M.token_count(n)
   n = math.floor(n or 0)
   if n < 1000 then return tostring(n) end
   local units = { { 1e3, "k" }, { 1e6, "m" }, { 1e9, "b" } }
   for k, u in ipairs(units) do
-    local v = string.format("%.1f", n / u[1])
-    if tonumber(v) < 1000 or k == #units then return v .. u[2] end
+    -- %.1f는 소수 둘째 자리가 5인 수를 짝수 쪽으로 내리기도 한다 (1250 → 1.2): 열 배 해서 정수로 올린 뒤 쓴다
+    local v = math.floor(n * 10 / u[1] + 0.5) / 10
+    if v < 1000 or k == #units then return string.format("%.1f", v) .. u[2] end
   end
 end
 
