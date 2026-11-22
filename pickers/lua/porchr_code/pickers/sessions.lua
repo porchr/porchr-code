@@ -145,7 +145,8 @@ picker = pick_win.new({
         head_of[#lines] = head
       end
     end
-    local list_h = math.min(math.max(#lines, 1), math.max(sat(sh - 8), 3))
+    -- 목록 높이: 3줄까지는 남기되 낮은 화면에서는 창이 잘려 보이는 줄(화면 - 테두리 둘·거르는 줄)까지만 (커서 줄이 늘 보이게)
+    local list_h = math.min(math.max(#lines, 1), math.max(sat(sh - 8), 3), math.max(sat(sh - 3), 1))
     local h = math.min(list_h + 5, sh)
     -- 커서 줄이 보이게: 넘치면 커서 줄이 맨 아래 (묶음 첫 줄이면 그 머리 줄이 바로 위에 보인다)
     local cur = at[w.cursor + 1] or 1
@@ -156,7 +157,8 @@ picker = pick_win.new({
     for n = top + 1, math.min(top + list_h, #lines) do
       local l = lines[n]
       -- 맨 위 줄이 묶음 가운데면 그 자리에 그 묶음의 머리 줄 (넘쳐 머리 줄이 위로 밀려나도 보이는 세션의 폴더가 보이게. 커서 줄은 늘 아래에 있다)
-      if n == top + 1 and top > 0 and list_h > 1 and l.session_id and head_of[n] ~= n then
+      -- (다음 줄도 같은 묶음일 때만: 앞 묶음의 끝 세션이면 머리 줄만 홀로 남는다)
+      if n == top + 1 and top > 0 and list_h > 1 and l.session_id and head_of[n] ~= n and head_of[n + 1] == head_of[n] then
         out[#out + 1] = lines[head_of[n]]
       elseif l.session_id then
         out[#out + 1] = M.session_line(l, n == cur, inner_w)
