@@ -4,7 +4,8 @@
 -- - notify.history: 지난 알림 (porchr.notify.history(), 새것부터)
 -- - theme.pick: 테마 고르기 (커서 줄의 테마를 바로 입혀 보고, Esc 되돌리기·Enter 정하기)
 -- - flow.view: 흐름 보기 (지금 세션이 든 흐름의 단계 줄, Enter 그 단계 세션·Ctrl+G 보고 파일을 $EDITOR로·커서 줄 보고 미리 보기)
--- - session.info: 세션 정보 (거르기 없이 j k gg G q, Enter 값 복사, y id 복사, r 이름 바꾸기)
+-- - session.info: 세션 정보 (거르기 없이 j k gg G q, Enter 값 복사, y id 복사, r 이름 바꾸기). 토큰 줄: porchr에서 돈 턴의 모델마다 토큰·정가
+--   어림 비용 (Claude Code /usage 모양), main이면 sub 합 한 줄
 -- - usage.view: 구독 사용량 (거르기 없이, 열 때 코어에 다시 묻고 바뀌면 다시 그린다)
 -- 창은 porchr.ui.select (이 묶음의 select.lua, 다른 플러그인이 덮을 수 있다). 무엇이 있나는 엔진이 읽어 주고 글은 여기서 정한다
 local P = porchr
@@ -107,6 +108,15 @@ local TEXT = {
   usage_from_session = L("알린 세션", "From session"),
   usage_this_session_only = L("이 세션 값만 (코어가 사용량을 모으지 않는다)", "this session only (the core does not collect usage)"),
   usage_empty = L("아직 받은 사용량이 없다 (에이전트가 API를 한 번 부르면 온다)", "No usage yet (it arrives after the agent calls its API once)"),
+  tokens = L("토큰", "Tokens"),
+  tokens_none = L("(아직 센 턴이 없다)", "(no turns counted yet)"),
+  tokens_turns = L("턴 %d", "%d turns"),
+  tokens_turn = L("턴 %d", "%d turn"),
+  tokens_cost = L("어림 %s (정가 기준)", "est. %s (list price)"),
+  tokens_main_loop_only = L("서브에이전트 빠짐", "subagents missing"),
+  tokens_line = L("입력 %s, 출력 %s, 캐시 읽기 %s, 캐시 쓰기 %s", "%s input, %s output, %s cache read, %s cache write"),
+  tokens_subs = L("sub %d개 합", "%d subs total"),
+  tokens_sub = L("sub %d개 합", "%d sub total"),
   usage_unsupported = L("이 코어는 usage.get을 모른다 (새 판으로 코어를 다시 띄운다)", "This core does not know usage.get (restart the core with the new version)"),
 }
 
@@ -367,6 +377,79 @@ local function mode_name(m)
   return m
 end
 
+-- 토큰 수: Claude Code /usage와 같은 모양 (1000 아래는 그대로, 넘으면 k·m·b에 소수 한 자리, 다섯은 올린다)
+function M.token_count(n)
+  n = math.floor(n or 0)
+  if n < 1000 then return tostring(n) end
+  local units = { { 1e3, "k" }, { 1e6, "m" }, { 1e9, "b" } }
+  for k, u in ipairs(units) do
+    -- %.1f는 소수 둘째 자리가 5인 수를 짝수 쪽으로 내리기도 한다 (1250 → 1.2): 열 배 해서 정수로 올린 뒤 쓴다
+    local v = math.floor(n * 10 / u[1] + 0.5) / 10
+    if v < 1000 or k == #units then return string.format("%.1f", v) .. u[2] end
+  end
+end
+
+-- 어림 비용: Claude Code /usage와 같은 모양 ($0.5 넘으면 소수 둘째 자리, 아니면 넷째 자리)
+function M.cost(c)
+  if c > 0.5 then return string.format("$%.2f", math.floor(c * 100 + 0.5) / 100) end
+  return string.format("$%.4f", c)
+end
+
+-- 모델 하나(또는 합)의 토큰 글: "입력 4, 출력 41, 캐시 읽기 28.6k, 캐시 쓰기 21.8k ($0.1807)" (비용을 모르면 괄호 없이)
+local function tokens_text(m)
+  local tc = M.token_count
+  local out = string.format(TEXT.tokens_line, tc(m.input_tokens), tc(m.output_tokens), tc(m.cache_read_tokens), tc(m.cache_write_tokens))
+  if m.cost_usd then out = out .. " (" .. M.cost(m.cost_usd) .. ")" end
+  return out
+end
+
+-- 여러 모델을 더한다 (비용은 아는 것만, 하나도 모르면 nil)
+local function sum_models(list)
+  local t = { input_tokens = 0, output_tokens = 0, cache_read_tokens = 0, cache_write_tokens = 0 }
+  for _, m in ipairs(list) do
+    t.input_tokens = t.input_tokens + (m.input_tokens or 0)
+    t.output_tokens = t.output_tokens + (m.output_tokens or 0)
+    t.cache_read_tokens = t.cache_read_tokens + (m.cache_read_tokens or 0)
+    t.cache_write_tokens = t.cache_write_tokens + (m.cache_write_tokens or 0)
+    if m.cost_usd then t.cost_usd = (t.cost_usd or 0) + m.cost_usd end
+  end
+  return t
+end
+
+-- 토큰 줄: 머리 줄(턴 수·어림 비용 합·서브에이전트 빠짐), 모델마다 한 줄, main이면 sub 합 한 줄
+local function token_rows(s, by, add)
+  local t = s.tokens
+  if not t or #(t.models or {}) == 0 then
+    add(TEXT.tokens, TEXT.tokens_none, nil)
+  else
+    local parts = { string.format(t.turns == 1 and TEXT.tokens_turn or TEXT.tokens_turns, t.turns or 0) }
+    local total = sum_models(t.models)
+    if total.cost_usd then parts[#parts + 1] = string.format(TEXT.tokens_cost, M.cost(total.cost_usd)) end
+    if t.main_loop_only then parts[#parts + 1] = TEXT.tokens_main_loop_only end
+    local head = table.concat(parts, " · ")
+    add(TEXT.tokens, head, head)
+    for _, m in ipairs(t.models) do
+      local v = tokens_text(m)
+      add("  " .. (m.model or "?"), v, v)
+    end
+  end
+  if s.parent_session_id then return end
+  local subs, models, partial = 0, {}, false
+  for _, o in pairs(by) do
+    if o.parent_session_id == s.session_id then
+      subs = subs + 1
+      for _, m in ipairs((o.tokens or {}).models or {}) do models[#models + 1] = m end
+      if (o.tokens or {}).main_loop_only then partial = true end
+    end
+  end
+  if subs == 0 then return end
+  local key = "  " .. string.format(subs == 1 and TEXT.tokens_sub or TEXT.tokens_subs, subs)
+  if #models == 0 then return add(key, TEXT.tokens_none, nil) end
+  local v = tokens_text(sum_models(models))
+  if partial then v = v .. " · " .. TEXT.tokens_main_loop_only end
+  add(key, v, v)
+end
+
 -- 줄마다 { 이름, 보이는 값, 복사할 값 | nil }
 function M.info_rows(s, by, status, st)
   local rows = {}
@@ -425,6 +508,7 @@ function M.info_rows(s, by, status, st)
   else
     add(TEXT.model, TEXT.none, nil)
   end
+  token_rows(s, by, add)
   local mode = status.permission_mode or status.requested_mode or s.permission_mode
   if mode then
     add(TEXT.permission_mode, mode_name(mode), mode_name(mode))

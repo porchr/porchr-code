@@ -66,6 +66,8 @@ TreeFolder = { fg = "blue" }
 # 지금 세션은 폴더(blue)·커서(mauve)와 먼 색, 커서 줄은 옅은 바탕
 TreeCurrent = { fg = "peach", bold = true }
 TreeCursorLine = { bg = "surface0" }
+# 지금 세션 줄은 포커스와 상관없이 커서 줄과 다른 바탕 (지금 세션 이름색 peach를 base에 15% 섞은 것)
+TreeCurrentLine = { bg = "#3f343b" }
 # 지우는 중인 세션의 지우기 아이콘
 TreeDeleting = { fg = "red" }
 WinBorderNC = { fg = "surface2" }
