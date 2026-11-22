@@ -101,6 +101,8 @@ function M.in_turn(i) return i.state == "running" or i.state == "awaiting_permis
 
 -- 상태 칸 조각 { 글, 이름표[, anim] }: 답 대기 수가 먼저, 도는 세션은 도는 아이콘
 function M.state_chunk(i)
+  -- 지우는 중 (트리와 같은 아이콘·이름표): 답 대기·도는 것보다 먼저
+  if i.deleting then return { M.pad3(P.icons.get("SessionDeleting", "✗")), "TreeDeleting" } end
   if (i.waiting or 0) > 0 then return { M.pad3(P.icons.get("SessionWaiting") .. i.waiting), "PickerWaiting" } end
   if M.in_turn(i) then return { M.SPIN[1], "StateRunning", anim = { frames = M.SPIN, ms = 120 } } end
   if i.state == "idle" then return { M.pad3(P.icons.get("SessionIdle")), "StateIdle" } end
@@ -133,6 +135,8 @@ end
 -- 이름표: 답 대기 수는 굵게, 지금 세션 이름은 굵게 (옮기기 전 엔진 세션 줄과 같다)
 P.hl.set("PickerWaiting", { link = "StateWaiting", bold = true, default = true })
 P.hl.set("PickerCurrent", { link = "TreeCurrent", bold = true, default = true })
+-- 지우는 중인 세션의 아이콘 (트리 플러그인과 같은 기본값: 트리를 꺼도 색이 있게)
+P.hl.set("TreeDeleting", { link = "Error", default = true })
 -- 떠 있는 고르기 창 테두리: 떠 있는 창 테두리를 굵게 (select.lua와 같다)
 P.hl.set("ListBorder", { link = "FloatBorder", bold = true, default = true })
 

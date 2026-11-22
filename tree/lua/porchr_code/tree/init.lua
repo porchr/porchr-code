@@ -54,6 +54,7 @@ P.hl.set("TreePickedBold", { link = "TreePicked", bold = true, default = true })
 P.hl.set("TreeFolderBold", { link = "TreeFolder", bold = true, default = true }) -- 커서 줄의 폴더 이름 (트리에 있을 때)
 P.hl.set("TreeCurrentBold", { link = "TreeCurrent", bold = true, default = true })
 P.hl.set("TreeWaiting", { link = "StateWaiting", bold = true, default = true }) -- 답 대기 수
+P.hl.set("TreeDeleting", { link = "Error", default = true })                 -- 지우는 중인 세션의 지우기 아이콘 (세션 고르기 창도)
 
 -- 글 폭 (한글 두 칸). ASCII만이면 바이트 수 (세션이 많을 때 그리기마다 엔진을 부르지 않게)
 local str_width = P.str.width
@@ -140,8 +141,9 @@ local function step_badge(i)
   return " " .. c .. " " .. (f.name or "")
 end
 
--- 상태 칸: (글, 이름표, 도나). 답 대기 수가 먼저
+-- 상태 칸: (글, 이름표, 도나). 지우는 중이 먼저 (코어가 뒤에서 지우고, 다 지우면 줄이 없어진다), 그다음 답 대기 수
 local function state_mark(i)
+  if i.deleting then return icon("SessionDeleting", "✗"), "TreeDeleting", false end
   if (i.waiting or 0) > 0 then return icon("SessionWaiting") .. i.waiting, "TreeWaiting", false end
   if i.state == "running" or i.state == "awaiting_permission" then return nil, "StateRunning", true end
   if i.state == "idle" then return icon("SessionIdle"), "StateIdle", false end
@@ -255,6 +257,8 @@ local function line_for(r, here, picked, w)
   elseif strong then
     name_hl = { bold = true }
   end
+  -- 지우는 중인 세션은 이름을 흐리게 (고른 줄은 고른 색 그대로)
+  if i.deleting and not picked then name_hl = "Dim" end
   -- main·sub: sub가 있는 main은 접기 표시(폴더 줄과 같은 자리), sub는 한 칸 더 들여서. sub의 폴더가 main의 폴더와 다르면 그 상대 경로를 흐리게.
   -- 접힌 main에는 sub 수와 안쪽까지 합한 답 대기 수
   local lead = "  "

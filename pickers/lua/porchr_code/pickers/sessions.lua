@@ -76,6 +76,8 @@ function M.session_line(i, selected, width)
   local current = i.current
   local c = { { selected and "❯ " or "  ", "PickerCursor" }, C.state_chunk(i) }
   local name_hl = current and "PickerCurrent" or (selected and { bold = true } or nil)
+  -- 지우는 중인 세션은 흐리게 (바꾸면 엔진이 알리기만 한다)
+  if i.deleting and not current then name_hl = "Dim" end
   local used = 2 + 3
   local tag = current and TEXT.current_tag or ""
   local room = math.max(sat(width - (used + W(tag))), 4)
