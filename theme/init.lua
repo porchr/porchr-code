@@ -9,13 +9,14 @@ if porchr.opt.theme == nil or porchr.opt.theme == "" then
 end
 
 -- 엔진이 대화 글·옮기는 동안의 내장 부품(보드·알림)에 쓰는 아이콘(이름은 porchr-ui src/icons.rs의 아이콘 이름)과,
--- 이 묶음의 부품 플러그인이 porchr.icons.get으로 읽는 아이콘 (트리: FolderClosed·FolderOpen·Picked).
+-- 이 묶음의 부품 플러그인이 porchr.icons.get으로 읽는 아이콘 (트리: FolderClosed·FolderOpen·Picked, 트리·세션 고르기 창: SessionDeleting).
 -- 도는 아이콘(돌고 있는 세션·턴 진행)은 두 세트 모두 Claude Code와 같은 애니메이션이라 여기 없다.
 -- 2026-11-04~18 CaskaydiaCove Nerd Font에 다 있는 것을 확인했다
 porchr.icons.set("nerd", {
   SessionIdle = "\u{f444}",    -- nf-oct-dot_fill (쉼·끝남은 작은 점)
   SessionWaiting = "\u{f059}", -- nf-fa-question_circle
   SessionExited = "\u{f4c3}",  -- nf-oct-dot
+  SessionDeleting = "\u{f1f8}", -- nf-fa-trash (지우는 중, 트리·세션 고르기 창. plain은 ✗)
   FolderClosed = "\u{e5ff}",   -- nf-custom-folder (neo-tree 기본)
   FolderOpen = "\u{e5fe}",     -- nf-custom-folder_open
   Picked = "\u{f00c}",         -- nf-fa-check
