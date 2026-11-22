@@ -503,9 +503,21 @@ end), L("앞 폴더", "Previous folder"), true }
 actions["tree.next_folder"] = { moving(function(n)
   for _ = 1, n or 1 do model.folder_step(t, list, true) end
 end), L("다음 폴더", "Next folder"), true }
+-- 그 세션을 코어가 지우는 중인가 (porchr.sessions()의 deleting)
+local function deleting(id)
+  for _, i in ipairs(P.sessions() or {}) do
+    if i.session_id == id then return i.deleting == true end
+  end
+  return false
+end
 actions["tree.open"] = { function()
   if not in_tree() then return end
   local out = model.open_row(t, list)
+  if out.open and deleting(out.open) then
+    -- 지우는 중인 세션: 엔진이 바꾸지 않고 알리기만 한다. 트리에 머문다
+    P.action("session.switch", { id = out.open })
+    return
+  end
   if out.open then
     -- 대화 쪽으로 먼저 옮겨 둔다 (neo-tree처럼 연 세션으로 간다. 트리는 열린 채, 떠 있는 창이면 닫힌다)
     leave()
