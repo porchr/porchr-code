@@ -5,7 +5,7 @@ version = "0.1.0-dev.0"
 api = 3
 # 이 플러그인이 맡는 것: which-key 창 "which_key", 자동완성 메뉴 "completion"·설명 창 "completion_docs",
 # 고르기 창 porchr.ui.select("ui_select")·글 받는 창 porchr.ui.input("ui_input"), 목록 창(keymap.list·keymap.window·notify.history·
-# theme.pick·flow.view·session.info·usage.view 동작), 세션 고르기·세션 이름 바꾸기·세션 찾기(session.pick·session.rename·search.sessions 동작). 키는 창 안 키만 묶는다 (메뉴 키는 엔진의 completion.* 동작, 조작 플러그인이
+# theme.pick·flow.view·session.info·usage.view 동작), 세션 고르기·세션 이름 바꾸기·세션 찾기·보낸 글 찾기(session.pick·session.rename·search.sessions·search.history 동작). 키는 창 안 키만 묶는다 (메뉴 키는 엔진의 completion.* 동작, 조작 플러그인이
 # win = "completion"으로 묶는다. 목록 창을 여는 키는 조작 플러그인이 동작 이름으로 묶는다)
 kind = "screen"
 entry = "init.lua"

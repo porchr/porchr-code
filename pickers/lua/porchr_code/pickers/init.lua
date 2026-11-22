@@ -6,6 +6,8 @@
 -- - 세션 고르기 "session_pick"(session.pick)·세션 이름 바꾸기 "session_rename"(session.rename)·세션 찾기 "session_search"(search.sessions):
 --   sessions.lua·search.lua (거르는 줄이 위에 있는 고르기 창은 pick_win.lua, 같이 쓰는 셈은 common.lua). 세션 찾기는 porchr.fetch("search")로
 --   코어 색인에서 찾고 porchr.action("search.go")로 그 결과에 간다. 이 플러그인이 없으면 그 창들도 없다 (그 키는 등록한 플러그인이 없다고 알린다)
+-- - 보낸 글 찾기 "history_search"(search.history, history.lua): porchr.fetch("prompt_history")로 사용자가 보낸 글에서 찾고, 고른 글은
+--   porchr.action("input.set")으로 입력창에 넣는다 (보내지 않는다)
 -- - 폴더 골라 새 세션 "session_folder"(session.new_folder, folder.lua: 폴더는 porchr.fs로 읽는다)·에이전트 세션 이어받기 "session_adopt"
 --   (session.adopt, adopt.lua: 목록은 porchr.fetch("agent_sessions"), 이어받기는 porchr.action("session.adopt_id"), 충돌 창은 엔진 확인 창
 --   session.adopt_conflict). 이 플러그인이 없으면 그 창들도 없다 (그 키는 등록한 플러그인이 없다고 알린다)
@@ -24,6 +26,7 @@ local M = {
   lists = require("porchr_code.pickers.lists"),
   sessions = require("porchr_code.pickers.sessions"),
   search = require("porchr_code.pickers.search"),
+  history = require("porchr_code.pickers.history"),
   folder = require("porchr_code.pickers.folder"),
   adopt = require("porchr_code.pickers.adopt"),
   setup = require("porchr_code.pickers.setup"),
