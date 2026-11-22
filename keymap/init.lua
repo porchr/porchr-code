@@ -4,8 +4,9 @@
 -- 트리·보드 창 안의 키는 그 화면 플러그인이 porchr.style() == "normal"이면 묶는다 (모드 이름은 아래 "chat" 하나).
 -- 입력창 글 편집 키(BS·Del·화살표·Home·End·Ctrl+A·E·W·H, Alt+Enter·Shift+Enter·Ctrl+J 줄바꿈, Option+← → 단어)는 엔진 것이 그대로 남는다.
 -- 묶지 않은 것: Ctrl+h/j/k/l 창 이동(입력 편집 키다: 창은 Ctrl+T·Ctrl+P·Ctrl+O·Esc와 마우스로), 실행 취소 Ctrl+_ (엔진의 실행 취소는 INSERT
--- 한 번 단위라 모드 없는 입력에서는 맞지 않는다), Claude Code의 Ctrl+R 지난 글 찾기·Ctrl+S 쓰던 글 치워 두기·Ctrl+V 그림·Alt+P 모델 등
--- (porchr에 아직 없다). 키 제약: F키를 쓰지 않는다. Option+숫자는 AeroSpace가 쓴다. Ctrl+B는 tmux 앞 키라 쓰지 않는다.
+-- 한 번 단위라 모드 없는 입력에서는 맞지 않는다), Claude Code의 Ctrl+S 쓰던 글 치워 두기·Ctrl+V 그림·Alt+P 모델 등 (porchr에 아직 없다).
+-- 보낸 글은 Claude Code처럼: 입력창 첫 줄의 ↑ = 앞 보낸 글, 불러오는 중 마지막 줄의 ↓ = 뒤 보낸 글 (여러 줄 글의 가운데에서는 줄 이동),
+-- Ctrl+R = 보낸 글 찾기 창 (범위는 창 안 Ctrl+T: Claude Code는 Ctrl+S지만 porchr의 다른 찾기 창과 같은 키). 키 제약: F키를 쓰지 않는다. Option+숫자는 AeroSpace가 쓴다. Ctrl+B는 tmux 앞 키라 쓰지 않는다.
 local P = porchr
 
 -- 글 언어: 키 설명·묶음 이름·알림은 설정 파일 맨 위 lang (porchr.lang()). 모드·키 이름은 두 언어 같다
@@ -64,6 +65,15 @@ imap("?", "keymap.list", L("키 목록 (빈 입력창)", "shortcuts (empty input
 -- Tab: 흐린 글 받기 (낱말 후보·다음 질문 추천, Claude Code와 같다). 흐린 글이 없으면 아무것도 하지 않는다
 imap("<Tab>", "completion.accept_ghost", L("흐린 글 받기", "accept ghost text"))
 imap("<C-Space>", "completion.show", L("자동완성 열기", "open completion"), { hidden = true })
+-- 보낸 글: 첫 줄의 ↑는 앞 보낸 글, 불러오는 중 마지막 줄의 ↓는 뒤 보낸 글 (가장 새 글을 지나면 쓰던 글). 아니면 엔진의 ↑↓ (줄 이동)
+local function on_first_line() return (st().input_line or 0) == 0 end
+local function browsing_on_last_line()
+  local s = st()
+  return s.history ~= nil and (s.input_line or 0) >= (s.input_lines or 1) - 1
+end
+imap("<Up>", "input.history_prev", L("앞 보낸 글 (첫 줄)", "previous sent message (first line)"), { when = on_first_line, hidden = true })
+imap("<Down>", "input.history_next", L("뒤 보낸 글 (마지막 줄)", "next sent message (last line)"), { when = browsing_on_last_line, hidden = true })
+imap("<C-r>", "search.history", L("보낸 글 찾기", "search sent messages"))
 imap("<C-k>", "edit.delete_to_end", L("줄 끝까지 지우기", "delete to end of line"), { hidden = true })
 imap("<C-u>", "edit.delete_line_back", L("줄 앞까지 지우기", "delete to start of line"), { hidden = true })
 
