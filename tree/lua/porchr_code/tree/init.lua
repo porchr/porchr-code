@@ -55,6 +55,9 @@ P.hl.set("TreeFolderBold", { link = "TreeFolder", bold = true, default = true })
 P.hl.set("TreeCurrentBold", { link = "TreeCurrent", bold = true, default = true })
 P.hl.set("TreeWaiting", { link = "StateWaiting", bold = true, default = true }) -- 답 대기 수
 P.hl.set("TreeDeleting", { link = "Error", default = true })                 -- 지우는 중인 세션의 지우기 아이콘 (세션 고르기 창도)
+-- 지금 연 세션 줄 바탕 (포커스와 상관없이 줄 끝까지, 커서 줄과 다른 색). 기본값은 바탕 없이: 테마가 정한다 (밝은·어두운 바탕을 모르는 채로
+-- 한 색을 칠하지 않게). 내장 테마 셋은 정한다
+P.hl.set("TreeCurrentLine", { default = true })
 
 -- 글 폭 (한글 두 칸). ASCII만이면 바이트 수 (세션이 많을 때 그리기마다 엔진을 부르지 않게)
 local str_width = P.str.width
@@ -297,6 +300,8 @@ local function line_for(r, here, picked, w)
   -- 좁으면 뒤가 잘린다: 답 대기 수를 먼저
   add(wait, "TreeWaiting")
   add(mail, "Info")
+  -- 지금 연 세션 줄은 포커스와 상관없이 줄 끝까지 바탕 (커서가 이 줄 위면 엔진이 커서 줄 바탕을 덮는다)
+  if i.session_id == t.current then c.line_hl = "TreeCurrentLine" end
   return c
 end
 

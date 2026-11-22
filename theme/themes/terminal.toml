@@ -22,6 +22,8 @@ CurSearch = { fg = "black", bg = "light-red" }
 Yank = { fg = "black", bg = "yellow" }
 # 지우는 중인 세션의 지우기 아이콘 (트리·세션 고르기 창)
 TreeDeleting = { fg = "red" }
+# 트리의 지금 세션 줄 바탕 (포커스와 상관없이). 이 테마는 바탕을 모르니 커서 줄 바탕(TreeCursorLine)은 칠하지 않고, 이것만 256색 하나
+TreeCurrentLine = { bg = "236" }
 
 # Claude Code 2.1.326 터미널 어두운 테마의 256색 (진행 줄 글리프·상태 말 174, 괄호·키 안내 246, 턴 끝 줄 246, 사용자 글 바탕 237·❯ 246·글 231).
 # 머리줄 권한 모드는 2.1.327 모드 줄 색: auto 220, plan 73, acceptEdits 147, manual(default) 246 (bypass는 Claude Code의 211 대신 빨강 그대로)
