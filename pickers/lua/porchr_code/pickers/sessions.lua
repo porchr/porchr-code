@@ -1,8 +1,10 @@
 -- porchr-code pickers: 세션 고르기 창(`session.pick`)·세션 이름 바꾸기 창(`session.rename`) (플러그인 API 3)
 --
--- 세션 고르기: 모든 세션이 답을 기다리는 세션 → 턴이 도는 세션 → 최근 활동 순, 글자로 거른다(이름·폴더·id에 든 글, 대소문자 무시),
---   Enter는 그 세션으로 (porchr.action("session.switch")). 그리는 모양은 옮기기 전 엔진 고르기 창 그대로다 (화면 가운데, 폭 화면-4를 20~100,
---   높이는 줄 수 + 5를 화면 - 8까지, 테두리 ListBorder, 줄은 ❯ 상태 이름 (지금) id 8자 · 폴더)
+-- 세션 고르기: 모든 세션을 폴더로 묶는다 (폴더마다 머리 줄 하나·묶음 사이 빈 줄, sub는 트리처럼 main의 폴더 묶음에). 묶음 안은 답을 기다리는
+--   세션 → 턴이 도는 세션 → 최근 활동 순, 묶음끼리는 각 묶음 첫 줄의 차례 (답을 기다리는 세션이 있는 폴더가 위로). 글자로 거른다(이름·폴더·
+--   id에 든 글, 대소문자 무시: 거르는 중에도 묶음 그대로, 맞는 줄이 없는 묶음은 빠진다), 커서는 머리 줄·빈 줄을 건너뛴다,
+--   Enter는 그 세션으로 (porchr.action("session.switch")). 창은 화면 가운데, 폭 화면-4를 20~100, 높이는 줄 수 + 5를 화면 - 8까지,
+--   테두리 ListBorder, 머리 줄은 폴더 경로(TreeFolder), 세션 줄은 ❯ 상태 이름 (지금) id 8자
 -- 이름 바꾸기: 한 줄을 받아 porchr.action("session.title.set")으로 (그대로면 아무것도 하지 않는다, 사용자가 정한 이름을 비우면 자동 이름으로).
 --   이름은 코어가 가진다: 바뀐 이름은 porchr.sessions()로 돌아온다. 인자 없이 부르면 지금 세션, `{ id }`면 그 세션
 local P = porchr
@@ -61,17 +63,41 @@ function M.ordered(list)
   return v
 end
 
--- 걸러진 줄: 이름·폴더·id에 거르는 글이 들어 있다 (대소문자 무시, 앞뒤 빈칸 무시)
-local function rows_of(w)
-  local f = C.lower(C.trim(w:text()))
-  local out = {}
-  for _, i in ipairs(M.ordered(P.sessions() or {})) do
-    if f == "" or C.lower(C.label(i) .. " " .. (i.cwd or "") .. " " .. i.session_id):find(f, 1, true) then out[#out + 1] = i end
-  end
-  return out
+-- 묶음의 폴더: main은 제 폴더, sub는 main의 폴더 (트리처럼. main이 목록에 없으면 제 폴더)
+local function group_folder(i, by)
+  local p = i.parent_session_id and by[i.parent_session_id]
+  if p then return p.cwd or "" end
+  return i.cwd or ""
 end
 
--- 세션 한 줄: 커서 표시, 상태, 이름(출처 아이콘), (지금), id 8자 · 폴더 (폭에 맞춘다)
+-- 폴더로 묶은 줄: 묶음 목록 { { folder, rows = { 세션, … } }, … }과 고를 수 있는 세션(묶음 차례대로, 커서는 이 번호).
+-- 거르는 글이 이름·제 폴더·묶음 폴더·id에 든 세션만 (대소문자 무시, 앞뒤 빈칸 무시), 맞는 세션이 없는 묶음은 빠진다
+function M.groups(list, filter)
+  local by = {}
+  for _, i in ipairs(list) do by[i.session_id] = i end
+  local f = C.lower(C.trim(filter or ""))
+  local groups, at, flat = {}, {}, {}
+  for _, i in ipairs(M.ordered(list)) do
+    local folder = group_folder(i, by)
+    if f == "" or C.lower(C.label(i) .. " " .. (i.cwd or "") .. " " .. folder .. " " .. i.session_id):find(f, 1, true) then
+      local g = at[folder]
+      if not g then
+        g = { folder = folder, rows = {} }
+        at[folder] = g
+        groups[#groups + 1] = g
+      end
+      g.rows[#g.rows + 1] = i
+    end
+  end
+  for _, g in ipairs(groups) do
+    for _, i in ipairs(g.rows) do flat[#flat + 1] = i end
+  end
+  return groups, flat
+end
+
+local function rows_of(w) return M.groups(P.sessions() or {}, w:text()) end
+
+-- 세션 한 줄: 커서 표시, 상태, 이름(출처 아이콘), (지금), id 8자 (폭에 맞춘다. 폴더는 묶음의 머리 줄에)
 function M.session_line(i, selected, width)
   local current = i.current
   local c = { { selected and "❯ " or "  ", "PickerCursor" }, C.state_chunk(i) }
@@ -85,7 +111,7 @@ function M.session_line(i, selected, width)
   local name = trunc(C.label_with_icon(i), name_w)
   c[#c + 1] = name_hl and { name, name_hl } or { name }
   c[#c + 1] = { tag, "TreeCurrent" }
-  local tail = "  " .. C.short(i.session_id) .. " · " .. C.home_short(i.cwd or "")
+  local tail = "  " .. C.short(i.session_id)
   c[#c + 1] = { trunc(tail, sat(width - (used + W(tag) + W(name)))), "Dim" }
   return c
 end
@@ -95,20 +121,42 @@ picker = pick_win.new({
   name = "session_pick",
   prefix = TEXT.filter,
   text = TEXT,
-  count = function(w) return #rows_of(w) end,
+  count = function(w)
+    local _, rows = rows_of(w)
+    return #rows
+  end,
   render = function(w)
     local sw, sh = C.screen()
     local width = math.min(math.max(sat(sw - 4), 20), 100)
-    local rows = rows_of(w)
-    local list_h = math.min(math.max(#rows, 1), math.max(sat(sh - 8), 3))
-    w.shown = list_h
-    local h = math.min(list_h + 5, sh)
+    local groups, rows = rows_of(w)
     local inner_w = sat(width - 4)
     w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
-    local top = sat(w.cursor - (list_h - 1))
+    -- 화면 줄: 묶음마다 (앞 묶음 뒤 빈 줄) 머리 줄, 세션 줄. at[k + 1] = 세션 k(커서 번호, 0부터)의 화면 줄 (1부터)
+    local lines, at = {}, {}
+    for gi, g in ipairs(groups) do
+      if gi > 1 then lines[#lines + 1] = { { "" } } end
+      lines[#lines + 1] = { { C.truncate_left(C.home_short(g.folder), inner_w), "TreeFolder" } }
+      for _, i in ipairs(g.rows) do
+        at[#at + 1] = #lines + 1
+        lines[#lines + 1] = i
+      end
+    end
+    local list_h = math.min(math.max(#lines, 1), math.max(sat(sh - 8), 3))
+    w.shown = list_h
+    local h = math.min(list_h + 5, sh)
+    -- 커서 줄이 보이게: 넘치면 커서 줄이 맨 아래 (묶음 첫 줄이면 그 머리 줄이 바로 위에 보인다)
+    local cur = at[w.cursor + 1] or 1
+    local top = sat(cur - list_h)
     local out = {}
     if #rows == 0 then out[1] = { { "  " .. TEXT.none, "Dim" } } end
-    for k = top, math.min(top + list_h, #rows) - 1 do out[#out + 1] = M.session_line(rows[k + 1], k == w.cursor, inner_w) end
+    for n = top + 1, math.min(top + list_h, #lines) do
+      local l = lines[n]
+      if l.session_id then
+        out[#out + 1] = M.session_line(l, n == cur, inner_w)
+      else
+        out[#out + 1] = l
+      end
+    end
     out[#out + 1] = { { "" } }
     out[#out + 1] = { { trunc(TEXT.hint, inner_w), "FloatHint" } }
     P.buf.set_lines(w.buf, out)
@@ -118,7 +166,7 @@ picker = pick_win.new({
     })
   end,
   choose = function(w)
-    local rows = rows_of(w)
+    local _, rows = rows_of(w)
     if #rows == 0 then return end
     local i = rows[math.min(w.cursor, #rows - 1) + 1]
     w:close()
