@@ -13,4 +13,4 @@ labels: enhancement
 **Idea · 생각한 모양** (optional · 있으면)
 
 
-<!-- A new porchr-ui action or read goes to porchr-ui first; this repository is for how the screen looks and the keys inside its windows. Check it against PHILOSOPHY.md: porchr shows agent output as it is (only how it looks may change) and never answers for you · porchr-ui의 새 동작·읽기는 porchr-ui에 먼저, 여기는 화면 모양과 창 안의 키. PHILOSOPHY.ko.md와 맞는지: 에이전트 출력은 그대로(바꾸는 것은 모양뿐), 대신 답하지 않는다 -->
+<!-- A new porchr-ui action or read goes to porchr-ui first; this repository is for how the screen looks and the keys inside its windows. Check it against how porchr works: porchr shows agent output as it is (only how it looks may change) and never answers for you · porchr-ui의 새 동작·읽기는 porchr-ui에 먼저, 여기는 화면 모양과 창 안의 키. porchr가 일하는 방식과 맞는지: 에이전트 출력은 그대로(바꾸는 것은 모양뿐), 대신 답하지 않는다 -->

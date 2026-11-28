@@ -2,7 +2,7 @@
 
 English · [한국어](README.ko.md)
 
-The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-ui is a drawing engine: it draws the conversation and the input text, and plugins define everything else on screen (layout, panes, themes, icons) ([ADR-0039](https://github.com/porchr/porchr/blob/main/docs/adr/0039-ui-engine-plugin-screens.md)). This repository is the bundle of plugins that makes up porchr's default screen.
+The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-ui is a drawing engine: it draws the conversation and the input text, and plugins define everything else on screen (layout, panes, themes, icons). This repository is the bundle of plugins that makes up porchr's default screen.
 
 > For when a plugin here is off or broken, porchr-ui keeps minimal versions without colors: the status line, the input box title, the search line, the turn-end line, the answer pane, the confirm window, the first-run window, the completion menu and notifications (see each section below). The plugin API (version 3) can change until it is declared stable.
 
