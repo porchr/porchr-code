@@ -1,8 +1,8 @@
 # Contributing · 기여하기
 
-The rules for all porchr repositories (philosophy, where a change goes, commits, license) are in [porchr's CONTRIBUTING.md](https://github.com/porchr/porchr/blob/main/CONTRIBUTING.md). This page has only what is particular to porchr-code.
+The rules for all porchr repositories (what porchr won't change, where a change goes, commits, license) are in [porchr's CONTRIBUTING.md](https://github.com/porchr/porchr/blob/main/CONTRIBUTING.md). This page has only what is particular to porchr-code.
 
-porchr의 모든 저장소에 같은 규칙(철학, 어디에 넣나, 커밋, 라이선스)은 [porchr의 CONTRIBUTING.md](https://github.com/porchr/porchr/blob/main/CONTRIBUTING.md)에 있다. 여기에는 porchr-code에만 있는 것만 둔다.
+porchr의 모든 저장소에 같은 규칙(porchr가 지키는 것, 어디에 넣나, 커밋, 라이선스)은 [porchr의 CONTRIBUTING.md](https://github.com/porchr/porchr/blob/main/CONTRIBUTING.md)에 있다. 여기에는 porchr-code에만 있는 것만 둔다.
 
 - **The screen, not the features.** [porchr-ui](https://github.com/porchr/porchr-ui) is the engine: drawing, key handling, the editing engine, the conversation text, and the actions that reach the core. The plugins here decide what the screen looks like: layout, panes, floating windows, themes, icons. Something the plugins need that porchr-ui doesn't give yet (an action, a read, a hook) goes to porchr-ui first. Keys outside the screen windows belong to a keymap plugin ([porchr-nvim](https://github.com/porchr/porchr-nvim), or `keymap/` here).
 - **Lua only, no build step.** Each folder is one plugin: `porchr-plugin.toml`, `init.lua`, and modules under `lua/porchr_code/<folder>/`. `porchr-bundle.toml` lists the folders porchr-ui loads, in order, and the keymap plugins (`keymaps`). The API is in porchr-ui's [plugin API reference](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.md).
