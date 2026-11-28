@@ -1,5 +1,5 @@
 -- porchr-code statusline의 줄 규칙: 머리줄·진행 줄·작업 줄·sub 줄·바닥 안내 줄을 조각 줄로 만든다 (그리기·이벤트는 init.lua).
--- 받은 값(porchr.status()·usage()·sessions()·state())을 고치지 않고 표현만 정한다 (PHILOSOPHY 1번). 조각 = { 글, 이름표 }
+-- 받은 값(porchr.status()·usage()·sessions()·state())을 고치지 않고 표현만 정한다. 조각 = { 글, 이름표 }
 local M = {}
 
 -- 도는 아이콘 (Claude Code의 macOS 글리프, 갔다가 돌아온다, 120ms마다. 엔진의 다른 도는 아이콘과 같은 시작)
@@ -362,9 +362,9 @@ function M.join(lspans, rspans, width, buttons)
   return line
 end
 
--- ── 입력창 제목 (엔진 창 input의 틀, 로드맵 UP-5c): ` 입력 · NORMAL · d2 ` ──
+-- ── 입력창 제목 (엔진 창 input의 틀): ` 입력 · NORMAL · d2 ` ──
 -- 모드 이름표(조작 플러그인의 모드), 누르는 중인 키(vim showcmd)는 입력창에 포커스가 있을 때만. 조작 플러그인이 없으면(모드가 없다) ` 입력 `
--- 찾기 줄 (`/글`, 머리줄 자리, 로드맵 UP-6b): porchr.cmdline()을 폭 하나의 조각 줄로. 오른쪽은 치는 동안 찾은 결과 (` W [1/5] `·` [없음] `).
+-- 찾기 줄 (`/글`, 머리줄 자리): porchr.cmdline()을 폭 하나의 조각 줄로. 오른쪽은 치는 동안 찾은 결과 (` W [1/5] `·` [없음] `).
 -- 커서 앞 글이 칸을 넘으면 앞을 잘라 커서가 보이게 한다. 돌려주는 것: 줄, 터미널 커서 칸 (엔진이 그리던 찾기 줄과 같은 셈)
 local function trunc_chars(s, width)
   s = s:gsub("\n", " ")
