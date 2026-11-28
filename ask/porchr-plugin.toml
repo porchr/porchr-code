@@ -1,7 +1,7 @@
 # porchr 플러그인 매니페스트 (porchr-ui가 읽는다): porchr-code 묶음의 답 고르기 플러그인
 name = "ask"
 version = "0.1.0-dev.0"
-# 플러그인 API 버전. porchr-ui가 아는 버전과 다르면 읽지 않고 알린다. API는 P3까지 바뀔 수 있다
+# 플러그인 API 버전. porchr-ui가 아는 버전과 다르면 읽지 않고 알린다. API는 안정판이라고 밝힐 때까지 바뀔 수 있다
 api = 3
 # 이 플러그인이 맡는 것: 답 창 "permission" (권한 요청·질문·계획 승인·흐름 문·잡아 둔 글). 기본 키는 모든 조작 모양에 같고, nvim이면 j k도
 kind = "screen"

@@ -2,7 +2,7 @@
 
 [English](README.md) · 한국어
 
-[porchr-ui](https://github.com/porchr/porchr-ui)의 기본 화면. porchr-ui는 그리는 엔진이다: 대화 글과 입력 글을 그리고, 화면의 나머지(배치, 창, 테마, 아이콘)는 플러그인이 정한다 ([ADR-0039](https://github.com/porchr/porchr/blob/main/docs/adr/0039-ui-engine-plugin-screens.md)). 이 저장소는 porchr의 기본 화면을 이루는 플러그인 묶음이다.
+[porchr-ui](https://github.com/porchr/porchr-ui)의 기본 화면. porchr-ui는 그리는 엔진이다: 대화 글과 입력 글을 그리고, 화면의 나머지(배치, 창, 테마, 아이콘)는 플러그인이 정한다. 이 저장소는 porchr의 기본 화면을 이루는 플러그인 묶음이다.
 
 > 이 묶음의 플러그인이 꺼졌거나 고장 났을 때를 위해 porchr-ui는 색 없는 최소판을 가진다: 상태 줄, 입력창 제목, 찾기 줄, 턴 끝 줄, 답 창, 확인 창, 처음 실행 창, 자동완성 메뉴, 알림 (아래 각 절). 플러그인 API(버전 3)는 안정판이라고 밝힐 때까지 바뀔 수 있다.
 
