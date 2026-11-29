@@ -10,7 +10,7 @@
 
 | 폴더 | 플러그인 | 하는 일 |
 |---|---|---|
-| `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`와 `nerd` 아이콘 세트 |
+| `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`, `nerd` 아이콘 세트, 배경 그림(옵션 `background`) |
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(대화 창, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
@@ -31,6 +31,7 @@
 - **개발:** `porchr-ui --screen <이 저장소 폴더>`(`porchr ui --screen …`도, 또는 `PORCHR_SCREEN_DIR=<폴더>`)로 설치한 것 대신 이 폴더를 읽는다. porchr-nvim도 받아 둔 것으로 읽으려면 `--plugin <porchr-nvim 폴더>`를 더한다. Lua를 고친 것은 porchr-ui를 다시 띄우면 먹는다.
 - **플러그인 하나 끄기:** 설정 파일(`~/.config/porchr/config.toml`)에 `[ui] disable = ["porchr-code.theme"]`, `[ui] disable = ["porchr-code"]`면 묶음 전체를 끈다. `porchr-ui --no-plugins`는 플러그인을 하나도 읽지 않는다 (엔진의 최소판, 색 없음).
 - **테마 고르기:** 설정 파일에 `[ui] theme = "catppuccin-mocha"`. **아이콘:** `[ui] icons = "nerd"` (터미널에 Nerd Font가 있어야 한다).
+- **배경 그림:** `init.lua`에 `porchr.opt.background = { transcript = "~/Pictures/bg.png", input = "~/Pictures/bg2.png" }` (PNG·GIF, 절대 경로나 `~/`, 기본은 없음). `theme` 플러그인이 그 창 글 아래(`z = -1`: 테마의 바탕색 위, 글 아래)에 창을 채우게(`fit = "cover"`) 놓는다. 글 아래 그림은 tmux 밖, kitty graphics를 그리는 터미널(Ghostty, kitty)에서만 그린다. 그 밖에서는 플러그인이 한 번 알린다. 다른 놓기(상자, 다른 `z`·`fit`)는 `init.lua`에서 `porchr.image.place`로 (porchr-ui [플러그인 API 설명](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md#그림과-소리)).
 - **플러그인 API:** 이 플러그인들이 쓰는 것(창, 배치, 이름표, 동작, `porchr.on_ui` …)은 porchr-ui [플러그인 API 설명서](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md)에 있다.
 
 ## 세션 트리

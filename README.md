@@ -10,7 +10,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 
 | Folder | Plugin | What it does |
 |---|---|---|
-| `theme/` | `porchr-code.theme` | The themes `terminal` (follows the terminal's ANSI colors, the default), `catppuccin-mocha`, `catppuccin-latte`, and the `nerd` icon set |
+| `theme/` | `porchr-code.theme` | The themes `terminal` (follows the terminal's ANSI colors, the default), `catppuccin-mocha`, `catppuccin-latte`, the `nerd` icon set, and background images (the `background` option) |
 | `layout/` | `porchr-code.layout` | The layout: session tree on the left \| middle column (conversation pane, answer pane, input box, header line) \| context board on the right. The tree floats when the screen is narrower than 100 columns, the board when tree + board + 60 columns of conversation don't fit |
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
@@ -31,6 +31,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 - **Development:** `porchr-ui --screen <this repository folder>` (also `porchr ui --screen …`, or `PORCHR_SCREEN_DIR=<folder>`) reads this folder instead of the installed one. Add `--plugin <porchr-nvim folder>` to read a porchr-nvim checkout too. Changes to the Lua take effect when porchr-ui starts again.
 - **Turn one plugin off:** `[ui] disable = ["porchr-code.theme"]` in the config file (`~/.config/porchr/config.toml`); `[ui] disable = ["porchr-code"]` turns the whole bundle off. `porchr-ui --no-plugins` loads no plugins at all (the engine's minimal look, without colors).
 - **Pick a theme:** `[ui] theme = "catppuccin-mocha"` in the config file. **Icons:** `[ui] icons = "nerd"` (needs a Nerd Font in your terminal).
+- **Background images:** `porchr.opt.background = { transcript = "~/Pictures/bg.png", input = "~/Pictures/bg2.png" }` in your `init.lua` (PNG or GIF, an absolute path or `~/`; none by default). The `theme` plugin puts each under the text of that pane (`z = -1`: over the theme's background color, under the text) and fills the pane (`fit = "cover"`). Images under the text are drawn only outside tmux, in a terminal that draws kitty graphics (Ghostty, kitty); elsewhere the plugin says so once. For another placement (a box, other `z` or `fit`) call `porchr.image.place` in your `init.lua` (porchr-ui's [plugin API reference](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.md#images-and-sounds)).
 - **Plugin API:** what these plugins use (windows, layout, highlights, actions, `porchr.on_ui` …) is in porchr-ui's [plugin API reference](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.md).
 
 ## Session tree
