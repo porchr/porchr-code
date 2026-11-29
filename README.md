@@ -10,7 +10,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 
 | Folder | Plugin | What it does |
 |---|---|---|
-| `theme/` | `porchr-code.theme` | The themes `terminal` (follows the terminal's ANSI colors, the default), `catppuccin-mocha`, `catppuccin-latte`, and the `nerd` icon set |
+| `theme/` | `porchr-code.theme` | The themes `terminal` (follows the terminal's ANSI colors, the default), `catppuccin-mocha`, `catppuccin-latte`, the `nerd` icon set, and background images (the `background` option) |
 | `layout/` | `porchr-code.layout` | The layout: session tree on the left \| middle column (conversation pane, answer pane, input box, header line) \| context board on the right. The tree floats when the screen is narrower than 100 columns, the board when tree + board + 60 columns of conversation don't fit |
 | `tree/` | `porchr-code.tree` | The session tree (see "Session tree" below) |
 | `board/` | `porchr-code.board` | The context board and its add·edit window (see "Context board" below) |
@@ -20,7 +20,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 | `confirm/` | `porchr-code.confirm` | The confirm window: deleting sessions, a board item or section, handing off a flow, adopt conflicts (see "Confirm window" below) |
 | `keymap/` | `porchr-code.keymap` | The normal control plugin: Claude Code-like input without modes and Claude Code's keys (see "Normal controls" below). A control plugin, so porchr-ui loads it only when it is picked (first-run window, `[ui] plugins = ["porchr-code.keymap"]`) |
 | `pickers/` | `porchr-code.pickers` | The which-key window, the completion menu and its docs window, the picker `porchr.ui.select` and input box `porchr.ui.input`, the list windows, the session picker, session search, sent message search, rename, folder picker and adopt windows, the first-run window (see "Pickers" below) |
-| `notify/` | `porchr-code.notify` | The notification window, and when and with what text to send desktop notifications: answer waits and turn ends (see "Notifications" below) |
+| `notify/` | `porchr-code.notify` | The notification window, and when and with what text to send desktop notifications: answer waits and turn ends, and sounds at those moments (the `sounds` option; see "Notifications" below) |
 
 `porchr-bundle.toml` lists the plugins porchr-ui loads from this bundle, in order, and the control plugins in it (`keymaps`, loaded only when picked). Each folder is a plugin with its own `porchr-plugin.toml` (plugin API 3, see porchr-ui's [plugin API reference](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.md)).
 
@@ -31,6 +31,7 @@ The default screen for [porchr-ui](https://github.com/porchr/porchr-ui). porchr-
 - **Development:** `porchr-ui --screen <this repository folder>` (also `porchr ui --screen …`, or `PORCHR_SCREEN_DIR=<folder>`) reads this folder instead of the installed one. Add `--plugin <porchr-nvim folder>` to read a porchr-nvim checkout too. Changes to the Lua take effect when porchr-ui starts again.
 - **Turn one plugin off:** `[ui] disable = ["porchr-code.theme"]` in the config file (`~/.config/porchr/config.toml`); `[ui] disable = ["porchr-code"]` turns the whole bundle off. `porchr-ui --no-plugins` loads no plugins at all (the engine's minimal look, without colors).
 - **Pick a theme:** `[ui] theme = "catppuccin-mocha"` in the config file. **Icons:** `[ui] icons = "nerd"` (needs a Nerd Font in your terminal).
+- **Background images:** `porchr.opt.background = { transcript = "~/Pictures/bg.png", input = "~/Pictures/bg2.png" }` in your `init.lua` (PNG or GIF, an absolute path or `~/`; none by default). The `theme` plugin puts each under the text of that pane (`z = -1`: over the theme's background color, under the text) and fills the pane (`fit = "cover"`). Images under the text are drawn only outside tmux, in a terminal that draws kitty graphics (Ghostty, kitty); elsewhere the plugin says so once. For another placement (a box, other `z` or `fit`) call `porchr.image.place` in your `init.lua` (porchr-ui's [plugin API reference](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.md#images-and-sounds)).
 - **Plugin API:** what these plugins use (windows, layout, highlights, actions, `porchr.on_ui` …) is in porchr-ui's [plugin API reference](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.md).
 
 ## Session tree
@@ -195,6 +196,7 @@ The `notify` plugin decides when and with what text to send a desktop notificati
 - **Turn ends, the session you are viewing:** `Turn finished` when a turn ends, `Turn ended with an error`, `The agent exited during the turn` (following `lang`). A turn you stopped isn't notified, nor are the past turn ends porchr-ui receives again when it opens a session. The agent's text isn't put in
 - **Turn ends, other sessions:** with `[ui] notify_scope = "all"` in the settings file, when a session in a turn becomes idle or exited (also when its next turn starts right after)
 - The title is `porchr · <session name>` (the first 8 characters of the session id when it has no name). With `[ui] notify_turn_end = false` in the settings file, turn ends aren't notified (answer waits are). With `[ui] notify = "off"` there are no desktop notifications or bells (the notice for another session's wait stays)
+- **Sounds:** `porchr.opt.sounds = { turn_end = "~/sounds/done.wav", error = "~/sounds/oops.wav", wait = "~/sounds/ask.wav", volume = 0.5 }` in your `init.lua` (none by default; any field can be left out). They play at the same moments as the desktop notifications: `wait` for a new answer wait, `turn_end` when a turn finishes, `error` when it ends with an error or the agent exits during it (`notify_scope` and `notify_turn_end` apply; a turn you stopped makes no sound). They play also with `[ui] notify = "off"`. `volume` is 0 to 1. porchr-ui plays them with `afplay` on macOS and `paplay` (or `aplay`) on Linux, so not through the terminal. A path that can't be read gives a notice
 - The rules are in `lua/porchr_code/notify/model.lua`, the notification window in `lua/porchr_code/notify/notices.lua`
 - Without this plugin (`[ui] disable = ["porchr-code.notify"]`), answer waits and turn ends aren't notified (how many other sessions wait still shows on the progress line of `statusline`, or on porchr-ui's minimal status line without it). There is no notification window either: porchr-ui shows the newest notification without a window at the end of the bottom row
 

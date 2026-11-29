@@ -16,6 +16,13 @@ function M.turn_end(p, text)
   return text.turn_ended
 end
 
+-- 보는 세션의 턴 끝 이벤트 → 낼 소리 이름 (옵션 sounds의 칸): 멈춘 턴은 nil, 오류로 끝남·에이전트가 턴 도중에 끝남은 error
+function M.turn_end_sound(p)
+  if p.stopReason == "cancelled" then return nil end
+  if p.stopReason == "process_exited" or p.isError then return "error" end
+  return "turn_end"
+end
+
 -- 새로 생긴 답 대기(`on_ui("sessions")`의 waits 한 줄) → 알림 글: 권한 요청은 도구 제목, 질문은 질문 글 그대로 (자르는 것은 엔진의 알림 내보내기)
 function M.wait(w, text)
   if w.kind == "plan" then return text.plan end

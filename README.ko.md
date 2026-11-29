@@ -10,7 +10,7 @@
 
 | 폴더 | 플러그인 | 하는 일 |
 |---|---|---|
-| `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`와 `nerd` 아이콘 세트 |
+| `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`, `nerd` 아이콘 세트, 배경 그림(옵션 `background`) |
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(대화 창, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
@@ -20,7 +20,7 @@
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
 | `keymap/` | `porchr-code.keymap` | normal 조작 플러그인: Claude Code처럼 모드 없는 입력과 Claude Code 키 (아래 "normal 조작"). 조작 플러그인이라 골랐을 때만 읽는다 (처음 실행 창, `[ui] plugins = ["porchr-code.keymap"]`) |
 | `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창, 고르기 창 `porchr.ui.select`·글 받는 창 `porchr.ui.input`, 목록 창, 세션 고르기·세션 찾기·보낸 글 찾기·이름 바꾸기·폴더 고르기·이어받기 창, 처음 실행 창 (아래 "고르기 창") |
-| `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
+| `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝, 그때의 소리(옵션 `sounds`) (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로, 묶음에 든 조작 플러그인(`keymaps`, 골랐을 때만 읽는다)도 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3, porchr-ui [플러그인 API 설명서](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md)).
 
@@ -31,6 +31,7 @@
 - **개발:** `porchr-ui --screen <이 저장소 폴더>`(`porchr ui --screen …`도, 또는 `PORCHR_SCREEN_DIR=<폴더>`)로 설치한 것 대신 이 폴더를 읽는다. porchr-nvim도 받아 둔 것으로 읽으려면 `--plugin <porchr-nvim 폴더>`를 더한다. Lua를 고친 것은 porchr-ui를 다시 띄우면 먹는다.
 - **플러그인 하나 끄기:** 설정 파일(`~/.config/porchr/config.toml`)에 `[ui] disable = ["porchr-code.theme"]`, `[ui] disable = ["porchr-code"]`면 묶음 전체를 끈다. `porchr-ui --no-plugins`는 플러그인을 하나도 읽지 않는다 (엔진의 최소판, 색 없음).
 - **테마 고르기:** 설정 파일에 `[ui] theme = "catppuccin-mocha"`. **아이콘:** `[ui] icons = "nerd"` (터미널에 Nerd Font가 있어야 한다).
+- **배경 그림:** `init.lua`에 `porchr.opt.background = { transcript = "~/Pictures/bg.png", input = "~/Pictures/bg2.png" }` (PNG·GIF, 절대 경로나 `~/`, 기본은 없음). `theme` 플러그인이 그 창 글 아래(`z = -1`: 테마의 바탕색 위, 글 아래)에 창을 채우게(`fit = "cover"`) 놓는다. 글 아래 그림은 tmux 밖, kitty graphics를 그리는 터미널(Ghostty, kitty)에서만 그린다. 그 밖에서는 플러그인이 한 번 알린다. 다른 놓기(상자, 다른 `z`·`fit`)는 `init.lua`에서 `porchr.image.place`로 (porchr-ui [플러그인 API 설명](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md#그림과-소리)).
 - **플러그인 API:** 이 플러그인들이 쓰는 것(창, 배치, 이름표, 동작, `porchr.on_ui` …)은 porchr-ui [플러그인 API 설명서](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md)에 있다.
 
 ## 세션 트리
@@ -195,6 +196,7 @@ porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(�
 - **턴 끝, 보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
 - **턴 끝, 다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
 - 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다 (답 대기는 알린다). `[ui] notify = "off"`면 데스크톱 알림·벨이 없다 (다른 세션 답 대기의 알림 창은 있다)
+- **소리:** `init.lua`에 `porchr.opt.sounds = { turn_end = "~/sounds/done.wav", error = "~/sounds/oops.wav", wait = "~/sounds/ask.wav", volume = 0.5 }` (기본은 없음, 칸마다 빼도 된다). 데스크톱 알림과 같은 때 낸다: 새 답 대기는 `wait`, 턴이 끝나면 `turn_end`, 오류로 끝나거나 에이전트가 턴 도중에 끝나면 `error` (`notify_scope`·`notify_turn_end`를 따르고, 멈춘 턴은 소리가 없다). `[ui] notify = "off"`여도 낸다. `volume`은 0~1. porchr-ui가 macOS `afplay`, Linux `paplay`(없으면 `aplay`)로 내서 터미널을 지나지 않는다. 읽지 못하는 경로는 알린다
 - 글 규칙은 `lua/porchr_code/notify/model.lua`, 알림 창은 `lua/porchr_code/notify/notices.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 답 대기·턴 끝을 알리지 않는다 (답을 기다리는 다른 세션 수는 `statusline`의 진행 줄에, 그것도 없으면 porchr-ui 최소판 상태 줄에 보인다). 알림 창도 없다: porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 
