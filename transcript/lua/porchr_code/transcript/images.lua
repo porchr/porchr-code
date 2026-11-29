@@ -10,7 +10,8 @@
 local P = porchr
 local M = {}
 
-local MAX = 64
+-- 한 번에 쥐는 그림 수 (넘으면 오래된 것부터 치운다)
+M.max = 64
 -- { img, id, seq, session, w, h } (놓은 차례)
 local placed = {}
 -- "세션:seq" → true (같은 이벤트를 다시 받으면 두 번 놓지 않는다)
@@ -45,6 +46,16 @@ function M.size(pw, ph, cell, rows, width)
   return cols, rows
 end
 
+-- 그림을 그리는 곳인가 (none이면 놓지 않는다)
+function M.drawable()
+  return P.image.support().mode ~= "none"
+end
+
+-- 놓은 상자 수 (시험용)
+function M.count()
+  return #placed
+end
+
 local function drop(i)
   local p = table.remove(placed, i)
   seen[p.session .. ":" .. p.seq] = nil
@@ -56,7 +67,7 @@ P.on("user_message_chunk", function(ev)
   local c = type(ev.payload) == "table" and ev.payload.content
   if not o or type(c) ~= "table" or c.type ~= "resource_link" then return end
   if type(c.mimeType) ~= "string" or not c.mimeType:match("^image/") then return end
-  if P.image.support().mode == "none" then return end
+  if not M.drawable() then return end
   local key = tostring(ev.sessionId) .. ":" .. tostring(ev.seq)
   if seen[key] then return end
   local path = M.path_of(c.uri)
@@ -69,7 +80,7 @@ P.on("user_message_chunk", function(ev)
   local id = P.image.place(img, { win = "transcript", float = "right", anchor = ev.seq, session = ev.sessionId, width = cols, height = rows })
   seen[key] = true
   placed[#placed + 1] = { img = img, id = id, seq = ev.seq, session = ev.sessionId, w = info.width, h = info.height }
-  while #placed > MAX do drop(1) end
+  while #placed > M.max do drop(1) end
 end)
 
 -- 멈춘 턴을 되감았다: 그 턴의 사용자 글은 대화 창에서 빠진다. 그 글에 붙은 상자도 치운다 (그 seq는 앞 블록을 가리키게 된다)
