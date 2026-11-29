@@ -15,7 +15,7 @@
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
 | `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
 | `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드, 찾기 줄 (아래 "상태 줄") |
-| `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄 (아래 "대화 창 꾸밈") |
+| `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄, 질문에 붙인 그림의 그림 상자 (아래 "대화 창 꾸밈") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
 | `keymap/` | `porchr-code.keymap` | normal 조작 플러그인: Claude Code처럼 모드 없는 입력과 Claude Code 키 (아래 "normal 조작"). 조작 플러그인이라 골랐을 때만 읽는다 (처음 실행 창, `[ui] plugins = ["porchr-code.keymap"]`) |
@@ -109,11 +109,12 @@
 
 ## 대화 창 꾸밈
 
-대화 글(에이전트 글·Markdown·도구 결과)은 porchr-ui가 그리고, 그 둘레의 꾸밈 넷(블록 머리표·접힌 줄 글·도구 요약 줄·턴 끝 줄)은 플러그인이 `porchr.transcript.decorate`로 정한다. `transcript` 플러그인은 그중 턴 끝 줄을 놓는다.
+대화 글(에이전트 글·Markdown·도구 결과)은 porchr-ui가 그리고, 그 둘레의 꾸밈 넷(블록 머리표·접힌 줄 글·도구 요약 줄·턴 끝 줄)은 플러그인이 `porchr.transcript.decorate`로 정한다. `transcript` 플러그인은 그중 턴 끝 줄을 놓고, 질문에 붙인 그림을 보인다.
 
 - **턴 끝 줄:** Claude Code 터미널 모양 `✻ Worked for 30s · done 3:10 AM`. 설정 `lang`과 상관없이 영어 하나다 (진행 줄과 같다). 걸린 시간은 턴 시작부터 끝까지, 시각은 12시간제이고 오늘이 아니면 앞에 날짜(`Nov 17 3:10 AM`). 멈춤 `✻ Interrupted after 12s · 3:10 AM`, 에이전트 프로세스 끝남·porchr 코어 다시 뜸·오류로 끝남은 다른 말과 색, 오류 글이 있으면 ` · errors 2` (그 글은 줄을 펴면 porchr-ui가 보인다). 글 규칙은 `lua/porchr_code/transcript/model.lua`
 - **이름표:** porchr-ui의 `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui가 턴이 끝난 까닭으로 고른다)
 - 블록 머리표·접힌 줄 글·도구 요약 줄은 porchr-ui 기본 그대로다 (porchr-ui의 아이콘 이름과 이름표: 아이콘 글리프는 `theme/`의 세트, 색은 테마). 바꾸려면 사용자 `init.lua`에서 같은 종류를 놓는다 (뒤가 이긴다)
+- **질문에 붙인 그림:** porchr-ui가 질문 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 그림을 그 질문 오른쪽 상자에 놓는다. 상자는 대화 글의 일부다 (같이 스크롤하고 글이 상자를 비켜 감긴다, 한 질문의 그림은 아래로 쌓인다). 높이 8칸, 폭은 그림 모양대로 대화 창 폭의 1/3까지. 사용자 `init.lua`의 `porchr.opt.prompt_images = { height = 12 }`로 높이를, `false`로 상자를 끈다 (한 줄은 남는다). 그림을 그리지 않는 곳(`[ui] images = "never"`, kitty graphics가 없는 터미널)에서는 놓지 않는다. tmux 안에서는 된다 (자리 글자). 보는 세션의 그림만 64개까지 읽어 둔다. 코드: `lua/porchr_code/transcript/images.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
 
 ## 고르기 창
@@ -153,12 +154,12 @@
 
 | 어디서 | 키 |
 |---|---|
-| 입력창 | Enter 보내기, Esc 턴 멈추기(턴 중에만: 진행 줄에 `Esc to stop`), Shift+Tab 다음 권한 모드, 빈 입력창의 `?` 키맵 목록(글이 있으면 `?` 글자), 첫 줄의 ↑ 앞 보낸 글·불러오는 중 마지막 줄의 ↓ 뒤 보낸 글(이 세션 다음 같은 폴더의 다른 세션 글, 가장 새 글을 지나면 쓰던 글로: 여러 줄 글의 가운데에서는 줄 이동), Ctrl+R 보낸 글 찾기, Tab 흐린 글 받기, Ctrl+Space 자동완성 열기, Ctrl+K·Ctrl+U 줄 끝·앞까지 지우기, Alt/Shift+Enter·Ctrl+J 줄바꿈. 자동완성 메뉴: ↑↓·Ctrl+P/N, Tab 고르고 넣기, Enter 넣기(고른 것이 없으면 보내기), Esc 닫기 |
+| 입력창 | Enter 보내기, Esc 턴 멈추기(턴 중에만: 진행 줄에 `Esc to stop`), Shift+Tab 다음 권한 모드, 빈 입력창의 `?` 키맵 목록(글이 있으면 `?` 글자), 첫 줄의 ↑ 앞 보낸 글·불러오는 중 마지막 줄의 ↓ 뒤 보낸 글(이 세션 다음 같은 폴더의 다른 세션 글, 가장 새 글을 지나면 쓰던 글로: 여러 줄 글의 가운데에서는 줄 이동), Ctrl+R 보낸 글 찾기, Tab 흐린 글 받기, Ctrl+Space 자동완성 열기, Ctrl+K·Ctrl+U 줄 끝·앞까지 지우기, Alt/Shift+Enter·Ctrl+J 줄바꿈, Ctrl+V 클립보드 그림 붙이기(`[Image #1]`. 글은 터미널 붙여넣기 Cmd+V, 터미널에 끌어 놓은 그림 파일도 붙는다). 자동완성 메뉴: ↑↓·Ctrl+P/N, Tab 고르고 넣기, Enter 넣기(고른 것이 없으면 보내기), Esc 닫기 |
 | 어디서나 | Ctrl+C 글 지우기 → 턴 멈추기 → 두 번 누르면 나가기 (트리·보드 등 다른 창에서는 입력창으로 돌아가기만, 답 창에서는 턴 멈추기), Ctrl+D(빈 입력창에서만) 두 번 누르면 나가기, Ctrl+G `$EDITOR`로 편집, Ctrl+L 입력 지우기, Ctrl+O 대화 창 ↔ 입력창, Ctrl+F 세션 찾기, Ctrl+T 세션 트리, Ctrl+P 맥락 보드 |
 | Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `N` 폴더 골라 새 세션, `u` sub 세션, `f` fork, `A` 에이전트 세션 이어받기, `r` 이름 바꾸기, `i` 세션 정보, `y` 세션 id 복사, `d` 세션 지우기, `o` 바로 전 세션, `[` `]` 앞·다음 세션, `a` 답 창으로, `w` 답 대기 세션으로, `c` 턴 멈추기, `b` 백그라운드 작업, `j` 도는 sub, `v` 흐름 보기, `h` 흐름 넘기기, `m` 블록을 보드에, `t` 끝난 도구 블록 숨기기/보이기, `T` 테마 고르기, `I` 입력창 켜기/끄기, `l` 지난 알림, `U` 구독 사용량, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `?` 키맵 목록, `R` 코어 다시 붙기, Ctrl+E `$EDITOR`, Ctrl+C 나가기 (Claude Code의 Ctrl+X Ctrl+K는 없다고 알리기만) |
 | 대화 창 | ↑↓·`j` `k`·Ctrl+N 블록, `g` `G`·Home End 맨 위·아래, Space·`b`·PgDn PgUp·Ctrl+D Ctrl+U·Ctrl+F 쪽, Enter 펼치기/접기, → ← 전부·한 단계, Ctrl+E 모두 펴기 ↔ 접기, `y` 블록 원문 복사(시스템 클립보드에도), `[` `]` 턴, Esc·`q`·Ctrl+C 입력창으로 |
 
-묶지 않은 것: Ctrl+h/j/k/l 창 이동(여기서는 입력 편집 키다: Ctrl+T·Ctrl+P·Ctrl+O·Esc와 마우스로 옮긴다), 실행 취소 Ctrl+_ (porchr-ui의 실행 취소는 INSERT 한 번 단위라 모드 없는 입력에 맞지 않는다), Claude Code의 치워 두기 Ctrl+S·그림 붙이기 Ctrl+V·모델 고르기 Alt+P (porchr에 아직 없다). 보낸 글 찾기 창의 범위는 Claude Code의 Ctrl+S가 아니라 porchr의 다른 찾기 창과 같은 Ctrl+T. 답 창 키는 `ask` 것이라 조작 모양과 상관없다. 한글 입력 상태면 입력창 밖의 글자 키와 Ctrl+X 다음 키는 같은 자리 영문 키로 읽는다(`ㅂ` = `q`), 입력창에서는 한글 그대로. nvim의 "normal" 모드에 묶은 키(사용자 `init.lua`, 다른 플러그인)는 모드 이름이 `chat`이라 여기서 먹지 않는다
+묶지 않은 것: Ctrl+h/j/k/l 창 이동(여기서는 입력 편집 키다: Ctrl+T·Ctrl+P·Ctrl+O·Esc와 마우스로 옮긴다), 실행 취소 Ctrl+_ (porchr-ui의 실행 취소는 INSERT 한 번 단위라 모드 없는 입력에 맞지 않는다), Claude Code의 치워 두기 Ctrl+S·모델 고르기 Alt+P (porchr에 아직 없다). 보낸 글 찾기 창의 범위는 Claude Code의 Ctrl+S가 아니라 porchr의 다른 찾기 창과 같은 Ctrl+T. 답 창 키는 `ask` 것이라 조작 모양과 상관없다. 한글 입력 상태면 입력창 밖의 글자 키와 Ctrl+X 다음 키는 같은 자리 영문 키로 읽는다(`ㅂ` = `q`), 입력창에서는 한글 그대로. nvim의 "normal" 모드에 묶은 키(사용자 `init.lua`, 다른 플러그인)는 모드 이름이 `chat`이라 여기서 먹지 않는다
 
 ## 답 창
 

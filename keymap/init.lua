@@ -76,6 +76,8 @@ imap("<Down>", "input.history_next", L("뒤 보낸 글 (마지막 줄)", "next s
 imap("<C-r>", "search.history", L("보낸 글 찾기", "search sent messages"))
 imap("<C-k>", "edit.delete_to_end", L("줄 끝까지 지우기", "delete to end of line"), { hidden = true })
 imap("<C-u>", "edit.delete_line_back", L("줄 앞까지 지우기", "delete to start of line"), { hidden = true })
+-- Claude Code처럼 Ctrl+V로 클립보드 그림을 붙인다 (자리 글 [Image #N]. 글은 터미널 붙여넣기 Cmd+V, 그림 파일은 끌어 놓기)
+imap("<C-v>", "input.paste_image", L("클립보드 그림 붙이기", "paste image from clipboard"))
 
 -- 자동완성 메뉴가 열려 있을 때 (Claude Code의 Autocomplete): ↑↓ 옮기기, Tab 받기, Enter 고른 것 넣기(고른 것이 없으면 보내기), Esc 닫기
 for _, m in ipairs({

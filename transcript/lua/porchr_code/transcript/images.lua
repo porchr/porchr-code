@@ -1,0 +1,112 @@
+-- porchr-code transcript: 질문에 붙인 그림을 대화 창 그림 상자로 놓는다 (플러그인 API 3 porchr.image, cocozzang/porchr#30).
+-- 코어는 질문의 그림을 세션 폴더에 두고 기록에는 그 질문의 글 조각 뒤에 그림마다 사용자 글 조각(resource_link, file:// 주소)을 남긴다.
+-- 엔진은 사용자 블록 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 그림을 사용자 블록 오른쪽에 상자로 놓는다
+-- (float = "right", anchor = 그 조각의 seq: 대화 글에 붙어 같이 스크롤하고 글은 상자를 비켜 감긴다. 한 질문의 그림은 차례로 아래로 쌓인다).
+--
+-- 옵션 porchr.opt.prompt_images (사용자 init.lua): false면 놓지 않는다 (엔진의 한 줄만), 표면 { height = 칸 수 } (기본 8).
+-- 상자 높이는 그 칸 수, 폭은 그림 비율대로 (칸의 픽셀 크기를 모르면 칸 높이를 폭의 두 배로 친다), 대화 창 폭의 1/3까지.
+-- 그림을 그리지 않는 터미널(porchr.image.support().mode = "none")이면 놓지 않는다 (빈 상자가 글을 밀지 않게).
+-- 보는 세션의 그림만 쥔다: 세션을 바꾸면 다른 세션 것은 치운다 (엔진이 새 세션의 지난 이벤트를 다시 보낸다). 한 번에 64개까지 (넘으면 오래된 것부터 치운다)
+local P = porchr
+local M = {}
+
+-- 한 번에 쥐는 그림 수 (넘으면 오래된 것부터 치운다)
+M.max = 64
+-- { img, id, seq, session, w, h } (놓은 차례)
+local placed = {}
+-- "세션:seq" → true (같은 이벤트를 다시 받으면 두 번 놓지 않는다)
+local seen = {}
+-- 대화 창 폭 (on_ui win, 처음 받기 전에는 80)
+local area = 80
+
+local function opts()
+  local o = P.opt.prompt_images
+  if o == false then return nil end
+  if type(o) ~= "table" then o = {} end
+  local h = tonumber(o.height) or 8
+  if h < 1 then h = 1 end
+  return { height = math.floor(h) }
+end
+
+-- file:// 주소 → 경로 (퍼센트 인코딩을 푼다)
+function M.path_of(uri)
+  local rest = type(uri) == "string" and uri:match("^file://(.*)$")
+  if not rest then return nil end
+  rest = rest:gsub("^localhost/", "/")
+  return (rest:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+
+-- 상자 칸 수: 높이 rows, 폭은 그림 비율대로 (칸 크기 cell = { width, height } 픽셀, 모르면 1:2), area의 1/3까지
+function M.size(pw, ph, cell, rows, width)
+  local cw, ch = 1, 2
+  if type(cell) == "table" and (cell.width or 0) > 0 and (cell.height or 0) > 0 then cw, ch = cell.width, cell.height end
+  local cols = math.max(1, math.ceil(rows * ch * pw / (math.max(ph, 1) * cw)))
+  local max = math.max(1, width // 3)
+  if cols > max then cols = max end
+  return cols, rows
+end
+
+-- 그림을 그리는 곳인가 (none이면 놓지 않는다)
+function M.drawable()
+  return P.image.support().mode ~= "none"
+end
+
+-- 놓은 상자 수 (시험용)
+function M.count()
+  return #placed
+end
+
+local function drop(i)
+  local p = table.remove(placed, i)
+  seen[p.session .. ":" .. p.seq] = nil
+  P.image.unload(p.img)
+end
+
+P.on("user_message_chunk", function(ev)
+  local o = opts()
+  local c = type(ev.payload) == "table" and ev.payload.content
+  if not o or type(c) ~= "table" or c.type ~= "resource_link" then return end
+  if type(c.mimeType) ~= "string" or not c.mimeType:match("^image/") then return end
+  if not M.drawable() then return end
+  local key = tostring(ev.sessionId) .. ":" .. tostring(ev.seq)
+  if seen[key] then return end
+  local path = M.path_of(c.uri)
+  if not path then return end
+  -- 파일이 없거나 읽지 못하면 놓지 않는다 (엔진의 한 줄이 "파일 없음"을 보인다)
+  local img = P.image.load(path)
+  if not img then return end
+  local info = P.image.info(img)
+  local cols, rows = M.size(info.width, info.height, P.image.support().cell, o.height, area)
+  local id = P.image.place(img, { win = "transcript", float = "right", anchor = ev.seq, session = ev.sessionId, width = cols, height = rows })
+  seen[key] = true
+  placed[#placed + 1] = { img = img, id = id, seq = ev.seq, session = ev.sessionId, w = info.width, h = info.height }
+  while #placed > M.max do drop(1) end
+end)
+
+-- 멈춘 턴을 되감았다: 그 턴의 사용자 글은 대화 창에서 빠진다. 그 글에 붙은 상자도 치운다 (그 seq는 앞 블록을 가리키게 된다)
+P.on("turn_rewound", function(ev)
+  local from = type(ev.payload) == "table" and tonumber(ev.payload.promptSeq)
+  if not from then return end
+  for i = #placed, 1, -1 do
+    if placed[i].session == ev.sessionId and placed[i].seq >= from then drop(i) end
+  end
+end)
+
+P.on_ui("session", function(ev)
+  for i = #placed, 1, -1 do
+    if placed[i].session ~= ev.to then drop(i) end
+  end
+end)
+
+P.on_ui("win", function(ev)
+  if ev.name ~= "transcript" or (ev.width or 0) <= 0 or ev.width == area then return end
+  area = ev.width
+  local o = opts()
+  if not o then return end
+  for _, p in ipairs(placed) do
+    local cols = M.size(p.w, p.h, P.image.support().cell, o.height, area)
+    P.image.set(p.id, { width = cols })
+  end
+end)
+
+return M
