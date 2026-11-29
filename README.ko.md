@@ -20,7 +20,7 @@
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
 | `keymap/` | `porchr-code.keymap` | normal 조작 플러그인: Claude Code처럼 모드 없는 입력과 Claude Code 키 (아래 "normal 조작"). 조작 플러그인이라 골랐을 때만 읽는다 (처음 실행 창, `[ui] plugins = ["porchr-code.keymap"]`) |
 | `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창, 고르기 창 `porchr.ui.select`·글 받는 창 `porchr.ui.input`, 목록 창, 세션 고르기·세션 찾기·보낸 글 찾기·이름 바꾸기·폴더 고르기·이어받기 창, 처음 실행 창 (아래 "고르기 창") |
-| `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝 (아래 "알림") |
+| `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝, 그때의 소리(옵션 `sounds`) (아래 "알림") |
 
 `porchr-bundle.toml`에 porchr-ui가 이 묶음에서 읽는 플러그인이 차례대로, 묶음에 든 조작 플러그인(`keymaps`, 골랐을 때만 읽는다)도 있다. 폴더마다 자기 `porchr-plugin.toml`을 가진 플러그인이다 (플러그인 API 3, porchr-ui [플러그인 API 설명서](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md)).
 
@@ -196,6 +196,7 @@ porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(�
 - **턴 끝, 보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
 - **턴 끝, 다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
 - 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다 (답 대기는 알린다). `[ui] notify = "off"`면 데스크톱 알림·벨이 없다 (다른 세션 답 대기의 알림 창은 있다)
+- **소리:** `init.lua`에 `porchr.opt.sounds = { turn_end = "~/sounds/done.wav", error = "~/sounds/oops.wav", wait = "~/sounds/ask.wav", volume = 0.5 }` (기본은 없음, 칸마다 빼도 된다). 데스크톱 알림과 같은 때 낸다: 새 답 대기는 `wait`, 턴이 끝나면 `turn_end`, 오류로 끝나거나 에이전트가 턴 도중에 끝나면 `error` (`notify_scope`·`notify_turn_end`를 따르고, 멈춘 턴은 소리가 없다). `[ui] notify = "off"`여도 낸다. `volume`은 0~1. porchr-ui가 macOS `afplay`, Linux `paplay`(없으면 `aplay`)로 내서 터미널을 지나지 않는다. 읽지 못하는 경로는 알린다
 - 글 규칙은 `lua/porchr_code/notify/model.lua`, 알림 창은 `lua/porchr_code/notify/notices.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 답 대기·턴 끝을 알리지 않는다 (답을 기다리는 다른 세션 수는 `statusline`의 진행 줄에, 그것도 없으면 porchr-ui 최소판 상태 줄에 보인다). 알림 창도 없다: porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 

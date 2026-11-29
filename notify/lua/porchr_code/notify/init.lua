@@ -12,6 +12,11 @@
 --
 -- 화면의 알림 창(porchr.notify와 엔진의 알림을 대화 창 오른쪽 위에 몇 초)도 이 플러그인이다: notices.lua. 끄면 엔진이 알림을 창 없이 맨 아래
 -- 줄 끝에 보인다
+--
+-- 소리 (옵션 porchr.opt.sounds, 사용자 init.lua에서, 기본은 없음): { turn_end = 경로, error = 경로, wait = 경로, volume = 0~1 }.
+-- 데스크톱 알림과 같은 때 낸다 (답 대기 → wait, 턴 끝 → turn_end, 오류로 끝남·에이전트가 턴 도중에 끝남 → error. notify_scope·
+-- notify_turn_end를 따른다). [ui] notify = "off"여도 낸다 (그것은 데스크톱 알림을 내보내는 길이다). 경로는 절대 경로나 ~/ (사용자 init.lua는
+-- 이 플러그인 뒤에 읽으니 처음 화면 크기를 받을 때 읽는다). 한 번에 같은 소리는 하나
 local P = porchr
 local model = require("porchr_code.notify.model")
 local notices = require("porchr_code.notify.notices")
@@ -36,6 +41,39 @@ local TEXT = {
 
 local M = { model = model, text = TEXT, notices = notices }
 
+-- 소리 이름 → porchr.sound 번호 (처음 화면 크기를 받을 때 읽는다: 사용자 init.lua가 옵션을 놓은 뒤)
+local sounds
+local function load_sounds()
+  sounds = {}
+  local o = P.opt.sounds
+  if type(o) ~= "table" then return end
+  for _, k in ipairs({ "turn_end", "error", "wait" }) do
+    if type(o[k]) == "string" and o[k] ~= "" then
+      local id, why = P.sound.load(o[k])
+      if id then sounds[k] = id else P.notify(why, "warn") end
+    end
+  end
+end
+
+-- 이 고리 한 번에 낼 소리 (같은 소리는 한 번)
+local function play(kinds)
+  if not sounds then load_sounds() end
+  local o = type(P.opt.sounds) == "table" and P.opt.sounds or {}
+  local v = tonumber(o.volume)
+  local opts = v and { volume = math.max(0, math.min(1, v)) } or nil
+  local done = {}
+  for _, k in ipairs(kinds) do
+    if sounds[k] and not done[k] then
+      done[k] = true
+      P.sound.play(sounds[k], opts)
+    end
+  end
+end
+
+P.on_ui("resize", function()
+  if not sounds then load_sounds() end
+end)
+
 -- 알림 설정 (설정 파일 [ui] notify·notify_scope·notify_turn_end)
 local function settings()
   local st = P.state() or {}
@@ -56,17 +94,24 @@ end
 -- 보는 세션의 턴 끝
 P.on("turn_ended", function(ev)
   local st, n = settings()
-  if ev.seq <= (st.replay_seq or 0) or n.method == "off" or n.turn_end == false then return end
+  if ev.seq <= (st.replay_seq or 0) or n.turn_end == false then return end
+  local sound = model.turn_end_sound(ev.payload or {})
+  if sound then play({ sound }) end
+  if n.method == "off" then return end
   local what = model.turn_end(ev.payload or {}, TEXT)
   if what then send(ev.sessionId, what) end
 end)
 
 P.on_ui("sessions", function(ev)
   local st, n = settings()
-  -- 새로 생긴 답 대기: 보는 세션 것(notify_scope = "all"이면 다른 세션 것도)은 데스크톱 알림, 다른 세션 것은 화면 알림도
+  local kinds = {}
+  -- 새로 생긴 답 대기: 보는 세션 것(notify_scope = "all"이면 다른 세션 것도)은 데스크톱 알림·소리, 다른 세션 것은 화면 알림도
   for _, w in ipairs(ev.waits or {}) do
     local what = model.wait(w, TEXT)
-    if n.method ~= "off" and (n.scope == "all" or w.session_id == st.session_id) then send(w.session_id, what) end
+    if n.scope == "all" or w.session_id == st.session_id then
+      kinds[#kinds + 1] = "wait"
+      if n.method ~= "off" then send(w.session_id, what) end
+    end
     if w.session_id ~= st.session_id then
       local k = P.keymap.lookup("session.next_waiting")
       local hint = k and (" (" .. k .. " " .. TEXT.hint_go .. ")") or ""
@@ -74,10 +119,15 @@ P.on_ui("sessions", function(ev)
     end
   end
   -- 다른 세션의 턴 끝 (notify_scope = "all"). 보는 세션은 위의 턴 끝 이벤트가 알린다
-  if n.method == "off" or n.turn_end == false or n.scope ~= "all" then return end
-  for _, e in ipairs(ev.ended or {}) do
-    if e.session_id ~= st.session_id then send(e.session_id, model.ended(e, TEXT)) end
+  if n.turn_end ~= false and n.scope == "all" then
+    for _, e in ipairs(ev.ended or {}) do
+      if e.session_id ~= st.session_id then
+        kinds[#kinds + 1] = e.state == "exited" and "error" or "turn_end"
+        if n.method ~= "off" then send(e.session_id, model.ended(e, TEXT)) end
+      end
+    end
   end
+  if #kinds > 0 then play(kinds) end
 end)
 
 return M
