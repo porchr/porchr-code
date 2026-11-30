@@ -39,6 +39,7 @@
 왼쪽 위아래 끝까지 (좁으면 떠 있는 창, 나가면 닫힌다). 줄은 경로 > main > sub: main을 폴더(cwd)마다 묶고, sub는 그 main 바로 아래에 한 칸 더 들여서 (폴더가 main과 다르면 그 상대 경로를 흐리게). 차례는 코어가 가져서 모든 UI에 같다. 지금 세션은 다른 색으로, 도는 세션은 도는 아이콘, 답을 기다리는 세션은 `?2`, 우편함에 기다리는 글은 `✉2`, 흐름 단계는 이름 뒤 `② 분석`, 이어받은·fork한 세션은 이름 앞 `⤷`·`⑂`. 지우는 중인 세션은 코어가 뒤에서 다 지울 때까지 빨간 `✗`(nerd 아이콘이면 휴지통 글리프)와 흐린 이름이고, 그리로 바꾸면 알리기만 한다. 지금 연 세션 줄은 트리 포커스와 상관없이 줄 끝까지 바탕을 칠한다 (`TreeCurrentLine`). 트리에 있는 동안 커서 줄을 줄 끝까지 칠하고 (`TreeCursorLine`, 바탕색이 있는 테마), 커서가 지금 세션 줄 위면 커서 줄 바탕이 이긴다.
 
 - **열기:** 내장 키맵 Ctrl+T, porchr-nvim을 쓰면 `<leader>e`, normal 조작이면 Ctrl+T (동작 `tree.toggle`: 열면 트리로, 트리에 있으면 닫고 들어오기 전 창으로)
+- **마우스:** 누르면 그 줄로, 두 번 누르면 연다 (Enter와 같다: 세션이면 그 세션, 폴더면 접기·펴기)
 - **보기 범위:** 기본은 porchr-ui를 띄운 폴더(`--cwd`)와 그 아래 폴더의 세션 (지금 세션은 늘 보인다). 제목이 `~/경로 아래 3/12`·`모든 세션 12개`·`지금 main만 3/12`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.tree_width`(기본 32, 16~80), `porchr.opt.tree_open`(기본 `false`: 띄울 때 열어 두기, 트리로 가지는 않는다), `porchr.opt.tree_scope`(기본 `"under"`, `"all"`이면 처음부터 모든 세션)
 - **동작** (다른 키에 묶을 때): `tree.toggle`, `tree.down/up/first/last`와 `tree.prev_folder/next_folder`(숫자 접두), `tree.half_down/half_up`, `tree.open`, `tree.collapse`·`tree.expand`·`tree.fold`, `tree.scope`·`tree.scope_main`, `tree.new`·`tree.new_sub`, `tree.yank`, `tree.rename`, `tree.toggle_width`, `tree.fork`, `tree.move_down/move_up`, `tree.delete`·`tree.select`·`tree.cancel`. 트리 안 동작은 트리에 있을 때만 먹는다
@@ -127,6 +128,7 @@
 - 메뉴는 그린 뒤 `porchr.completion.claim`으로 맡는다. 이름표: porchr-ui의 `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. 키는 porchr-ui의 `completion.*` 동작이고 조작 플러그인이 `win = "completion"`으로 묶는다
 - 찾기 줄(`/` `?`)은 `statusline`이 머리줄 자리에 그린다 (위 "상태 줄")
 - **고르기 창 `porchr.ui.select(items, opts, on_choice)`** (창 `ui_select`, 화면 가운데, vim.ui.select 모양): 맨 위 거르기 줄(`거르기 › `, 친 글이 든 줄만), 줄마다 칸(마지막 칸은 감는다), 커서 줄 `❯`, 아래 안내 줄과 `커서/모두`. 키: ↑↓·Ctrl+P/N 옮기기, Ctrl+D·Ctrl+U 반 화면, Home·End, Enter 고르기, Esc·Ctrl+O 그만두기(`on_choice(nil)`), BS·Ctrl+W·Ctrl+C 거르는 글 지우기. 거르기 줄이 없는 창(`filter = false`)은 `j` `k` `gg` `G`·`q`. `opts`: `prompt`(제목, 준 글 그대로), `format_item`(글 또는 칸 표), `filter`, `hint`, `empty`, `cursor`, `detail`(커서 줄의 Markdown 미리 보기를 목록 아래에), `on_move`(커서 줄이 바뀔 때), `multi`(Tab으로 여럿 고르기: 첫 칸 `✓`·`·`), `keys`(창 안 키 더하기), `col_max`(앞 칸 폭 한도, 기본 24), `key`(같은 줄을 가리는 값). 돌려주는 손잡이로 `update(items, opts)`·`close()`·`is_open()`. 이름표: porchr-ui의 `PickerCursor`, `PickerPrompt`, `FloatHint`, `Dim`과 이 플러그인의 `ListBorder`(떠 있는 창 테두리 굵게)·`ListSeparator`(미리 보기 위 가름 줄)
+- **고르기·목록 창의 마우스:** 누르면 그 줄로 커서, 두 번 누르면 고른다 (Enter와 같다), 바퀴는 커서를 옮긴다. 창 밖을 누르면 닫힌다 (포커스를 잃어 Esc와 같다). 그래서 고르기 창이 그리는 항목 줄은 `data = { pick = 커서 번호 }`를 단다
 - **글 받는 창 `porchr.ui.input(opts, on_confirm)`** (창 `ui_input`): `opts.prompt`가 글 앞 머리, `opts.default`가 처음 글. Enter는 `on_confirm(글)`, Esc·Ctrl+C는 `on_confirm(nil)`
 - 둘 다 **다른 플러그인이 덮을 수 있다** (`porchr.ui.select = function(items, opts, on_choice) … end`를 이 묶음 뒤에 읽는 플러그인이 놓으면 아래 목록 창들도 그것을 부른다). 떠 있는 동안 그 창을 연 창(입력창·대화 창·트리·보드)은 porchr-ui가 포커스 모양 그대로 그리고, `tree`·`board`는 그리로 간 포커스(`on_ui("focus")`의 `to_modal`)를 나간 것으로 보지 않는다 (좁은 화면의 떠 있는 트리·보드에서 `?`를 눌러도 닫히지 않는다)
 - **목록 창** (porchr-ui 동작 이름 그대로 등록: 조작 플러그인·`init.lua`가 그 이름으로 묶는다):
@@ -158,6 +160,7 @@
 | 어디서나 | Ctrl+C 글 지우기 → 턴 멈추기 → 두 번 누르면 나가기 (트리·보드 등 다른 창에서는 입력창으로 돌아가기만, 답 창에서는 턴 멈추기), Ctrl+D(빈 입력창에서만) 두 번 누르면 나가기, Ctrl+G `$EDITOR`로 편집, Ctrl+L 입력 지우기, Ctrl+O 대화 창 ↔ 입력창, Ctrl+F 세션 찾기, Ctrl+T 세션 트리, Ctrl+P 맥락 보드 |
 | Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `N` 폴더 골라 새 세션, `u` sub 세션, `f` fork, `A` 에이전트 세션 이어받기, `r` 이름 바꾸기, `i` 세션 정보, `y` 세션 id 복사, `d` 세션 지우기, `o` 바로 전 세션, `[` `]` 앞·다음 세션, `a` 답 창으로, `w` 답 대기 세션으로, `c` 턴 멈추기, `b` 백그라운드 작업, `j` 도는 sub, `v` 흐름 보기, `h` 흐름 넘기기, `m` 블록을 보드에, `t` 끝난 도구 블록 숨기기/보이기, `T` 테마 고르기, `I` 입력창 켜기/끄기, `l` 지난 알림, `U` 구독 사용량, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `?` 키맵 목록, `R` 코어 다시 붙기, Ctrl+E `$EDITOR`, Ctrl+C 나가기 (Claude Code의 Ctrl+X Ctrl+K는 없다고 알리기만) |
 | 대화 창 | ↑↓·`j` `k`·Ctrl+N 블록, `g` `G`·Home End 맨 위·아래, Space·`b`·PgDn PgUp·Ctrl+D Ctrl+U·Ctrl+F 쪽, Enter 펼치기/접기, → ← 전부·한 단계, Ctrl+E 모두 펴기 ↔ 접기, `y` 블록 원문 복사(시스템 클립보드에도), `[` `]` 턴, Esc·`q`·Ctrl+C 입력창으로 |
+| 마우스 | 누르면 입력창은 그 글자로 커서, 대화 창은 그 블록, 트리·목록 창은 그 줄. 두 번은 낱말, 세 번은 줄, 끌면 누른 창 안에서 고르고 **놓을 때 클립보드로 복사한다** (알림. 고른 채 남길 모드가 없다). 바퀴는 마우스 밑 창으로 가서 3줄씩 (`porchr.opt.mousescroll`). 터미널 자체로 고르려면 Shift+끌기 |
 
 묶지 않은 것: Ctrl+h/j/k/l 창 이동(여기서는 입력 편집 키다: Ctrl+T·Ctrl+P·Ctrl+O·Esc와 마우스로 옮긴다), 실행 취소 Ctrl+_ (porchr-ui의 실행 취소는 INSERT 한 번 단위라 모드 없는 입력에 맞지 않는다), Claude Code의 치워 두기 Ctrl+S·모델 고르기 Alt+P (porchr에 아직 없다). 보낸 글 찾기 창의 범위는 Claude Code의 Ctrl+S가 아니라 porchr의 다른 찾기 창과 같은 Ctrl+T. 답 창 키는 `ask` 것이라 조작 모양과 상관없다. 한글 입력 상태면 입력창 밖의 글자 키와 Ctrl+X 다음 키는 같은 자리 영문 키로 읽는다(`ㅂ` = `q`), 입력창에서는 한글 그대로. nvim의 "normal" 모드에 묶은 키(사용자 `init.lua`, 다른 플러그인)는 모드 이름이 `chat`이라 여기서 먹지 않는다
 

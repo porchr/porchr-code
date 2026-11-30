@@ -280,6 +280,8 @@ win = pick_win.new({
       local pad = sat(room - W(path))
       local line = { selected and { "❯ ", "PickerCursor" } or { "  " }, selected and { path, { bold = true } } or { path } }
       if note ~= "" then line[#line + 1] = { string.rep(" ", pad) .. "  " .. note, "Dim" } end
+      -- 마우스로 누른 줄의 항목 (pick_win의 on_click)
+      line.data = { pick = k }
       out[#out + 1] = line
     end
     while #out < list_h do out[#out + 1] = { { "" } } end

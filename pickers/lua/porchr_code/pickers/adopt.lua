@@ -345,6 +345,8 @@ win = pick_win.new({
         line[#line + 1] = { string.rep(" ", tail_pad + 2) }
         line[#line + 1] = { trunc(mark_text, sat(mark_w - 2)), mark_hl }
       end
+      -- 마우스로 누른 줄의 항목 (pick_win의 on_click)
+      line.data = { pick = k }
       out[#out + 1] = line
     end
     while #out < list_h do out[#out + 1] = { { "" } } end

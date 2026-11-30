@@ -254,6 +254,8 @@ local function render(w)
       end
       c[#c + 1] = { r.kind .. string.rep(" ", sat(kind_w - W(r.kind))) .. "  ", "Dim" }
       for _, x in ipairs(M.snippet_chunks(r.hit, room, selected and { bold = true } or nil)) do c[#c + 1] = x end
+      -- 마우스로 누른 줄의 항목 (pick_win의 on_click)
+      c.data = { pick = k }
       out[#out + 1] = c
     end
     w.top = top

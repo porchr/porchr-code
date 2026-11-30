@@ -180,6 +180,8 @@ local function render()
         line[1] = { string.rep(" ", lead) }
       end
       line[#line + 1] = style and { t, style } or { t }
+      -- 마우스로 누른 줄이 어느 줄인지 (on_click)
+      line.data = { pick = i }
       out[#out + 1] = line
     end
     return out
@@ -205,6 +207,9 @@ local function render()
     local used = 0
     for i = c.top, cursor do used = used + #lines_of(i) end
     if used <= list_h or c.top >= cursor then break end
+    -- 마우스로 누른 뒤(c.hold, 키·바퀴·거르는 글이 바뀌면 풀린다)는 커서 항목의 첫 줄이 보이면 맨 위 줄을 지킨다: 반만 보이는 여러 줄 항목을
+    -- 눌러도 목록이 밀리지 않게 (미리 보기가 생겨 목록이 줄어 첫 줄도 안 보이면 맞춘다)
+    if c.hold and used - #lines_of(cursor) < list_h then break end
     c.top = c.top + 1
   end
   local out = {}
@@ -304,6 +309,25 @@ local function half()
   return math.max(math.floor(s / 2), 1)
 end
 
+-- 마우스: 왼쪽 단추로 누른 줄로 커서, 두 번 누르면 고르기 (Enter와 같다), 바퀴는 커서를 옮긴다 (끌기·떼기·다른 단추는 아무것도 하지 않는다)
+local function click(ev)
+  local c = cur
+  if not c then return end
+  -- 바퀴: 보이는 줄만 그리는 창이라 커서를 그만큼 옮긴다 (엔진은 보이는 곳을 넘기지 못한다)
+  if ev.kind == "wheel" then
+    c.hold = false
+    return step(ev.button == "down" and (ev.lines or 1) or -(ev.lines or 1))
+  end
+  if ev.button ~= "left" or ev.kind ~= "press" then return end
+  local k = type(ev.data) == "table" and ev.data.pick
+  if type(k) ~= "number" or k >= #visible(c) then return end
+  c.hold = true
+  c.cursor = k
+  c.pending_g = false
+  moved()
+  if ev.clicks == 2 then choose() end
+end
+
 -- 지금 고르기 창 (읽기만: 시험·다른 플러그인이 무엇이 떠 있는지 본다): { prompt, cursor(1부터), rows = { { 칸, … } } }(걸러진 줄, 여럿 고르기면
 -- 첫 칸이 ✓·), 없으면 nil
 function M.current()
@@ -352,7 +376,7 @@ end
 -- 거르는 글이 바뀌었다 (글자·BS·Ctrl+W·붙여 넣기): 커서·맨 위 줄은 처음으로
 local function on_change()
   if not cur then return end
-  cur.cursor, cur.top = 0, 0
+  cur.cursor, cur.top, cur.hold = 0, 0, false
   moved()
 end
 
@@ -420,6 +444,7 @@ function M.select(items, opts, on_choice)
     enter = true,
     modal = true,
     prompt = opts.filter ~= false and { text = "", prefix = { { TEXT.filter, "PickerPrompt" } }, on_change = on_change } or nil,
+    on_click = click,
   })
   render()
   -- 포커스를 받지 못한 채 떠 있지 않게: 다음 고리에도 포커스가 이 창에 없으면 그만둔다 (사용자 키가 아닌 길로 열려 답을 기다리는 답 창이
@@ -436,6 +461,7 @@ local function key(lhs, f, desc)
   local k = norm(lhs)
   base[k] = true
   P.keymap.set("normal", lhs, function()
+    if cur then cur.hold = false end
     -- 이 고르기 창이 그 키를 더했으면 그것이 먼저 (opts.keys)
     if run_extra(k) then return true end
     return f()

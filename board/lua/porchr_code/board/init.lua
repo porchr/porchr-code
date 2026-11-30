@@ -366,7 +366,8 @@ local function open()
     cursorline = false,
     tab = 5,
     on_click = function(ev)
-      -- 누른 줄의 항목·칸 제목으로 커서 (그 창으로 포커스는 엔진이 먼저 옮긴다)
+      -- 왼쪽 단추로 누른 줄의 항목·칸 제목으로 커서 (그 창으로 포커스는 엔진이 먼저 옮긴다). 끌기·떼기·다른 단추는 아무것도 하지 않는다
+      if ev.button ~= "left" or ev.kind ~= "press" then return end
       local ri = lines_map[ev.row + 1]
       if ri and rows[ri] then
         model.move_to(t, rows, ri)
