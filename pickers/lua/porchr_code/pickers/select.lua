@@ -203,11 +203,13 @@ local function render()
   c.shown = list_h
   -- 커서 줄이 보이게 맨 위 줄을 고친다
   c.top = math.min(c.top, cursor)
-  -- 마우스로 누른 뒤(c.hold, 키·바퀴·거르는 글이 바뀌면 풀린다)는 맨 위 줄을 지킨다: 반만 보이는 여러 줄 항목을 눌러도 목록이 밀리지 않게
-  while not c.hold do
+  while true do
     local used = 0
     for i = c.top, cursor do used = used + #lines_of(i) end
     if used <= list_h or c.top >= cursor then break end
+    -- 마우스로 누른 뒤(c.hold, 키·바퀴·거르는 글이 바뀌면 풀린다)는 커서 항목의 첫 줄이 보이면 맨 위 줄을 지킨다: 반만 보이는 여러 줄 항목을
+    -- 눌러도 목록이 밀리지 않게 (미리 보기가 생겨 목록이 줄어 첫 줄도 안 보이면 맞춘다)
+    if c.hold and used - #lines_of(cursor) < list_h then break end
     c.top = c.top + 1
   end
   local out = {}
