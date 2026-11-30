@@ -108,6 +108,8 @@ local function render(w)
         c[#c + 1] = { nm .. string.rep(" ", sat(name_w - W(nm))) .. "  ", "PickerPrompt" }
       end
       c[#c + 1] = selected and { trunc(one_line(it.text), room), { bold = true } } or { trunc(one_line(it.text), room) }
+      -- 마우스로 누른 줄의 항목 (pick_win의 on_click)
+      c.data = { pick = k }
       out[#out + 1] = c
     end
     w.top = top

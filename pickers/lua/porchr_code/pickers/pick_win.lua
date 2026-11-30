@@ -19,6 +19,7 @@ M.Z = 100
 function M.new(spec)
   local w = { cursor = 0, top = 0, shown = 0, name = spec.name, buf = P.buf.create(), opened = false }
   local T = spec.text
+  local click
 
   function w:is_open() return self.opened end
   function w:text() return P.win.get_prompt(self.name) or "" end
@@ -55,6 +56,7 @@ function M.new(spec)
       cursor = "none",
       enter = true,
       modal = true,
+      on_click = function(ev) click(ev) end,
       prompt = {
         text = text or "",
         prefix = { { spec.prefix, "PickerPrompt" } },
@@ -74,6 +76,17 @@ function M.new(spec)
     P.timer.start(0, function()
       if opened_as.opened and (P.state() or {}).focus ~= opened_as.name then cancel() end
     end)
+  end
+
+  -- 마우스: 누른 줄의 항목으로 커서, 두 번 누르면 고르기 (Enter와 같다). 항목 줄은 그리는 쪽(render)이 줄 data에 { pick = 커서 번호 }를
+  -- 단다. 왼쪽 단추로 누를 때만
+  function click(ev)
+    if not w.opened or ev.button ~= "left" or ev.kind ~= "press" then return end
+    local k = type(ev.data) == "table" and ev.data.pick
+    if type(k) ~= "number" or k < 0 or k >= spec.count(w) then return end
+    w.cursor = k
+    w:render()
+    if ev.clicks == 2 then spec.choose(w) end
   end
 
   local function step(d)

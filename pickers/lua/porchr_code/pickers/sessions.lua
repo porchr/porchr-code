@@ -145,6 +145,9 @@ picker = pick_win.new({
         head_of[#lines] = head
       end
     end
+    -- 화면 줄 n → 그 세션의 커서 번호 (0부터)
+    local pick_of = {}
+    for k, n in ipairs(at) do pick_of[n] = k - 1 end
     -- 목록 높이: 3줄까지는 남기되 낮은 화면에서는 창이 잘려 보이는 줄(화면 - 테두리 둘·거르는 줄)까지만 (커서 줄이 늘 보이게)
     local list_h = math.min(math.max(#lines, 1), math.max(sat(sh - 8), 3), math.max(sat(sh - 3), 1))
     local h = math.min(list_h + 5, sh)
@@ -161,7 +164,10 @@ picker = pick_win.new({
       if n == top + 1 and top > 0 and list_h > 1 and l.session_id and head_of[n] ~= n and head_of[n + 1] == head_of[n] then
         out[#out + 1] = lines[head_of[n]]
       elseif l.session_id then
-        out[#out + 1] = M.session_line(l, n == cur, inner_w)
+        local line = M.session_line(l, n == cur, inner_w)
+        -- 마우스로 누른 줄의 세션 (pick_win의 on_click): 커서 번호
+        line.data = { pick = pick_of[n] }
+        out[#out + 1] = line
         shown = shown + 1
       else
         out[#out + 1] = l

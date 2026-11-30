@@ -180,6 +180,8 @@ local function render()
         line[1] = { string.rep(" ", lead) }
       end
       line[#line + 1] = style and { t, style } or { t }
+      -- 마우스로 누른 줄이 어느 줄인지 (on_click)
+      line.data = { pick = i }
       out[#out + 1] = line
     end
     return out
@@ -287,6 +289,18 @@ local function choose()
     return finish(picked, nil)
   end
   finish(r.item, r.i)
+end
+
+-- 마우스: 누른 줄로 커서, 두 번 누르면 고르기 (Enter와 같다). 왼쪽 단추로 누를 때만 (끌기·떼기·다른 단추는 아무것도 하지 않는다)
+local function click(ev)
+  local c = cur
+  if not c or ev.button ~= "left" or ev.kind ~= "press" then return end
+  local k = type(ev.data) == "table" and ev.data.pick
+  if type(k) ~= "number" or k >= #visible(c) then return end
+  c.cursor = k
+  c.pending_g = false
+  moved()
+  if ev.clicks == 2 then choose() end
 end
 
 local function step(d)
@@ -420,6 +434,7 @@ function M.select(items, opts, on_choice)
     enter = true,
     modal = true,
     prompt = opts.filter ~= false and { text = "", prefix = { { TEXT.filter, "PickerPrompt" } }, on_change = on_change } or nil,
+    on_click = click,
   })
   render()
   -- 포커스를 받지 못한 채 떠 있지 않게: 다음 고리에도 포커스가 이 창에 없으면 그만둔다 (사용자 키가 아닌 길로 열려 답을 기다리는 답 창이
