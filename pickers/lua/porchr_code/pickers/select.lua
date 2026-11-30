@@ -203,7 +203,8 @@ local function render()
   c.shown = list_h
   -- 커서 줄이 보이게 맨 위 줄을 고친다
   c.top = math.min(c.top, cursor)
-  while true do
+  -- 마우스로 누른 뒤(c.hold, 키·바퀴·거르는 글이 바뀌면 풀린다)는 맨 위 줄을 지킨다: 반만 보이는 여러 줄 항목을 눌러도 목록이 밀리지 않게
+  while not c.hold do
     local used = 0
     for i = c.top, cursor do used = used + #lines_of(i) end
     if used <= list_h or c.top >= cursor then break end
@@ -311,10 +312,14 @@ local function click(ev)
   local c = cur
   if not c then return end
   -- 바퀴: 보이는 줄만 그리는 창이라 커서를 그만큼 옮긴다 (엔진은 보이는 곳을 넘기지 못한다)
-  if ev.kind == "wheel" then return step(ev.button == "down" and (ev.lines or 1) or -(ev.lines or 1)) end
+  if ev.kind == "wheel" then
+    c.hold = false
+    return step(ev.button == "down" and (ev.lines or 1) or -(ev.lines or 1))
+  end
   if ev.button ~= "left" or ev.kind ~= "press" then return end
   local k = type(ev.data) == "table" and ev.data.pick
   if type(k) ~= "number" or k >= #visible(c) then return end
+  c.hold = true
   c.cursor = k
   c.pending_g = false
   moved()
@@ -369,7 +374,7 @@ end
 -- 거르는 글이 바뀌었다 (글자·BS·Ctrl+W·붙여 넣기): 커서·맨 위 줄은 처음으로
 local function on_change()
   if not cur then return end
-  cur.cursor, cur.top = 0, 0
+  cur.cursor, cur.top, cur.hold = 0, 0, false
   moved()
 end
 
@@ -454,6 +459,7 @@ local function key(lhs, f, desc)
   local k = norm(lhs)
   base[k] = true
   P.keymap.set("normal", lhs, function()
+    if cur then cur.hold = false end
     -- 이 고르기 창이 그 키를 더했으면 그것이 먼저 (opts.keys)
     if run_extra(k) then return true end
     return f()
