@@ -46,6 +46,7 @@ function M.new(spec)
   function w:open(text, keep)
     if self.opened then return self:render() end
     self.opened = true
+    self.hold = false
     if not keep then self.cursor, self.top = 0, 0 end
     P.win.open(self.buf, {
       name = self.name,
@@ -63,7 +64,7 @@ function M.new(spec)
         ellipsis = spec.ellipsis,
         on_paste = spec.on_paste,
         on_change = function()
-          w.cursor, w.top = 0, 0
+          w.cursor, w.top, w.hold = 0, 0, false
           if spec.on_change then spec.on_change(w) end
           w:render()
         end,
@@ -78,17 +79,6 @@ function M.new(spec)
     end)
   end
 
-  -- 마우스: 누른 줄의 항목으로 커서, 두 번 누르면 고르기 (Enter와 같다). 항목 줄은 그리는 쪽(render)이 줄 data에 { pick = 커서 번호 }를
-  -- 단다. 왼쪽 단추로 누를 때만
-  function click(ev)
-    if not w.opened or ev.button ~= "left" or ev.kind ~= "press" then return end
-    local k = type(ev.data) == "table" and ev.data.pick
-    if type(k) ~= "number" or k < 0 or k >= spec.count(w) then return end
-    w.cursor = k
-    w:render()
-    if ev.clicks == 2 then spec.choose(w) end
-  end
-
   local function step(d)
     local n = spec.count(w)
     if n > 0 then w.cursor = math.min(math.max(w.cursor + d, 0), n - 1) end
@@ -97,6 +87,25 @@ function M.new(spec)
   local function half()
     if w.shown == 0 then return 5 end
     return math.max(math.floor(w.shown / 2), 1)
+  end
+
+  -- 마우스: 왼쪽 단추로 누른 줄의 항목으로 커서, 두 번 누르면 고르기 (Enter와 같다), 바퀴는 커서를 옮긴다. 항목 줄은 그리는 쪽(render)이
+  -- 줄 data에 { pick = 커서 번호 }를 단다. 끌기·떼기·다른 단추는 아무것도 하지 않는다
+  function click(ev)
+    if not w.opened then return end
+    -- 바퀴: 보이는 줄만 그리는 창이라 커서를 그만큼 옮긴다 (엔진은 보이는 곳을 넘기지 못한다)
+    if ev.kind == "wheel" then
+      w.hold = false
+      return step(ev.button == "down" and (ev.lines or 1) or -(ev.lines or 1))
+    end
+    if ev.button ~= "left" or ev.kind ~= "press" then return end
+    local k = type(ev.data) == "table" and ev.data.pick
+    if type(k) ~= "number" or k < 0 or k >= spec.count(w) then return end
+    -- 누른 뒤에는 그리는 쪽이 맨 위 줄을 지킨다 (w.hold, 키를 누르면 풀린다)
+    w.hold = true
+    w.cursor = k
+    w:render()
+    if ev.clicks == 2 then spec.choose(w) end
   end
 
   -- 지우기: 지울 것이 없어도 커서는 맨 위로. 낱말은 글 받는 줄이 지운다 (on_change)
@@ -119,6 +128,7 @@ function M.new(spec)
   local function key(lhs, f, desc)
     P.keymap.set("normal", lhs, function()
       if not w.opened then return false end
+      w.hold = false
       return f()
     end, { win = w.name, hidden = true, desc = desc })
   end

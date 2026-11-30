@@ -291,18 +291,6 @@ local function choose()
   finish(r.item, r.i)
 end
 
--- 마우스: 누른 줄로 커서, 두 번 누르면 고르기 (Enter와 같다). 왼쪽 단추로 누를 때만 (끌기·떼기·다른 단추는 아무것도 하지 않는다)
-local function click(ev)
-  local c = cur
-  if not c or ev.button ~= "left" or ev.kind ~= "press" then return end
-  local k = type(ev.data) == "table" and ev.data.pick
-  if type(k) ~= "number" or k >= #visible(c) then return end
-  c.cursor = k
-  c.pending_g = false
-  moved()
-  if ev.clicks == 2 then choose() end
-end
-
 local function step(d)
   local c = cur
   if not c then return end
@@ -316,6 +304,21 @@ local function half()
   local s = cur and cur.shown or 0
   if s == 0 then return 5 end
   return math.max(math.floor(s / 2), 1)
+end
+
+-- 마우스: 왼쪽 단추로 누른 줄로 커서, 두 번 누르면 고르기 (Enter와 같다), 바퀴는 커서를 옮긴다 (끌기·떼기·다른 단추는 아무것도 하지 않는다)
+local function click(ev)
+  local c = cur
+  if not c then return end
+  -- 바퀴: 보이는 줄만 그리는 창이라 커서를 그만큼 옮긴다 (엔진은 보이는 곳을 넘기지 못한다)
+  if ev.kind == "wheel" then return step(ev.button == "down" and (ev.lines or 1) or -(ev.lines or 1)) end
+  if ev.button ~= "left" or ev.kind ~= "press" then return end
+  local k = type(ev.data) == "table" and ev.data.pick
+  if type(k) ~= "number" or k >= #visible(c) then return end
+  c.cursor = k
+  c.pending_g = false
+  moved()
+  if ev.clicks == 2 then choose() end
 end
 
 -- 지금 고르기 창 (읽기만: 시험·다른 플러그인이 무엇이 떠 있는지 본다): { prompt, cursor(1부터), rows = { { 칸, … } } }(걸러진 줄, 여럿 고르기면
