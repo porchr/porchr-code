@@ -63,8 +63,9 @@ porchr.icons.set("nerd", {
 
 -- 배경 그림 (옵션 porchr.opt.background, 사용자 init.lua에서): { transcript = 경로, input = 경로 }. PNG·GIF, 절대 경로나 ~/.
 -- 대화 창·입력창 글 아래(z = -1: 테마가 칠한 바탕 위, 글 아래)에 창 글 칸을 채우게(fit = "cover") 놓는다. 기본은 없음.
--- 사용자 init.lua는 이 플러그인 뒤에 읽으니 처음 화면 크기를 받을 때 놓는다. 글 아래 그림을 그리지 않는 곳(tmux 안,
--- porchr.image.support().under_text = false)에서도 놓아 두고 한 번 알린다 (엔진이 그리지 않는다). 다른 놓기(z·fit·상자)는
+-- 사용자 init.lua는 이 플러그인 뒤에 읽으니 처음 화면 크기를 받을 때 놓는다. 글 아래 그림을 그리지 않는 곳(그림을 못 그리는
+-- 터미널, 상대 놓기를 모르는 바깥 터미널의 tmux 안: porchr.image.support().under_text = false)에서도 놓아 두고 한 번 알린다 (엔진이
+-- 그리지 않는다). 다른 놓기(z·fit·상자)는
 -- 사용자 init.lua에서 porchr.image.place로 직접
 local ko = type(porchr.lang) == "function" and porchr.lang() == "ko"
 local bg_placed = false
@@ -87,6 +88,6 @@ porchr.on_ui("resize", function()
     end
   end
   if any and not porchr.image.support().under_text then
-    porchr.notify(ko and "배경 그림: 이 터미널(tmux 안 등)에서는 글 아래 그림을 그리지 않는다" or "Background image: this terminal (inside tmux, …) doesn't draw images under the text")
+    porchr.notify(ko and "배경 그림: 이 터미널에서는 글 아래 그림을 그리지 않는다" or "Background image: this terminal doesn't draw images under the text")
   end
 end)
