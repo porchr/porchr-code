@@ -420,11 +420,13 @@ local function open()
     winhl = { CursorLine = "TreeCursorLine" },
     tab = 4,
     on_click = function(ev)
-      -- 누른 줄로 커서 (그 창으로 포커스는 엔진이 먼저 옮긴다)
+      -- 왼쪽 단추로 누른 줄로 커서 (그 창으로 포커스는 엔진이 먼저 옮긴다), 두 번 누르면 열기 (Enter와 같다). 끌기·떼기·다른 단추는 아무것도 하지 않는다
+      if ev.button ~= "left" or ev.kind ~= "press" then return end
       if rows[ev.row + 1] then
         local old = model.cursor_index(t, rows)
         model.move_to(t, rows, ev.row + 1)
         cursor_moved(old)
+        if ev.clicks == 2 then P.action("tree.open") end
       end
     end,
   })
