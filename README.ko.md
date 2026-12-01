@@ -115,7 +115,7 @@
 - **턴 끝 줄:** Claude Code 터미널 모양 `✻ Worked for 30s · done 3:10 AM`. 설정 `lang`과 상관없이 영어 하나다 (진행 줄과 같다). 걸린 시간은 턴 시작부터 끝까지, 시각은 12시간제이고 오늘이 아니면 앞에 날짜(`Nov 17 3:10 AM`). 멈춤 `✻ Interrupted after 12s · 3:10 AM`, 에이전트 프로세스 끝남·porchr 코어 다시 뜸·오류로 끝남은 다른 말과 색, 오류 글이 있으면 ` · errors 2` (그 글은 줄을 펴면 porchr-ui가 보인다). 글 규칙은 `lua/porchr_code/transcript/model.lua`
 - **이름표:** porchr-ui의 `TurnEnd`, `TurnCancelled`, `TurnError` (porchr-ui가 턴이 끝난 까닭으로 고른다)
 - 블록 머리표·접힌 줄 글·도구 요약 줄은 porchr-ui 기본 그대로다 (porchr-ui의 아이콘 이름과 이름표: 아이콘 글리프는 `theme/`의 세트, 색은 테마). 바꾸려면 사용자 `init.lua`에서 같은 종류를 놓는다 (뒤가 이긴다)
-- **질문에 붙인 그림:** porchr-ui가 질문 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 그림을 그 질문 오른쪽 상자에 놓는다. 상자는 대화 글의 일부다 (같이 스크롤하고 글이 상자를 비켜 감긴다, 한 질문의 그림은 아래로 쌓인다). 높이 8칸, 폭은 그림 모양대로 대화 창 폭의 1/3까지. 사용자 `init.lua`의 `porchr.opt.prompt_images = { height = 12 }`로 높이를, `false`로 상자를 끈다 (한 줄은 남는다). 그림을 그리지 않는 곳(`[ui] images = "never"`, kitty graphics가 없는 터미널)에서는 놓지 않는다. tmux 안에서는 된다 (자리 글자). 보는 세션의 그림만 64개까지 읽어 둔다. 코드: `lua/porchr_code/transcript/images.lua`
+- **질문에 붙인 그림:** porchr-ui가 질문 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 그림을 그 질문 오른쪽 상자에 놓는다. 상자는 대화 글의 일부다 (같이 스크롤하고 글이 상자를 비켜 감긴다, 한 질문의 그림은 아래로 쌓인다). 질문 블록이 상자 아래 끝까지 차지해서 답은 상자 밑 한 줄 뒤에서 시작한다. 높이 4칸, 폭은 그림 모양대로 대화 창 폭의 1/3까지. 사용자 `init.lua`의 `porchr.opt.prompt_images = { height = 8 }`로 높이를, `{ clear = false }`면 답 글도 상자를 비켜 감기고(상자가 답 옆까지 내려갈 수 있다), `false`로 상자를 끈다 (한 줄은 남는다). 그림을 그리지 않는 곳(`[ui] images = "never"`, kitty graphics가 없는 터미널)에서는 놓지 않는다. tmux 안에서는 된다 (자리 글자). 보는 세션의 그림만 64개까지 읽어 둔다. 코드: `lua/porchr_code/transcript/images.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
 
 ## 고르기 창
