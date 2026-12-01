@@ -2,8 +2,11 @@
 -- 코어는 질문의 그림을 세션 폴더에 두고 기록에는 그 질문의 글 조각 뒤에 그림마다 사용자 글 조각(resource_link, file:// 주소)을 남긴다.
 -- 엔진은 사용자 블록 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 그림을 사용자 블록 오른쪽에 상자로 놓는다
 -- (float = "right", anchor = 그 조각의 seq: 대화 글에 붙어 같이 스크롤하고 글은 상자를 비켜 감긴다. 한 질문의 그림은 차례로 아래로 쌓인다).
+-- 질문 블록이 상자 아래 끝까지 차지한다 (clear: 다음 블록(답)은 상자 밑 한 줄 뒤에서. 짧은 질문의 상자가 답 옆까지 내려가 어느 질문의
+-- 그림인지 헷갈리지 않게).
 --
--- 옵션 porchr.opt.prompt_images (사용자 init.lua): false면 놓지 않는다 (엔진의 한 줄만), 표면 { height = 칸 수 } (기본 8).
+-- 옵션 porchr.opt.prompt_images (사용자 init.lua): false면 놓지 않는다 (엔진의 한 줄만), 표면 { height = 칸 수 (기본 4),
+-- clear = false (다음 블록 글도 상자를 비켜 감긴다, 기본 true) }.
 -- 상자 높이는 그 칸 수, 폭은 그림 비율대로 (칸의 픽셀 크기를 모르면 칸 높이를 폭의 두 배로 친다), 대화 창 폭의 1/3까지.
 -- 그림을 그리지 않는 터미널(porchr.image.support().mode = "none")이면 놓지 않는다 (빈 상자가 글을 밀지 않게).
 -- 보는 세션의 그림만 쥔다: 세션을 바꾸면 다른 세션 것은 치운다 (엔진이 새 세션의 지난 이벤트를 다시 보낸다). 한 번에 64개까지 (넘으면 오래된 것부터 치운다)
@@ -23,9 +26,9 @@ local function opts()
   local o = P.opt.prompt_images
   if o == false then return nil end
   if type(o) ~= "table" then o = {} end
-  local h = tonumber(o.height) or 8
+  local h = tonumber(o.height) or 4
   if h < 1 then h = 1 end
-  return { height = math.floor(h) }
+  return { height = math.floor(h), clear = o.clear ~= false }
 end
 
 -- file:// 주소 → 경로 (퍼센트 인코딩을 푼다)
@@ -77,7 +80,7 @@ P.on("user_message_chunk", function(ev)
   if not img then return end
   local info = P.image.info(img)
   local cols, rows = M.size(info.width, info.height, P.image.support().cell, o.height, area)
-  local id = P.image.place(img, { win = "transcript", float = "right", anchor = ev.seq, session = ev.sessionId, width = cols, height = rows })
+  local id = P.image.place(img, { win = "transcript", float = "right", anchor = ev.seq, session = ev.sessionId, width = cols, height = rows, clear = o.clear })
   seen[key] = true
   placed[#placed + 1] = { img = img, id = id, seq = ev.seq, session = ev.sessionId, w = info.width, h = info.height }
   while #placed > M.max do drop(1) end
