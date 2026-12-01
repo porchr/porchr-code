@@ -62,32 +62,54 @@ porchr.icons.set("nerd", {
 })
 
 -- 배경 그림 (옵션 porchr.opt.background, 사용자 init.lua에서): { transcript = 경로, input = 경로 }. PNG·GIF, 절대 경로나 ~/.
--- 대화 창·입력창 글 아래(z = -1: 테마가 칠한 바탕 위, 글 아래)에 창 글 칸을 채우게(fit = "cover") 놓는다. 기본은 없음.
+-- 대화 창·입력창 글 아래에 창 글 칸을 채우게(fit = "cover") 놓는다. 기본은 없음.
+-- z: 테마 바탕(Normal)을 칠하지 않으면(설정 [ui] transparent, 바탕 없는 테마) 바탕색이 있는 칸 밑(-1073741825)으로: 고르기·찾기 칠하기·
+-- 사용자 글 바탕이 그림 위에 보인다. 칠하면 모든 칸에 바탕색이 있어 그 밑에서는 그림이 통째로 가려지니 글 바로 밑(-1): 그때는 고르기·찾기
+-- 바탕이 그림 밑에 숨는다 (README). 테마를 바꾸면(theme.pick) 고르기 창을 닫아 포커스가 돌아올 때 다시 본다.
 -- 사용자 init.lua는 이 플러그인 뒤에 읽으니 처음 화면 크기를 받을 때 놓는다. 글 아래 그림을 그리지 않는 곳(그림을 못 그리는
 -- 터미널, 상대 놓기를 모르는 바깥 터미널의 tmux 안: porchr.image.support().under_text = false)에서도 놓아 두고 한 번 알린다 (엔진이
--- 그리지 않는다). 다른 놓기(z·fit·상자)는
--- 사용자 init.lua에서 porchr.image.place로 직접
+-- 그리지 않는다). 다른 놓기(z·fit·상자)는 사용자 init.lua에서 porchr.image.place로 직접
 local ko = type(porchr.lang) == "function" and porchr.lang() == "ko"
 local bg_placed = false
+-- 놓은 배경 그림의 놓기 번호들과 지금 z
+local bg_ids, bg_z = {}, nil
+local UNDER_BG = -1073741825
+
+local function want_z()
+  local nb = (porchr.hl.get("Normal") or {}).bg
+  return (nb == nil or nb == "none") and UNDER_BG or -1
+end
+
+-- 테마 바탕을 칠하는지가 바뀌었으면 z를 다시
+local function refresh_bg()
+  if #bg_ids == 0 then return end
+  local z = want_z()
+  if z == bg_z then return end
+  bg_z = z
+  for _, id in ipairs(bg_ids) do porchr.image.set(id, { z = z }) end
+end
+
 porchr.on_ui("resize", function()
   if bg_placed then return end
   bg_placed = true
   local bg = porchr.opt.background
   if type(bg) ~= "table" then return end
-  local any = false
+  bg_z = want_z()
   for _, win in ipairs({ "transcript", "input" }) do
     local path = bg[win]
     if type(path) == "string" and path ~= "" then
       local img, why = porchr.image.load(path)
       if img then
-        porchr.image.place(img, { win = win, z = -1, fit = "cover" })
-        any = true
+        bg_ids[#bg_ids + 1] = porchr.image.place(img, { win = win, z = bg_z, fit = "cover" })
       else
         porchr.notify(why, "warn")
       end
     end
   end
-  if any and not porchr.image.support().under_text then
+  if #bg_ids > 0 and not porchr.image.support().under_text then
     porchr.notify(ko and "배경 그림: 이 터미널에서는 글 아래 그림을 그리지 않는다" or "Background image: this terminal doesn't draw images under the text")
   end
+  -- 켤 때 테마를 정하는 것은 이 함수가 끝난 뒤에 먹을 수 있다: 곧 한 번 더 본다
+  if #bg_ids > 0 then porchr.timer.start(1, refresh_bg) end
 end)
+porchr.on_ui("focus", refresh_bg)
