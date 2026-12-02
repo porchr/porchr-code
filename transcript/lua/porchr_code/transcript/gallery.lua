@@ -7,7 +7,7 @@
 -- - 키 (조작 모양과 상관없이, 이 창에서만): ←/→ 앞·다음 그림 (끝에서는 그대로), Esc·Ctrl+O·q 닫기 (고르기 창 같은 다른 떠 있는 창과 같다).
 --   porchr-nvim 조작(porchr.style() == "nvim")이면 h/l도 (한글 상태의 ㅗ/ㅣ도)
 -- - 마우스로 창 밖을 눌러 포커스가 나가거나 보는 세션이 바뀌면 닫는다
--- - 그림을 그리지 않는 터미널(porchr.image.support().mode = "none")이면 창 대신 그 질문의 그림 파일 경로를 알린다
+-- - 그림을 그리지 않는 곳(porchr.image.support().mode = "none": 그리지 못하는 터미널, 설정 images = "never")이면 창 대신 그 질문의 그림 파일 경로를 알린다
 -- - 보는 그림 하나만 읽어 둔다 (넘기거나 닫으면 놓는다)
 local P = porchr
 local M = {}
@@ -26,7 +26,8 @@ local TEXT = {
   missing = L("파일 없음 · ", "File not found · "),
   unreadable = L("그림을 읽지 못했다: ", "Couldn't read the image: "),
   missing_mark = L(" · 파일 없음", " · file not found"),
-  paths = L("이 터미널은 그림을 그리지 않는다. 그림 파일:", "This terminal doesn't draw images. Image files:"),
+  -- 터미널이 그리지 못하거나 설정 `[ui] images = "never"`로 끈 때 (둘을 가르지 않는다)
+  paths = L("여기서는 그림을 그리지 않는다. 그림 파일:", "Images aren't drawn here. Image files:"),
   no_args = L("그림 갤러리는 질문 밑 그림 줄을 누르거나 그 줄에서 Enter로 연다", "The image gallery opens from an image line under a prompt (click it or press Enter on it)"),
   key_prev = L("갤러리: 앞 그림", "Gallery: previous image"),
   key_next = L("갤러리: 다음 그림", "Gallery: next image"),
@@ -112,13 +113,33 @@ function M.step(d)
   show()
 end
 
--- 그림을 그리지 않는 곳: 그 질문의 그림 파일 경로를 알린다
-local function notify_paths(images)
-  local lines = { TEXT.paths }
+-- 그림을 그리지 않는 곳: 그 질문의 그림 파일 경로를 알린다. 알림 창은 몇 줄만 보이니 같은 폴더면 폴더 한 번과 파일 이름을 한 줄에
+-- (질문 그림은 보통 세션 폴더 images/에 있다)
+function M.paths_text(images)
+  local function path(im) return im.path or im.uri or "?" end
+  local dir
   for _, im in ipairs(images) do
-    lines[#lines + 1] = string.format("[%s] %s%s", im.name or "?", im.path or im.uri or "?", im.missing and TEXT.missing_mark or "")
+    local d = path(im):match("^(.*/)[^/]*$") or ""
+    if dir == nil then dir = d elseif dir ~= d then dir = false end
   end
-  P.notify(table.concat(lines, "\n"))
+  local lines = { TEXT.paths }
+  if dir and dir ~= "" then
+    lines[#lines + 1] = dir
+    local names = {}
+    for _, im in ipairs(images) do
+      names[#names + 1] = string.format("[%s] %s%s", im.name or "?", path(im):sub(#dir + 1), im.missing and TEXT.missing_mark or "")
+    end
+    lines[#lines + 1] = table.concat(names, " · ")
+  else
+    for _, im in ipairs(images) do
+      lines[#lines + 1] = string.format("[%s] %s%s", im.name or "?", path(im), im.missing and TEXT.missing_mark or "")
+    end
+  end
+  return table.concat(lines, "\n")
+end
+
+local function notify_paths(images)
+  P.notify(M.paths_text(images))
 end
 
 -- 갤러리를 연다. args = { seq, session, index (1부터), images = { { name, uri, path, mime, width, height, missing } } }
