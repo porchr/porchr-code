@@ -66,7 +66,8 @@ local function status() return P.status() or {} end
 
 local function model_name(m) return m.display_name or m.value end
 
--- 거르는 글로 거른 목록. 글이 목록의 어느 값과도 같지 않으면 맨 위에 입력한 값 줄 ({ value = 글, typed = true })
+-- 거르는 글로 거른 목록. 글이 목록의 어느 값과도 같지 않으면 맨 아래에 입력한 값 줄 ({ value = 글, typed = true }): 거르다 Enter를 누르면
+-- 맞은 첫 모델로 간다 (친 글 조각이 모델 이름으로 가지 않게). 맞는 모델이 없으면 그 줄 하나
 local function rows_of(w)
   local f = C.trim(w:text())
   local lf = C.lower(f)
@@ -76,7 +77,7 @@ local function rows_of(w)
     local hay = C.lower(m.value .. " " .. (m.display_name or "") .. " " .. (m.description or ""))
     if lf == "" or hay:find(lf, 1, true) then out[#out + 1] = m end
   end
-  if f ~= "" and not exact then table.insert(out, 1, { value = f, typed = true }) end
+  if f ~= "" and not exact then out[#out + 1] = { value = f, typed = true } end
   return out
 end
 
@@ -315,7 +316,8 @@ function M.open(args)
   end
   local text = (want and not at) and want or ""
   picker:open(text)
-  picker.cursor = text ~= "" and 0 or ((at or 1) - 1)
+  -- 받은 값이 목록에 없으면 그 값(입력한 값 줄, 맨 아래)에 커서: 사용자가 그 이름을 적었다
+  picker.cursor = text ~= "" and math.max(#rows_of(picker) - 1, 0) or ((at or 1) - 1)
   picker.top = 0
   picker:render()
   local m = cursor_model(picker)
