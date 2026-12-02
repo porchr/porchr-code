@@ -1,7 +1,9 @@
 -- porchr-code transcript: 질문에 붙인 그림을 대화 창 그림 상자로 놓는다 (플러그인 API 3 porchr.image, cocozzang/porchr#30).
 -- 코어는 질문의 그림을 세션 폴더에 두고 기록에는 그 질문의 글 조각 뒤에 그림마다 사용자 글 조각(resource_link, file:// 주소)을 남긴다.
--- 엔진은 사용자 블록 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 그림을 사용자 블록 오른쪽에 상자로 놓는다
--- (float = "right", anchor = 그 조각의 seq: 대화 글에 붙어 같이 스크롤하고 글은 상자를 비켜 감긴다. 한 질문의 그림은 차례로 아래로 쌓인다).
+-- 엔진은 사용자 블록 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 질문의 첫 그림 하나를 사용자 블록 오른쪽에 상자로
+-- 놓는다 (float = "right", anchor = 그 조각의 seq: 대화 글에 붙어 같이 스크롤하고 글은 상자를 비켜 감긴다). 그림이 여럿이면 나머지는 그림 줄을
+-- 누르거나 그 줄에서 Enter로 여는 갤러리(gallery.lua)에서 본다 (cocozzang/porchr#35). 코어는 질문의 글 조각 바로 뒤에 그림 조각을 seq가 이어지게
+-- 남긴다: 바로 앞 seq가 그림 조각이 아닌 그림 조각이 그 질문의 첫 그림이다.
 -- 질문 블록이 상자 아래 끝까지 차지한다 (clear: 다음 블록(답)은 상자 밑 한 줄 뒤에서. 짧은 질문의 상자가 답 옆까지 내려가 어느 질문의
 -- 그림인지 헷갈리지 않게).
 --
@@ -19,6 +21,8 @@ M.max = 64
 local placed = {}
 -- "세션:seq" → true (같은 이벤트를 다시 받으면 두 번 놓지 않는다)
 local seen = {}
+-- 세션 → 마지막으로 받은 그림 조각의 seq (그 질문의 첫 그림 가리기)
+local last_link = {}
 -- 대화 창 폭 (on_ui win, 처음 받기 전에는 80)
 local area = 80
 
@@ -66,12 +70,15 @@ local function drop(i)
 end
 
 P.on("user_message_chunk", function(ev)
-  local o = opts()
   local c = type(ev.payload) == "table" and ev.payload.content
-  if not o or type(c) ~= "table" or c.type ~= "resource_link" then return end
+  if type(c) ~= "table" or c.type ~= "resource_link" then return end
   if type(c.mimeType) ~= "string" or not c.mimeType:match("^image/") then return end
-  if not M.drawable() then return end
-  local key = tostring(ev.sessionId) .. ":" .. tostring(ev.seq)
+  local sid = tostring(ev.sessionId)
+  local first = last_link[sid] ~= ev.seq - 1
+  last_link[sid] = ev.seq
+  local o = opts()
+  if not o or not first or not M.drawable() then return end
+  local key = sid .. ":" .. tostring(ev.seq)
   if seen[key] then return end
   local path = M.path_of(c.uri)
   if not path then return end
