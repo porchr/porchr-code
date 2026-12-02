@@ -11,6 +11,8 @@
 -- - 폴더 골라 새 세션 "session_folder"(session.new_folder, folder.lua: 폴더는 porchr.fs로 읽는다)·에이전트 세션 이어받기 "session_adopt"
 --   (session.adopt, adopt.lua: 목록은 porchr.fetch("agent_sessions"), 이어받기는 porchr.action("session.adopt_id"), 충돌 창은 엔진 확인 창
 --   session.adopt_conflict). 이 플러그인이 없으면 그 창들도 없다 (그 키는 등록한 플러그인이 없다고 알린다)
+-- - 모델·effort·권한 모드 창 "session_spec"(session.spec, spec.lua): porchr.models()·porchr.status().spec을 그리고 정하면
+--   porchr.action("session.spec.set")으로 코어에. 엔진이 입력창 /model·/effort를 이 동작으로 돌린다. 이 플러그인이 없으면 이 창도 없다
 -- - 처음 실행 창 "setup" (setup.lua): 엔진이 연 창을 porchr.setup.get()으로 읽어 그리고 porchr.setup.claim으로 맡는다. 답은 porchr.setup.answer로
 --   (엔진이 지킨다). 이 플러그인이 없거나 고장 나면 엔진이 최소판 처음 실행 창을 띄운다
 --
@@ -30,5 +32,6 @@ local M = {
   folder = require("porchr_code.pickers.folder"),
   adopt = require("porchr_code.pickers.adopt"),
   setup = require("porchr_code.pickers.setup"),
+  spec = require("porchr_code.pickers.spec"),
 }
 return M
