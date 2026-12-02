@@ -161,8 +161,19 @@ function M.header_left(c, now)
   local s = c.status
   local text = "HeaderText"
   local v = {}
+  -- 세션 spec: 에이전트가 받아들였지만 다르게 알린 칸은 spec 값을 옆에 (porchr는 다시 덮어쓰지 않는다)
+  local sp = s.spec or {}
   local m = s.model_name or s.model
-  if m then v[#v + 1] = part(8, { { "[" .. m .. "]", "HeaderTitle" } }) end
+  if m then
+    local spans = { { "[" .. m .. "]", "HeaderTitle" } }
+    if sp.model_differs and sp.model then
+      local short = { spans[1] }
+      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, sp.model_name or sp.model), "HeaderSpecDiffers" }
+      v[#v + 1] = part(8, spans, { spans = short, keep = 8 })
+    else
+      v[#v + 1] = part(8, spans)
+    end
+  end
   local cwd = s.cwd or ""
   local folder = cwd:match("([^/]+)/*$") or cwd
   if folder ~= "" then v[#v + 1] = part(3, { { folder, text } }) end
@@ -203,7 +214,18 @@ function M.header_left(c, now)
   end
   -- effort: 에이전트가 알린 값만. 모델을 아직 모르면 기다린다 (effort는 모델의 값이다)
   if s.model and s.effort then
-    v[#v + 1] = part(5, { { "eff ", text }, { s.effort, M.effort_hl(s.effort) } })
+    local spans = { { "eff ", text }, { s.effort, M.effort_hl(s.effort) } }
+    if sp.effort_differs and sp.effort then
+      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, sp.effort), "HeaderSpecDiffers" }
+    end
+    v[#v + 1] = part(5, spans)
+  end
+  -- 턴 중에 바꿔 턴 끝에 보낼 spec
+  if sp.pending and (sp.model or sp.effort) then
+    local bits = {}
+    if sp.model then bits[#bits + 1] = sp.model_name or sp.model end
+    if sp.effort then bits[#bits + 1] = "eff " .. sp.effort end
+    v[#v + 1] = part(6, { { string.format(c.text.spec_pending, table.concat(bits, " · ")), "HeaderSpecPending" } })
   end
   return v
 end
