@@ -28,6 +28,7 @@ local TEXT = {
   -- 세션 spec: 에이전트가 받아들였지만 다르게 알린 값 (경고 표시), 턴 끝에 바뀔 값이 있다
   spec_differs = L("⚠ 알린 값 %s", "⚠ reported %s"),
   spec_pending = L("턴 끝에 바뀜", "changes at turn end"),
+  spec_none = L("없음", "none"),
   background_count = L("백그라운드 %d", "%d background"),
   background_tools = L("도구 %d", "%d tools"),
   background_tokens = L("토큰 %s", "%s tokens"),
@@ -252,6 +253,8 @@ local function context(st)
   return {
     state = st,
     status = s,
+    -- 에이전트가 알린 모델 목록 (spec 모델로 돌고 있나를 맞댄다)
+    models = P.models() or {},
     usage = P.usage() or {},
     sessions = sessions,
     search = st.search,

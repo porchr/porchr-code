@@ -156,6 +156,18 @@ end
 local function part(keep, spans, short) return { keep = keep, spans = spans, short = short } end
 local function part_width(p) return spans_width(p.spans) end
 
+-- 에이전트가 spec 모델로 돌고 있나: 알린 모델 id가 spec 값이거나 그 값이 가리키는 모델 id (목록 porchr.models()의 resolved_model).
+-- 알린 id 끝의 `[1m]` 같은 꼬리는 떼고 맞댄다
+function M.runs_spec(s, models, value)
+  if not s.model or not value then return false end
+  local id = s.model:gsub("%[[^%]]*%]$", "")
+  if value == s.model or value == id then return true end
+  for _, m in ipairs(models or {}) do
+    if m.value == value then return m.resolved_model ~= nil and (m.resolved_model == id or m.resolved_model == s.model) end
+  end
+  return false
+end
+
 -- 왼쪽 (사용자 Claude Code 상태줄과 같은 차례·색): [모델] | 폴더 | 브랜치 | ctx | ses | wk | eff. 모르는 칸은 빠진다
 function M.header_left(c, now)
   local s = c.status
@@ -165,9 +177,10 @@ function M.header_left(c, now)
   -- 에이전트가 받아들였지만 다르게 알린 칸은 경고 표시와 알린 값을 옆에 (porchr는 다시 덮어쓰지 않는다)
   local sp = s.spec or {}
   local reported = s.model_name or s.model
-  -- 에이전트가 spec 모델로 돌고 있으면(다르지 않고 턴 끝을 기다리지 않는다) 그 CLI가 알린 표시 이름: 별칭 `default`도 지금 모델 이름으로
+  -- 에이전트가 spec 모델로 돌고 있으면(알린 모델이 그 값이고 다르다는 표시가 없다) 그 CLI가 알린 표시 이름: 별칭 `default`도 지금 모델
+  -- 이름으로. 아직 가지 않은 spec(띄우기 전, 다음에 띄울 때, 턴 끝, 막 보냄)은 spec 값의 이름
   local m = reported
-  if sp.model and (sp.pending or sp.model_differs or not reported) then m = sp.model_name or sp.model end
+  if sp.model and (sp.model_differs or not M.runs_spec(s, c.models, sp.model)) then m = sp.model_name or sp.model end
   if m then
     local spans = { { "[" .. m .. "]", "HeaderTitle" } }
     if sp.model and sp.model_differs and reported then
@@ -220,14 +233,15 @@ function M.header_left(c, now)
   local effort = sp.effort or (s.model and s.effort)
   if effort then
     local spans = { { "eff ", text }, { effort, M.effort_hl(effort) } }
-    if sp.effort and sp.effort_differs and s.effort then
-      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, s.effort), "HeaderSpecDiffers" }
+    -- 다르게 알렸다: 알린 effort가 없어도 (effort를 받지 않는 모델) 그렇다고
+    if sp.effort and sp.effort_differs then
+      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, s.effort or c.text.spec_none), "HeaderSpecDiffers" }
     end
     v[#v + 1] = part(5, spans)
   end
   -- 턴 중에 바꿔 턴 끝에 보낼 spec: 위 값은 아직 에이전트에 가지 않았다
   if sp.pending and (sp.model or sp.effort) then
-    v[#v + 1] = part(6, { { c.text.spec_pending, "HeaderSpecPending" } })
+    v[#v + 1] = part(4, { { c.text.spec_pending, "HeaderSpecPending" } })
   end
   return v
 end
