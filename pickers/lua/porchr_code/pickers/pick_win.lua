@@ -5,9 +5,11 @@
 -- pick_win.new(spec) → 창: spec = { name, prefix(거르는 줄 머리 글), ellipsis(넘쳐 앞을 자르면 …), text(키 설명 글 표), count() → 줄 수,
 --   render(w)(줄·자리를 그린다),
 --   choose(w)(Enter), cancel(w)(Esc·Ctrl+O·포커스가 나갔다·보는 세션이 바뀌었다: 창은 닫혔다), on_change(w)(거르는 글이 바뀌었다),
---   on_paste(글) → 글(붙여 넣은 글을 넣기 전에 다듬는다: 엔진 글 받는 줄의 on_paste), keys = { [키] = fn(w) }(창 안 키를 더한다) }
+--   on_paste(글) → 글(붙여 넣은 글을 넣기 전에 다듬는다: 엔진 글 받는 줄의 on_paste), keys = { [키] = fn(w) }(창 안 키를 더한다. false를
+--   돌려주면 그 키는 거르는 글로), browse(거르기 줄이 없을 때 j k gg G로 움직이고 q로 닫는다: select.lua의 filter = false와 같은 키) }
 -- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
---   w.last_text(닫을 때의 거르는 글)·w:set_text(t)·w:render()
+--   w.last_text(닫을 때의 거르는 글)·w:set_text(t)·w:render()·w.filter(거르기 줄이 있나, 기본 true: 열기 전에 정한다)·w:set_filter(on)
+--   (열린 채로 거르기 줄을 켜고 끈다. 끄면 거르는 글은 지운다)
 local P = porchr
 local C = require("porchr_code.pickers.common")
 
@@ -17,12 +19,15 @@ local M = {}
 M.Z = 100
 
 function M.new(spec)
-  local w = { cursor = 0, top = 0, shown = 0, name = spec.name, buf = P.buf.create(), opened = false }
+  local w = { cursor = 0, top = 0, shown = 0, name = spec.name, buf = P.buf.create(), opened = false, filter = true }
   local T = spec.text
   local click
 
   function w:is_open() return self.opened end
-  function w:text() return P.win.get_prompt(self.name) or "" end
+  function w:text()
+    if not self.filter then return "" end
+    return P.win.get_prompt(self.name) or ""
+  end
   function w:render() if self.opened then spec.render(self) end end
 
   function w:close()
@@ -43,10 +48,33 @@ function M.new(spec)
     self.cursor, self.top = 0, 0
   end
 
+  -- 거르기 줄 (글 받는 줄)
+  local function prompt(text)
+    return {
+      text = text or "",
+      prefix = { { spec.prefix, "PickerPrompt" } },
+      ellipsis = spec.ellipsis,
+      on_paste = spec.on_paste,
+      on_change = function()
+        w.cursor, w.top, w.hold = 0, 0, false
+        if spec.on_change then spec.on_change(w) end
+        w:render()
+      end,
+    }
+  end
+
+  function w:set_filter(on)
+    on = on and true or false
+    if self.filter == on then return end
+    self.filter = on
+    if self.opened then P.win.set_config(self.name, { prompt = on and prompt("") or false }) end
+  end
+
   function w:open(text, keep)
     if self.opened then return self:render() end
     self.opened = true
     self.hold = false
+    self.pending_g = nil
     if not keep then self.cursor, self.top = 0, 0 end
     P.win.open(self.buf, {
       name = self.name,
@@ -58,17 +86,7 @@ function M.new(spec)
       enter = true,
       modal = true,
       on_click = function(ev) click(ev) end,
-      prompt = {
-        text = text or "",
-        prefix = { { spec.prefix, "PickerPrompt" } },
-        ellipsis = spec.ellipsis,
-        on_paste = spec.on_paste,
-        on_change = function()
-          w.cursor, w.top, w.hold = 0, 0, false
-          if spec.on_change then spec.on_change(w) end
-          w:render()
-        end,
-      },
+      prompt = self.filter and prompt(text) or nil,
     })
     self:render()
     -- 포커스를 받지 못한 채 떠 있지 않게: 다음 고리에도 포커스가 이 창에 없으면 그만둔다 (사용자 키가 아닌 길로 열려 답을 기다리는 답 창이
@@ -111,6 +129,7 @@ function M.new(spec)
   -- 지우기: 지울 것이 없어도 커서는 맨 위로. 낱말은 글 받는 줄이 지운다 (on_change)
   local function erase(how)
     return function()
+      if not w.filter then return true end
       local t = w:text()
       if t == "" then
         w.cursor, w.top = 0, 0
@@ -125,11 +144,14 @@ function M.new(spec)
     end
   end
 
+  -- 창 안 키: f(g)의 g는 바로 앞 키가 gg의 첫 g였나 (다른 키를 누르면 풀린다)
   local function key(lhs, f, desc)
     P.keymap.set("normal", lhs, function()
       if not w.opened then return false end
       w.hold = false
-      return f()
+      local g = w.pending_g
+      w.pending_g = nil
+      return f(g)
     end, { win = w.name, hidden = true, desc = desc })
   end
   key("<Esc>", cancel, T.key_close)
@@ -155,6 +177,26 @@ function M.new(spec)
   key("<C-w>", erase("word"), T.key_erase_word)
   key("<C-c>", erase("all"), T.key_erase_all)
   for k, f in pairs(spec.keys or {}) do key(k, function() return f(w) end, T.key_extra) end
+  -- 거르기 줄이 없는 창: j k gg G로 움직이고 q로 닫는다 (두벌식 자모는 같은 자리 영문 키). 거르기 줄이 있으면 그 글자는 거르는 글
+  if spec.browse then
+    local function browse(f)
+      return function(g)
+        if w.filter then return false end
+        f(g)
+        return true
+      end
+    end
+    for _, k in ipairs({ "j", "ㅓ" }) do key(k, browse(function() step(1) end), T.key_next) end
+    for _, k in ipairs({ "k", "ㅏ" }) do key(k, browse(function() step(-1) end), T.key_prev) end
+    key("G", browse(function() step(math.huge) end), T.key_last)
+    for _, k in ipairs({ "g", "ㅎ" }) do
+      key(k, browse(function(g)
+        if g then return step(-math.huge) end
+        w.pending_g = true
+      end), T.key_gg)
+    end
+    for _, k in ipairs({ "q", "ㅂ" }) do key(k, browse(cancel), T.key_close) end
+  end
 
   -- 포커스가 창을 나가면(마우스로 밖을 눌렀다) 그만둔다
   P.on_ui("focus", function()
