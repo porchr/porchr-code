@@ -16,6 +16,9 @@
 -- - ↑↓ 모델, ←→ 커서 모델의 effort (그 모델이 받는 것만), Tab·Shift+Tab 권한 모드, Enter 정하기 (porchr.action("session.spec.set")),
 --   Esc 닫기. 바꾼 칸만 보낸다: 모델은 커서를 옮겼거나 값을 받아 연 때, effort는 ←→를 눌렀거나 값을 받아 연 때, 권한은 바꿨을 때
 -- - 코어의 답: 맞으면 닫는다 (턴 중이면 코어가 턴 끝에 보낸다: 머리줄에 "턴 끝에 바뀜"). 거절이면 엔진이 알리고 창은 남아 그 글을 보인다
+-- - 에이전트 CLI 상태(porchr.agents())가 로그인 안 됨이면 창 전체가 로그인 안내다 (로그인 전에는 모델·effort·권한을 고르는 뜻이 없다):
+--   Enter는 로그인(동작 agent.login), 셸에서는 porchr login. 열 때 코어에 로그인을 다시 묻는다(fetch agent_check): 그사이 로그인했으면
+--   목록으로 바뀐다. CLI를 찾지 못했으면 창 전체가 그 안내다. 상태를 모르면(확인 전, 옛 코어) 지금처럼 목록
 local P = porchr
 local C = require("porchr_code.pickers.common")
 local pick_win = require("porchr_code.pickers.pick_win")
@@ -61,6 +64,19 @@ local TEXT = {
   key_erase_word = L("모델 창: 거르는 글 낱말 지우기", "Model window: erase a filter word"),
   key_erase_all = L("모델 창: 거르는 글 모두 지우기", "Model window: clear the filter"),
   key_extra = L("모델 창: effort·권한 고르기, 고정 판, 거르기 줄", "Model window: choose effort·permission, pinned versions, filter line"),
+  -- 로그인 안 됨·CLI 없음 안내 (창 전체)
+  login_title = L("%s에 로그인하지 않았다", "%s is not logged in"),
+  login_body = L("로그인한 뒤에 모델·effort·권한을 고른다", "Log in first, then choose the model, effort and permission"),
+  login_enter = L("Enter  로그인", "Enter  log in"),
+  login_key = L(" (%s)", " (%s)"),
+  login_shell = L("셸에서: porchr login", "In a shell: porchr login"),
+  login_checking = L("로그인을 다시 보는 중…", "Checking the login again…"),
+  missing_title = L("%s(%s)를 찾지 못했다", "Couldn't find %s (%s)"),
+  missing_body = L("설치했는지, 코어의 PATH에 있는지 확인", "Check that it is installed and on the core's PATH"),
+  hint_login = L("Enter 로그인 · Esc 닫기", "Enter log in · Esc close"),
+  hint_login_nvim = L("Enter 로그인 · q 닫기", "Enter log in · q close"),
+  hint_missing = L("Esc 닫기", "Esc close"),
+  hint_missing_nvim = L("q 닫기", "q close"),
 }
 
 -- 권한 모드: Claude Code 터미널의 Shift+Tab 차례 (`default`는 그 CLI가 받는 이름 manual. 받지 않는 모드면 코어가 거절 글을 돌려준다)
@@ -86,8 +102,9 @@ local function effort_hl(level)
   return "EffortMax"
 end
 
--- 에이전트 이름 머리 줄
+-- 에이전트 이름 머리 줄, 안내 글의 CLI 이름
 local AGENT_NAME = { claude = "Claude" }
+local CLI_NAME = { claude = "Claude Code" }
 
 local M = { text = TEXT, permission_modes = PERMISSION_MODES }
 
@@ -109,6 +126,19 @@ local function models() return P.models() or {} end
 local function status() return P.status() or {} end
 
 local function model_name(m) return m.display_name or m.value end
+
+-- 보는 세션의 에이전트와 그 CLI 상태 (porchr.agents(): 모르면 nil)
+local function agent_of() return status().agent or "claude" end
+local function agent_status() return (P.agents() or {})[agent_of()] end
+
+-- 창 전체를 안내로 바꿀 까닭: "missing"(CLI를 찾지 못함)·"login"(로그인 안 됨)·nil(목록)
+function M.guide()
+  local a = agent_status()
+  if not a then return nil end
+  if a.found == false then return "missing" end
+  if a.login == false then return "login" end
+  return nil
+end
 
 -- 고정 판: 값이 곧 그 CLI가 알린 모델 id (모델 id를 모르면 별칭처럼 늘 보인다)
 local function pinned(m) return m.resolved_model ~= nil and m.value == m.resolved_model end
@@ -246,6 +276,8 @@ local function model_line(m, selected, current, width, name_w)
 end
 
 local function hint()
+  if st.guide == "login" then return NVIM and TEXT.hint_login_nvim or TEXT.hint_login end
+  if st.guide == "missing" then return NVIM and TEXT.hint_missing_nvim or TEXT.hint_missing end
   if st.sending then return TEXT.sending end
   if not NVIM then return TEXT.hint end
   return M.picker.filter and TEXT.hint_nvim_filter or TEXT.hint_nvim
@@ -257,8 +289,12 @@ picker = pick_win.new({
   prefix = TEXT.filter,
   text = TEXT,
   browse = NVIM,
-  count = function(w) return #rows_of(w) end,
+  count = function(w)
+    if st.guide then return 0 end
+    return #rows_of(w)
+  end,
   render = function(w)
+    if st.guide then return M.render_guide(w) end
     local sw, sh = C.screen()
     local width = math.min(math.max(sat(sw - 4), 24), 100)
     local inner = sat(width - 4)
@@ -315,6 +351,13 @@ picker = pick_win.new({
     })
   end,
   choose = function(w)
+    if st.guide then
+      -- 로그인: 창을 닫고 엔진 동작 (화면을 넘겨 porchr login을 띄운다)
+      local login = st.guide == "login"
+      w:close()
+      if login then P.action("agent.login") end
+      return
+    end
     if st.sending then return end
     local m = cursor_model(w)
     local s = status()
@@ -356,6 +399,7 @@ picker = pick_win.new({
       local function browse(f)
         return function(w)
           if w.filter then return false end
+          if st.guide then return true end
           f(w)
           return true
         end
@@ -372,6 +416,7 @@ M.picker = picker
 
 -- effort를 커서 모델이 받는 것 가운데 한 칸 옮긴다 (고른 것이 없거나 받지 않는 값이면 지금 값에서, 없으면 첫 칸부터)
 function M.step_effort(w, d)
+  if st.guide then return end
   local m = cursor_model(w)
   local lv = levels(m)
   if #lv == 0 then return end
@@ -385,6 +430,7 @@ function M.step_effort(w, d)
 end
 
 function M.step_permission(w, d)
+  if st.guide then return end
   local i = has(PERMISSION_MODES, st.perm) or 0
   i = ((i - 1 + d) % #PERMISSION_MODES) + 1
   st.perm = PERMISSION_MODES[i]
@@ -401,11 +447,48 @@ end
 
 -- 거르기 줄 켜기·끄기 (끄면 거르는 글은 지운다. 커서는 같은 모델에: 거르다 찾은 고정 판이면 감춰도 그 줄은 남긴다)
 function M.toggle_filter(w)
+  if st.guide then return end
   local m = cursor_model(w)
   if m and not m.typed and w.filter then st.keep[m.value] = true end
   w:set_filter(not w.filter)
   place_cursor(w, m and m.value)
   w:render()
+end
+
+-- 안내 창: 로그인 안 됨·CLI 없음 (거르기 줄 없이, 글은 창 폭에 감는다)
+function M.render_guide(w)
+  local sw, sh = C.screen()
+  local width = math.min(math.max(sat(sw - 4), 24), 72)
+  local inner = sat(width - 4)
+  local a = agent_status() or {}
+  local agent = agent_of()
+  local name = CLI_NAME[agent] or agent
+  local out = {}
+  local function para(text, hl)
+    for _, l in ipairs(P.str.wrap(text, math.max(inner, 1))) do out[#out + 1] = { { l, hl } } end
+  end
+  if st.guide == "missing" then
+    para(string.format(TEXT.missing_title, name, a.command or agent), "SpecDiffers")
+    para(TEXT.missing_body)
+  else
+    para(string.format(TEXT.login_title, name), "SpecDiffers")
+    para(TEXT.login_body)
+    out[#out + 1] = { { "" } }
+    local k = P.keymap.lookup("agent.login")
+    para(TEXT.login_enter .. (k and string.format(TEXT.login_key, k) or ""))
+    para(TEXT.login_shell, "Dim")
+    if st.checking then para(TEXT.login_checking, "Dim") end
+  end
+  out[#out + 1] = { { "" } }
+  if st.error then para(st.error, "SpecDiffers") end
+  out[#out + 1] = { { trunc(hint(), inner), "FloatHint" } }
+  w.shown = 1
+  P.buf.set_lines(w.buf, out)
+  local h = math.min(#out + 2, sh)
+  P.win.set_config(w.name, {
+    float = { relative = "screen", row = math.floor(sat(sh - h) / 2), col = math.floor(sat(sw - width) / 2), width = width, height = h, zindex = pick_win.Z },
+    title = { { TEXT.title } },
+  })
 end
 
 local seq = 0
@@ -414,8 +497,28 @@ function M.open(args)
   local s = status()
   local sp = s.spec or {}
   seq = seq + 1
+  local guide = M.guide()
+  if guide then
+    -- 창 전체를 안내로. 로그인 안 됨이면 그사이 로그인했는지 코어에 다시 묻는다 (로그인했으면 상태가 바뀌어 목록으로 바뀐다)
+    st = { id = seq, args = args, guide = guide, keep = {}, checking = guide == "login" }
+    picker.filter = false
+    picker:open("")
+    picker.top, picker.cursor = 0, 0
+    picker:render()
+    if guide == "login" then
+      local opened = st.id
+      P.fetch("agent_check", { agent = agent_of() }, function(ok, v)
+        if st.id ~= opened then return end
+        st.checking = false
+        if not ok then st.error = type(v) == "string" and v or nil end
+        picker:render()
+      end)
+    end
+    return
+  end
   st = {
     id = seq,
+    args = args,
     args_model = args.model,
     effort = args.effort or sp.effort or s.effort,
     effort_touched = args.effort ~= nil,
@@ -467,5 +570,14 @@ end, { desc = L("모델·effort·권한 모드 (세션 spec)", "Model·effort·p
 
 -- spec·알린 값이 바뀌면 다시 그린다 (권한 모드의 처음 값은 연 때 것)
 P.on_ui("status", function() picker:render() end)
+
+-- 에이전트 CLI 상태가 바뀌면: 안내와 목록이 바뀌어야 하면 받은 인자 그대로 다시 연다 (로그인했다 → 목록, 로그인 안 됨을 알렸다 → 안내)
+P.on_ui("agents", function()
+  if not picker:is_open() then return end
+  if M.guide() == st.guide then return picker:render() end
+  local args = st.args
+  picker:close()
+  M.open(args)
+end)
 
 return M
