@@ -34,7 +34,8 @@ local TEXT = {
     "No model list yet: it comes once the agent starts. Ctrl+F and type a name to pass it as is"),
   none = L("맞는 모델이 없다", "No matching models"),
   pinned = L("고정 판", "Pinned versions"),
-  pinned_more = NVIM and L("+ 고정 판 %d개 (H)", "+ %d pinned versions (H)") or L("+ 고정 판 %d개 (글자로 찾기)", "+ %d pinned versions (type to find)"),
+  pinned_more = L("+ 고정 판 %d개 (H)", "+ %d pinned versions (H)"),
+  pinned_more_typed = L("+ 고정 판 %d개 (글자로 찾기)", "+ %d pinned versions (type to find)"),
   effort = L("effort", "effort"),
   effort_none = L("이 모델은 effort를 받지 않는다", "This model takes no effort"),
   effort_unset = L("(고르지 않음)", "(not chosen)"),
@@ -93,6 +94,12 @@ local M = { text = TEXT, permission_modes = PERMISSION_MODES }
 P.hl.set("SpecDiffers", { link = "Warn", default = true })
 P.hl.set("SpecLabel", { link = "Dim", default = true })
 P.hl.set("SpecAgent", { link = "PickerPrompt", bold = true, default = true })
+-- 머리줄(statusline)과 같은 이름표: 그 플러그인을 꺼도 이 창의 색이 남게 같은 기본값 (테마·사용자가 정한 것을 덮지 않는다)
+for name, link in pairs({ EffortLow = "Dim", EffortMedium = "Normal", EffortHigh = "Warn", EffortMax = "Ok",
+  PermissionDefault = "Dim", PermissionAuto = "Warn", PermissionPlan = "Accent", PermissionAcceptEdits = "Info" }) do
+  P.hl.set(name, { link = link, default = true })
+end
+P.hl.set("PermissionDanger", { link = "Error", bold = true, default = true })
 
 -- 창이 열린 동안의 고른 것: 받은 인자, 처음 커서 모델, effort(고른 값·눌렀나), 권한(처음·지금), 감춰도 보일 고정 판, 고정 판을 보이나,
 -- 보내는 중, 거절 글
@@ -120,7 +127,8 @@ local function view_of(w)
       if pinned(m) then pins[#pins + 1] = m else aliases[#aliases + 1] = m end
     end
   end
-  local all = st.show_pinned or f ~= ""
+  -- 별칭이 하나도 없는 목록이면 고정 판을 감추지 않는다 (감출 까닭이 없다)
+  local all = st.show_pinned or f ~= "" or #aliases == 0
   local rows, lines, hidden = {}, {}, 0
   local function add(m)
     rows[#rows + 1] = m
@@ -135,7 +143,11 @@ local function view_of(w)
   for _, m in ipairs(pins) do
     if all or st.keep[m.value] then add(m) else hidden = hidden + 1 end
   end
-  if hidden > 0 then lines[#lines + 1] = { head = { { "  " .. string.format(TEXT.pinned_more, hidden), "Dim" } } } end
+  if hidden > 0 then
+    -- H는 거르기 줄이 없을 때만 (거르기 줄이 있으면 글자로 찾는다)
+    local more = (NVIM and not w.filter) and TEXT.pinned_more or TEXT.pinned_more_typed
+    lines[#lines + 1] = { head = { { "  " .. string.format(more, hidden), "Dim" } } }
+  end
   if f ~= "" and not exact then add({ value = f, typed = true }) end
   return rows, lines
 end
