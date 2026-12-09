@@ -492,7 +492,9 @@ function M.render_guide(w)
 end
 
 local seq = 0
-function M.open(args)
+-- `recheck == false`: 상태가 바뀌어 다시 열 때 (코어에 로그인을 또 묻지 않는다: 확인 결과와 CLI가 알린 로그인이 서로 다르면 묻고 바뀌기를
+-- 되풀이한다)
+function M.open(args, recheck)
   args = args or {}
   local s = status()
   local sp = s.spec or {}
@@ -500,12 +502,12 @@ function M.open(args)
   local guide = M.guide()
   if guide then
     -- 창 전체를 안내로. 로그인 안 됨이면 그사이 로그인했는지 코어에 다시 묻는다 (로그인했으면 상태가 바뀌어 목록으로 바뀐다)
-    st = { id = seq, args = args, guide = guide, keep = {}, checking = guide == "login" }
+    st = { id = seq, args = args, guide = guide, keep = {}, checking = guide == "login" and recheck ~= false }
     picker.filter = false
     picker:open("")
     picker.top, picker.cursor = 0, 0
     picker:render()
-    if guide == "login" then
+    if st.checking then
       local opened = st.id
       P.fetch("agent_check", { agent = agent_of() }, function(ok, v)
         if st.id ~= opened then return end
@@ -577,7 +579,7 @@ P.on_ui("agents", function()
   if M.guide() == st.guide then return picker:render() end
   local args = st.args
   picker:close()
-  M.open(args)
+  M.open(args, false)
 end)
 
 return M
