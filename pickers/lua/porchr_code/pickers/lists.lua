@@ -81,6 +81,11 @@ local TEXT = {
   created = L("만든 때", "Created"),
   state = L("상태", "State"),
   model = L("모델 · effort", "Model · effort"),
+  -- 세션 spec (porchr가 넘기는 모델·effort와 정한 곳)
+  spec = L("spec", "Spec"),
+  spec_origin = { session = L("세션", "session"), config = L("설정 파일", "config file") },
+  spec_pending = L("턴 끝에 바뀜", "changes when the turn ends"),
+  spec_differs = L("알린 값과 다름", "reported otherwise"),
   permission_mode = L("권한 모드", "Permission mode"),
   mode_cli = L("(CLI 자기 설정)", "(the CLI's own setting)"),
   login = L("로그인", "Login"),
@@ -507,6 +512,17 @@ function M.info_rows(s, by, status, st)
     add(TEXT.model, model, model)
   else
     add(TEXT.model, TEXT.none, nil)
+  end
+  -- 세션 spec: porchr가 넘기는 모델·effort와 정한 곳 (머리줄은 값만 보인다)
+  local sp = status.spec
+  if sp and (sp.model or sp.effort) then
+    local function origin(o) return o and (TEXT.spec_origin[o] or o) or "-" end
+    local bits = {}
+    if sp.model then bits[#bits + 1] = (sp.model_name or sp.model) .. " (" .. origin(sp.model_origin) .. ")" end
+    if sp.effort then bits[#bits + 1] = "effort " .. sp.effort .. " (" .. origin(sp.effort_origin) .. ")" end
+    if sp.pending then bits[#bits + 1] = TEXT.spec_pending end
+    if sp.model_differs or sp.effort_differs then bits[#bits + 1] = TEXT.spec_differs end
+    add(TEXT.spec, table.concat(bits, " · "), sp.model or sp.effort)
   end
   token_rows(s, by, add)
   local mode = status.permission_mode or status.requested_mode or s.permission_mode

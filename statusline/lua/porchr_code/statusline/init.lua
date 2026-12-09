@@ -25,9 +25,10 @@ local TEXT = {
   input = L("입력", "Input"),
   disconnected = L("[코어와 연결 끊김]", "[Disconnected from the core]"),
   sub_of = L("%s의 sub", "sub of %s"),
-  -- 세션 spec: 받아들였지만 다르게 알린 칸의 spec 값, 턴 끝에 바뀔 값
-  spec_differs = L("(spec %s)", "(spec %s)"),
-  spec_pending = L("턴 끝에 → %s", "at turn end → %s"),
+  -- 세션 spec: 에이전트가 받아들였지만 다르게 알린 값 (경고 표시), 턴 끝에 바뀔 값이 있다
+  spec_differs = L("⚠ 알린 값 %s", "⚠ reported %s"),
+  spec_pending = L("턴 끝에 바뀜", "changes at turn end"),
+  spec_none = L("없음", "none"),
   background_count = L("백그라운드 %d", "%d background"),
   background_tools = L("도구 %d", "%d tools"),
   background_tokens = L("토큰 %s", "%s tokens"),
@@ -97,8 +98,8 @@ hl("EffortLow", { link = "Dim" })                   -- effort low / medium / hig
 hl("EffortMedium", { link = "HeaderText" })
 hl("EffortHigh", { link = "Warn" })
 hl("EffortMax", { link = "Ok" })
-hl("HeaderSpecDiffers", { link = "Warn" })          -- 에이전트가 받아들였지만 spec과 다르게 알린 모델·effort의 spec 값
-hl("HeaderSpecPending", { link = "Info" })          -- 턴 끝에 바뀔 spec
+hl("HeaderSpecDiffers", { link = "Warn" })          -- 에이전트가 받아들였지만 spec과 다르게 알린 모델·effort (경고 표시와 알린 값)
+hl("HeaderSpecPending", { link = "Info" })          -- spec이 턴 끝에 바뀐다
 hl("SearchWrap", { link = "Warn", bold = true })    -- 찾기가 끝에서 돌았다 (W)
 hl("HeaderButton", { link = "Dim" })                -- 트리·보드 켜기 버튼 (닫혀 있을 때)
 hl("HeaderButtonOn", { link = "Accent" })           -- 열려 있을 때
@@ -252,6 +253,8 @@ local function context(st)
   return {
     state = st,
     status = s,
+    -- 에이전트가 알린 모델 목록 (spec 모델로 돌고 있나를 맞댄다)
+    models = P.models() or {},
     usage = P.usage() or {},
     sessions = sessions,
     search = st.search,

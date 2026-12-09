@@ -156,19 +156,36 @@ end
 local function part(keep, spans, short) return { keep = keep, spans = spans, short = short } end
 local function part_width(p) return spans_width(p.spans) end
 
+-- 에이전트가 spec 모델로 돌고 있나: 알린 모델 id가 spec 값이거나 그 값이 가리키는 모델 id (목록 porchr.models()의 resolved_model).
+-- 알린 id 끝의 `[1m]` 같은 꼬리는 떼고 맞댄다
+function M.runs_spec(s, models, value)
+  if not s.model or not value then return false end
+  local id = s.model:gsub("%[[^%]]*%]$", "")
+  if value == s.model or value == id then return true end
+  for _, m in ipairs(models or {}) do
+    if m.value == value then return m.resolved_model ~= nil and (m.resolved_model == id or m.resolved_model == s.model) end
+  end
+  return false
+end
+
 -- 왼쪽 (사용자 Claude Code 상태줄과 같은 차례·색): [모델] | 폴더 | 브랜치 | ctx | ses | wk | eff. 모르는 칸은 빠진다
 function M.header_left(c, now)
   local s = c.status
   local text = "HeaderText"
   local v = {}
-  -- 세션 spec: 에이전트가 받아들였지만 다르게 알린 칸은 spec 값을 옆에 (porchr는 다시 덮어쓰지 않는다)
+  -- 모델·effort는 porchr의 값 (세션 spec: 세션에서 고른 값 → 설정 파일, 띄우기 전에도), 정한 것이 없는 칸만 에이전트가 알린 값.
+  -- 에이전트가 받아들였지만 다르게 알린 칸은 경고 표시와 알린 값을 옆에 (porchr는 다시 덮어쓰지 않는다)
   local sp = s.spec or {}
-  local m = s.model_name or s.model
+  local reported = s.model_name or s.model
+  -- 에이전트가 spec 모델로 돌고 있으면(알린 모델이 그 값이고 다르다는 표시가 없다) 그 CLI가 알린 표시 이름: 별칭 `default`도 지금 모델
+  -- 이름으로. 아직 가지 않은 spec(띄우기 전, 다음에 띄울 때, 턴 끝, 막 보냄)은 spec 값의 이름
+  local m = reported
+  if sp.model and (sp.model_differs or not M.runs_spec(s, c.models, sp.model)) then m = sp.model_name or sp.model end
   if m then
     local spans = { { "[" .. m .. "]", "HeaderTitle" } }
-    if sp.model_differs and sp.model then
+    if sp.model and sp.model_differs and reported then
       local short = { spans[1] }
-      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, sp.model_name or sp.model), "HeaderSpecDiffers" }
+      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, reported), "HeaderSpecDiffers" }
       v[#v + 1] = part(8, spans, { spans = short, keep = 8 })
     else
       v[#v + 1] = part(8, spans)
@@ -212,20 +229,19 @@ function M.header_left(c, now)
       end
     end
   end
-  -- effort: 에이전트가 알린 값만. 모델을 아직 모르면 기다린다 (effort는 모델의 값이다)
-  if s.model and s.effort then
-    local spans = { { "eff ", text }, { s.effort, M.effort_hl(s.effort) } }
-    if sp.effort_differs and sp.effort then
-      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, sp.effort), "HeaderSpecDiffers" }
+  -- effort: spec 값, 없으면 에이전트가 알린 값 (모델을 아직 모르면 기다린다: effort는 모델의 값이다)
+  local effort = sp.effort or (s.model and s.effort)
+  if effort then
+    local spans = { { "eff ", text }, { effort, M.effort_hl(effort) } }
+    -- 다르게 알렸다: 알린 effort가 없어도 (effort를 받지 않는 모델) 그렇다고
+    if sp.effort and sp.effort_differs then
+      spans[#spans + 1] = { " " .. string.format(c.text.spec_differs, s.effort or c.text.spec_none), "HeaderSpecDiffers" }
     end
     v[#v + 1] = part(5, spans)
   end
-  -- 턴 중에 바꿔 턴 끝에 보낼 spec
+  -- 턴 중에 바꿔 턴 끝에 보낼 spec: 위 값은 아직 에이전트에 가지 않았다
   if sp.pending and (sp.model or sp.effort) then
-    local bits = {}
-    if sp.model then bits[#bits + 1] = sp.model_name or sp.model end
-    if sp.effort then bits[#bits + 1] = "eff " .. sp.effort end
-    v[#v + 1] = part(6, { { string.format(c.text.spec_pending, table.concat(bits, " · ")), "HeaderSpecPending" } })
+    v[#v + 1] = part(4, { { c.text.spec_pending, "HeaderSpecPending" } })
   end
   return v
 end
@@ -248,7 +264,8 @@ function M.header_right(c)
   if found then v[#v + 1] = part(9, found) end
   if s.compat then v[#v + 1] = part(10, { { s.compat.tag, "HeaderAlert" } }) end
   if not s.connected then v[#v + 1] = part(10, { { c.text.disconnected, "HeaderAlert" } }) end
-  -- 실제 모드(에이전트가 알린 것)가 먼저, 아직 모르면 porchr가 넘긴 값. 둘 다 모르면 글리프 없이 id부터
+  -- 실제 모드(에이전트가 알린 것)가 먼저: 세션 안에서 바꾼 모드(Shift+Tab·계획 모드 끝내기)도 porchr가 이어 띄울 때 넘기는 모드다.
+  -- 아직 모르면 porchr가 넘긴 값, 띄우기 전이면 띄울 때 넘길 값 (requested_mode). 둘 다 모르면 글리프 없이 id부터
   local mode = s.permission_mode or s.requested_mode
   if mode then
     local t, h = M.permission_badge(mode)
