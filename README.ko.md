@@ -136,7 +136,7 @@
   - `keymap.list` 키맵 목록 (`porchr.keymap.list()`, 제목에 `<leader>`가 무엇인지), `keymap.window` 지금 창에만 쓰는 키 (맨 끝에 모든 키 보기 키, 트리는 빼고)
   - `notify.history` 지난 알림 (새것부터 `N초 전  수준  글`)
   - `theme.pick` 테마 고르기: 지금 테마 줄에서 시작, 커서 줄 테마를 바로 입혀 보고 Esc는 되돌린다, Enter로 정하면 알린다 (`porchr.theme.list()`·`theme.set`, 이 porchr-ui를 닫을 때까지)
-  - `flow.view` 흐름 보기: 지금 세션(sub면 그 main)이 든 흐름의 단계 줄(`●`·`① 이름`·상태·세션), 커서 줄 단계의 보고 미리 보기, Enter 그 단계 세션, Ctrl+G 그 보고 파일을 `$EDITOR`로 (`porchr.flows()`·`porchr.flow.report`·동작 `flow.edit_report`, 흐름이 바뀌면 다시)
+  - `flow.view` 흐름 보기: 지금 세션(sub면 그 main)이 든 흐름의 단계 줄(`●`·`① 이름`·상태·세션), 커서 줄 단계의 보고 미리 보기, Enter 그 단계 세션, Ctrl+G 그 보고 파일을 `$EDITOR`로, Ctrl+E 흐름 끝내기·끝낸 흐름 다시 열기 (끝낸 흐름은 제목에 `· 끝남`, 마지막 단계 줄에 `흐름 끝`) (`porchr.flows()`·`porchr.flow.report`·동작 `flow.edit_report`·`flow.end`, 흐름이 바뀌면 다시)
   - `session.info` 세션 정보: 거르기 없이, Enter 커서 줄의 값 복사, `y` 세션 id 복사, `r` 이름 바꾸기 (두벌식 자모도). 세션에 정한 spec이 있으면 `spec` 줄에 모델·effort와 정한 곳(`세션`·`설정 파일`), 턴 끝에 바뀜, 알린 값과 다름. 토큰 줄은 이 세션이 porchr에서 돈 턴의 토큰이다 (코어가 센다): 머리 줄에 턴 수·어림 비용 합, 모델마다 `입력 4, 출력 41, 캐시 읽기 28.6k, 캐시 쓰기 21.8k ($0.1807)` (Claude Code `/usage` 모양, 비용은 에이전트 CLI가 정가로 어림한 것이라 구독이어도 청구액이 아니다), main이면 sub 합 한 줄. 턴의 몫을 본 고리만 알리던 옛 CLI 판으로 센 턴이 있으면 `서브에이전트 빠짐`
   - `usage.view` 구독 사용량: 거르기 없이, 열 때 코어에 다시 묻고(`usage.refresh`) 바뀌면 다시 그린다
   - 보드 가져오기 창은 `board`의 `P`(`board.copy_prev`)가 같은 `porchr.ui.select`로 연다 (아래 "맥락 보드")
