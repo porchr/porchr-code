@@ -453,8 +453,15 @@ P.on_ui("sessions", function()
   end
 end)
 
-P.action.register("session.adopt", function()
-  if win:is_open() then return win:close() end
+P.action.register("session.adopt", function(ctx)
+  -- 처음 거르는 글 (입력창 `/resume <글>`: id·이름·폴더)
+  local text = ctx and ctx.args and ctx.args.text
+  if win:is_open() then
+    if not text then return win:close() end
+    win:set_text(text)
+    refresh(win, true)
+    return win:render()
+  end
   local st = P.state() or {}
   local cur = C.current()
   A.agent = (cur and cur.agent) or "claude"
@@ -464,7 +471,7 @@ P.action.register("session.adopt", function()
   -- 집 폴더 (시험은 M.home으로 정한다: 환경 변수를 바꾸지 않게)
   A.home = M.home or os.getenv("HOME")
   A.load, A.list, A.err, A.rows, A.built_for, A.busy = "loading", nil, nil, {}, nil, nil
-  win:open()
+  win:open(text)
   -- 목록은 연 때 한 번 (창을 닫았으면 버린다: 다시 열면 새로 묻는다)
   local opened = win
   local my = {}
