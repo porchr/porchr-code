@@ -452,10 +452,12 @@ function M.cmdline(cl, width, text)
   return line, col
 end
 
-function M.input_title(st, text)
+-- session: 입력창이 보내는 세션의 이름 (그 세션을 보이는 window가 없을 때만: canvas만 보인다. 아니면 nil)
+function M.input_title(st, text, session)
   local mode = st.mode_label and (" · " .. st.mode_label) or ""
   local keys = (st.showcmd and st.focus == "input") and (" · " .. st.showcmd) or ""
-  return " " .. text.input .. mode .. keys .. " "
+  local to = session and (" → " .. session) or ""
+  return " " .. text.input .. to .. mode .. keys .. " "
 end
 
 -- ── 진행 줄 (대화 창 맨 아래): 턴 진행·답 대기·다른 세션 답 대기·판 차이·MCP 연결 중. 글은 설정 lang과 상관없이 영어 하나 ──

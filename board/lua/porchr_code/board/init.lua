@@ -526,6 +526,12 @@ actions["board.toggle"] = { function()
     close()
   end
 end, L("맥락 보드 열기/닫기 (열면 보드로)", "Toggle context board (focus it when opened)"), false }
+-- 닫기만 (엔진의 window.only: 지금 window만 남길 때 보드도). 보드에 있었으면 들어오기 전 창으로
+actions["board.close"] = { function()
+  if not win then return end
+  if in_board() then leave() end
+  close()
+end, L("맥락 보드 닫기", "Close context board"), false }
 actions["board.down"] = { moving(function(n) model.step(t, current_rows(), n or 1) end), L("아래", "Down"), true }
 actions["board.up"] = { moving(function(n) model.step(t, current_rows(), -(n or 1)) end), L("위", "Up"), true }
 actions["board.first"] = { moving(function(n)
@@ -733,7 +739,7 @@ actions["board.show"] = { function(ctx)
 end, L("보드를 열고 그 항목에", "Open the board on that item"), false }
 
 -- 등록 차례는 이름순이 아니라 아래 차례 그대로 (키맵 목록에 그 차례로 보인다)
-local ORDER = { "board.toggle", "board.add_block", "board.down", "board.up", "board.first", "board.last", "board.prev_section",
+local ORDER = { "board.toggle", "board.close", "board.add_block", "board.down", "board.up", "board.first", "board.last", "board.prev_section",
   "board.next_section", "board.open", "board.preview", "board.add", "board.edit", "board.done", "board.delete", "board.fold",
   "board.half_down", "board.half_up", "board.section_add", "board.info", "board.copy_prev", "board.show" }
 for _, name in ipairs(ORDER) do

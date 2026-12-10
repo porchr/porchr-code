@@ -148,8 +148,13 @@ xmap("i", "session.info", L("세션 정보", "session info"))
 xmap("y", "session.yank", L("세션 id 복사", "copy session id"))
 xmap("d", "session.delete", L("세션 지우기", "delete session"))
 xmap("o", "session.other", L("바로 전 세션", "alternate session"))
-xmap("[", "session.prev", L("앞 세션", "previous session"))
-xmap("]", "session.next", L("다음 세션", "next session"))
+-- 이 탭 buffer 목록의 앞·다음 (session buffer·canvas buffer, porchr#46)
+xmap("[", "buffer.prev", L("앞 buffer", "previous buffer"))
+xmap("]", "buffer.next", L("다음 buffer", "next buffer"))
+-- window·canvas (porchr#46): Ctrl+K·Ctrl+L이 입력창 편집 키라 Ctrl+h/j/k/l 대신 Ctrl+X Tab으로 window 사이를 돈다
+xmap("e", "canvas.pick", L("canvas 열기", "open canvas"))
+xmap("<Tab>", "window.next", L("다음 window", "next window"))
+xmap("q", "window.close", L("window 닫기", "close window"))
 xmap("a", "ask.focus", L("답 창으로", "go to the answer pane"))
 xmap("w", "session.next_waiting", L("답 대기 세션으로", "go to a session waiting for an answer"))
 xmap("c", "agent.cancel", L("턴 멈추기", "stop the turn"))
@@ -211,6 +216,22 @@ tmap("]", "turn.next", L("다음 턴", "next turn"))
 tmap("<Esc>", "focus.input", L("입력창으로", "back to input"))
 tmap("q", "focus.input", L("입력창으로", "back to input"), true)
 tmap("<C-c>", "focus.input", L("입력창으로", "back to input"), true)
+
+-- ── canvas window (porchr#46): 읽기 전용 Markdown, 글자 커서 없이 줄·쪽 단위로 넘긴다 ──
+local function cmap(keys, target, desc, hidden)
+  map(M, keys, target, { desc = desc, win = "canvas", hidden = hidden })
+end
+cmap("<Up>", "scroll.line_up", L("위로 한 줄", "scroll up a line"))
+cmap("<Down>", "scroll.line_down", L("아래로 한 줄", "scroll down a line"))
+cmap("k", "scroll.line_up", L("위로 한 줄", "scroll up a line"), true)
+cmap("j", "scroll.line_down", L("아래로 한 줄", "scroll down a line"), true)
+cmap("<Space>", "scroll.page_down", L("다음 쪽", "page down"))
+cmap("b", "scroll.page_up", L("앞 쪽", "page up"))
+cmap("<PageDown>", "scroll.page_down", L("다음 쪽", "page down"), true)
+cmap("<PageUp>", "scroll.page_up", L("앞 쪽", "page up"), true)
+cmap("<Esc>", "focus.input", L("입력창으로", "back to input"))
+cmap("q", "focus.input", L("입력창으로", "back to input"), true)
+cmap("<C-c>", "focus.input", L("입력창으로", "back to input"), true)
 
 -- 답 창(권한 요청·질문·계획 승인)의 키는 화면 묶음의 ask 플러그인이 조작 모양과 상관없이 갖는다: ↑↓·Ctrl+N/P·숫자·Enter·Esc(답 창에서 나가기,
 -- 요청은 기다린다)·Space(여러 개 고르기). 답 창은 쓰던 글이 없으면 요청이 올 때 저절로 포커스를 받고, 있으면 Ctrl+X a로 간다

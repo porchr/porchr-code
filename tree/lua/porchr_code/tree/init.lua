@@ -496,6 +496,12 @@ actions["tree.toggle"] = { function()
     close()
   end
 end, L("세션 트리", "Session tree"), false }
+-- 닫기만 (엔진의 window.only: 지금 window만 남길 때 트리도). 트리에 있었으면 들어오기 전 창으로
+actions["tree.close"] = { function()
+  if not win then return end
+  if in_tree() then leave() end
+  close()
+end, L("세션 트리 닫기", "Close session tree"), false }
 actions["tree.down"] = { moving(function(n) model.step(t, list, n or 1) end), L("아래", "Down"), true }
 actions["tree.up"] = { moving(function(n) model.step(t, list, -(n or 1)) end), L("위", "Up"), true }
 actions["tree.first"] = { moving(function(n)
@@ -626,7 +632,7 @@ actions["tree.move_down"] = { move(true), L("아래로 옮기기 (같은 폴더�
 actions["tree.move_up"] = { move(false), L("위로 옮기기 (같은 폴더·main 안에서)", "Move up (within its folder or main)"), false }
 
 -- 등록 차례는 이름순이 아니라 위 차례 그대로 (키맵 목록에 그 차례로 보인다)
-local ORDER = { "tree.toggle", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.new", "tree.new_sub", "tree.delete",
+local ORDER = { "tree.toggle", "tree.close", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.new", "tree.new_sub", "tree.delete",
   "tree.select", "tree.cancel", "tree.prev_folder", "tree.next_folder", "tree.collapse", "tree.expand", "tree.fold", "tree.half_down",
   "tree.half_up", "tree.scope", "tree.scope_main", "tree.yank", "tree.toggle_width", "tree.rename", "tree.fork", "tree.move_down", "tree.move_up" }
 for _, name in ipairs(ORDER) do
