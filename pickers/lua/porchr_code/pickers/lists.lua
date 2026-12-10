@@ -59,7 +59,7 @@ local TEXT = {
   info_title = L(" 세션 정보 · %s ", " Session · %s "),
   info_hint = L("Enter 값 복사 · y id 복사 · r 이름 바꾸기 · j k · q 닫기", "Enter copy value · y copy id · r rename · j k · q close"),
   no_sessions = L("세션이 없다", "No sessions"),
-  source = { user = L("사용자가 정함", "set by you"), agent = L("에이전트 제목", "agent title"), prompt = L("첫 질문", "first prompt"), unknown = L("출처 모름", "unknown source") },
+  source = { user = L("사용자가 정함", "set by user"), agent = L("에이전트 제목", "agent title"), prompt = L("첫 질문", "first prompt"), unknown = L("출처 모름", "unknown source") },
   none = L("(아직 모름)", "(not known yet)"),
   name = L("이름", "Name"),
   name_none = L("(없음: 첫 질문을 보내면 claude가 세션 제목을 짓는다)", "(none: claude names the session after the first prompt)"),

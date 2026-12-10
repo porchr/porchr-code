@@ -1,7 +1,7 @@
 -- porchr-code pickers: 세션의 모델·effort·권한 모드 창 "session_spec" (동작 session.spec, 플러그인 API 3)
 --
--- porchr가 띄우는 에이전트 CLI에 넘기는 모델·effort·권한 모드(세션 spec)를 고른다. 엔진이 입력창 `/model [값]`·`/effort [값]`을 에이전트에
--- 보내지 않고 이 동작을 부른다 (`{ model }`·`{ effort }`: 그 값을 골라 둔 채로 연다). 키로는 조작 플러그인이 묶는다 (porchr-nvim <leader>bm).
+-- porchr가 띄우는 에이전트 CLI에 넘기는 모델·effort·권한 모드(세션 spec)를 고른다. 입력창 `/model [값]`·`/effort [값]`도 에이전트에
+-- 보내지 않고 이 동작이다 (slash.lua의 표, `{ model }`·`{ effort }`: 그 값을 골라 둔 채로 연다). 키로는 조작 플러그인이 묶는다 (porchr-nvim <leader>bm).
 --
 -- - 목록은 에이전트 CLI가 알린 모델 그대로 (porchr.models(): 이름·설명, 모델마다 받는 effort). porchr가 모델 목록을 따로 들고 있지 않다.
 --   에이전트 이름 머리 줄(Claude) 아래 별칭(그 값이 가리키는 모델 id가 따로 있다: default·opus·sonnet …)은 늘 보이고, 고정 판(값이 곧 그

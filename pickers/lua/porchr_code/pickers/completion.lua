@@ -1,6 +1,6 @@
 -- porchr-code pickers: 자동완성 메뉴 "completion"과 설명 창 "completion_docs" (플러그인 API 3).
 -- 엔진(porchr-ui)이 정한 메뉴(porchr.completion(): 후보·고른 줄·설명 창을 보일 때·자리)를 입력창 커서 줄 위에 그린다 (blink.cmp 모양):
--- 줄마다 ` /이름 (별칭)  인자 힌트  설명 첫 줄` (슬래시 명령), ` 낱말  출처` (낱말), ` @경로` (파일), 친 글과 맞은 글자는 PmenuMatch,
+-- 줄마다 ` /이름 (별칭)  인자 힌트  설명 첫 줄` (슬래시 명령, porchr가 맡는 명령은 설명 끝에 `(porchr)`), ` 낱말  출처` (낱말), ` @경로` (파일), 친 글과 맞은 글자는 PmenuMatch,
 -- 고른 줄은 PmenuSel, 아래 테두리에 `고른 줄/모두`, 글 가운데 메뉴면 ` 스킬 `, 파일 후보의 기준 폴더가 세션 폴더와 다르면 위 테두리에 ` @ · 폴더 `.
 -- 슬래시 명령을 골라 잠깐 머물면 오른쪽(자리가 없으면 왼쪽, 그다음 위)에 설명 창 (설명 전체·인자·다른 이름).
 -- 키(고르기·넣기·닫기·설명 넘기기)는 엔진의 completion.* 동작이다. 그린 뒤 porchr.completion.claim으로 맡는다 (맡지 않으면 엔진 최소판)
@@ -20,6 +20,9 @@ local TEXT = {
   no_desc = L("(설명 없음)", "(no description)"),
   args = L("인자: %s", "Arguments: %s"),
   aliases = L("다른 이름: %s", "Aliases: %s"),
+  -- porchr가 맡는 명령 (porchr.slash.register): 줄의 설명 끝 표시, 설명 창의 안내
+  porchr_tag = "(porchr)",
+  porchr_note = L("porchr가 맡는다: Claude에 보내지 않는다", "Handled by porchr: not sent to Claude"),
   -- 낱말 출처 (출처 칸 폭은 가장 긴 이름의 폭)
   sources = { L("입력", "Input"), L("기록", "History"), L("본문", "Chat") },
 }
@@ -73,6 +76,14 @@ local function first_line(s)
   return (s or ""):match("^[^\n]*") or ""
 end
 
+-- 슬래시 명령 줄의 설명 칸: 설명 첫 줄, porchr가 맡는 명령이면 끝에 `(porchr)`
+local function slash_desc(e)
+  local d = first_line(e.desc)
+  if not e.porchr then return d end
+  if d == "" then return TEXT.porchr_tag end
+  return d .. " " .. TEXT.porchr_tag
+end
+
 -- 테두리 한 줄 위의 글 (ratatui 블록 제목처럼: 오른쪽 글을 먼저, 왼쪽 글이 그 위에). 폭만큼의 테두리 줄로 만든다
 local function border_titles(width, left, right)
   local cells = {}
@@ -114,7 +125,7 @@ function M.menu_layout(c, screen)
     local desc_w = 0
     for _, e in ipairs(items) do
       if e.hint then hint_w = math.max(hint_w, W(e.hint)) end
-      desc_w = math.max(desc_w, W(first_line(e.desc)))
+      desc_w = math.max(desc_w, W(slash_desc(e)))
     end
     hint_w = math.min(hint_w, 22)
     local used = 1 + label_w + (hint_w > 0 and (2 + hint_w) or 0) + 2 + 1
@@ -188,7 +199,7 @@ function M.menu_layout(c, screen)
       end
     end
     local extra = ""
-    if c.kind == "slash" then extra = first_line(e.desc) elseif c.kind == "word" then extra = e.source_label or "" end
+    if c.kind == "slash" then extra = slash_desc(e) elseif c.kind == "word" then extra = e.source_label or "" end
     if hint_w > 0 then
       pad(1 + label_w + 2)
       local hint = truncate(e.hint or "", hint_w)
@@ -253,6 +264,10 @@ function M.docs_layout(e, scroll, menu, screen)
     extra(string.format(TEXT.args, e.hint))
   end
   if e.aliases and #e.aliases > 0 then extra(string.format(TEXT.aliases, table.concat(e.aliases, ", "))) end
+  if e.porchr then
+    text[#text + 1] = { { "" } }
+    extra(TEXT.porchr_note)
+  end
   local max_h = math.min(14, math.max(a.height - 2, 0))
   local body_h = math.max(math.min(#text, math.max(max_h - 2, 0)), 1)
   scroll = math.min(scroll, math.max(#text - body_h, 0))
