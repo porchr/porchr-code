@@ -122,9 +122,10 @@ map(M, "<C-d>", function()
 end, L("두 번 누르면 나가기 (빈 입력창)", "press twice to exit (empty input)"))
 map(M, "<C-g>", "editor.open", L("에디터로 입력창 편집 ($EDITOR)", "edit input in $EDITOR"))
 map(M, "<C-l>", "input.clear", L("입력 지우기", "clear input"))
--- Ctrl+O: 대화 창 ↔ 입력창 (Claude Code의 대화 보기 Ctrl+O 자리)
+-- Ctrl+O: 대화 창 ↔ 입력창 (Claude Code의 대화 보기 Ctrl+O 자리). canvas window에서도 입력창으로. 대화를 보이는 window가 없으면 지금 window로
 map(M, "<C-o>", function()
-  if st().focus == "transcript" then
+  local f = st().focus or ""
+  if f == "transcript" or f:match("^canvas%.%d+$") then
     P.action("focus.input")
   else
     P.win.focus("transcript")
