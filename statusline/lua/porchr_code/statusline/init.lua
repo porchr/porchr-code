@@ -287,7 +287,16 @@ local function put_input_title(st)
     input_title = nil
     return
   end
-  local t = model.input_title(st, TEXT)
+  -- 대화를 보이는 window가 없으면(canvas만 보인다) 입력창이 보내는 세션의 이름을 제목에 (porchr#46)
+  local tab = (P.tabs() or {})[1]
+  local session = nil
+  if tab and tab.session_shown == false then
+    for _, b in ipairs(tab.buffers or {}) do
+      if b.kind == "session" and b.id == tab.session_id then session = b.name end
+    end
+    session = session or (tab.session_id or ""):sub(1, 8)
+  end
+  local t = model.input_title(st, TEXT, session)
   if t ~= input_title then
     input_title = t
     P.win.set_config("input", { title = t })
@@ -365,7 +374,7 @@ local function follow_cwd()
   end
 end
 
-for _, kind in ipairs({ "resize", "status", "usage", "search", "sessions", "focus", "mode", "keys", "cmdline" }) do
+for _, kind in ipairs({ "resize", "status", "usage", "search", "sessions", "focus", "mode", "keys", "cmdline", "tabs" }) do
   P.on_ui(kind, function() render() end)
 end
 P.on_ui("session", function()

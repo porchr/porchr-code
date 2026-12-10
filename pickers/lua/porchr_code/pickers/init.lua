@@ -15,6 +15,8 @@
 --   porchr.action("session.spec.set")으로 코어에. 입력창 /model·/effort도 이 동작이다 (slash.lua). 이 플러그인이 없으면 이 창도 없다
 -- - porchr가 맡는 입력창 슬래시 명령의 표 (slash.lua, porchr.slash.register): /model·/effort·/plan·/login·/status·/resume·/branch·
 --   /tasks·/help·/exit을 Claude에 보내지 않고 porchr 동작으로 (이 플러그인이 없으면 그 명령은 Claude에 그대로 간다)
+-- - canvas 고르기(canvas.pick)·buffer 고르기(buffer.pick) (canvas.lua, porchr#46): .porchr/canvas/ 캔버스·세션 폴더 .md를 porchr.fs로 읽어
+--   porchr.action("canvas.open")으로, 이 탭 buffer 목록(porchr.tabs())을 porchr.action("buffer.select")로
 -- - 처음 실행 창 "setup" (setup.lua): 엔진이 연 창을 porchr.setup.get()으로 읽어 그리고 porchr.setup.claim으로 맡는다. 답은 porchr.setup.answer로
 --   (엔진이 지킨다). 이 플러그인이 없거나 고장 나면 엔진이 최소판 처음 실행 창을 띄운다
 --
@@ -36,5 +38,6 @@ local M = {
   setup = require("porchr_code.pickers.setup"),
   spec = require("porchr_code.pickers.spec"),
   slash = require("porchr_code.pickers.slash"),
+  canvas = require("porchr_code.pickers.canvas"),
 }
 return M
