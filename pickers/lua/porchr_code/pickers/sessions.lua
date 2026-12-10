@@ -297,6 +297,7 @@ P.action.register("session.rename", function(ctx)
     local cur = C.current()
     id = cur and cur.session_id or (P.state() or {}).session_id
   end
+  if id == nil then return P.notify(TEXT.no_sessions) end
   M.rename(id)
 end, { desc = L("세션 이름 바꾸기", "Rename session"), count = false })
 

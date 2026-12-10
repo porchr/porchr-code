@@ -23,6 +23,8 @@ end
 
 local TEXT = {
   input = L("입력", "Input"),
+  -- 세션이 없는 탭(welcome)에서 welcome window가 보이지 않을 때 입력창 제목: 보내면 새 세션
+  input_new = L("새 세션", "new session"),
   disconnected = L("[코어와 연결 끊김]", "[Disconnected from the core]"),
   sub_of = L("%s의 sub", "sub of %s"),
   -- 세션 spec: 에이전트가 받아들였지만 다르게 알린 값 (경고 표시), 턴 끝에 바뀔 값이 있다
@@ -287,10 +289,13 @@ local function put_input_title(st)
     input_title = nil
     return
   end
-  -- 대화를 보이는 window가 없으면(canvas만 보인다) 입력창이 보내는 세션의 이름을 제목에 (porchr#46)
+  -- 대화를 보이는 window가 없으면(canvas만 보인다) 입력창이 보내는 세션의 이름을 제목에 (porchr#46). 세션이 없는 탭(welcome)은
+  -- welcome window가 안 보이면 "새 세션" (보내면 새 세션을 연다)
   local tab = (P.tabs() or {})[1]
   local session = nil
-  if tab and tab.session_shown == false then
+  if tab and tab.session_id == nil then
+    if not tab.welcome_shown then session = TEXT.input_new end
+  elseif tab and tab.session_shown == false then
     for _, b in ipairs(tab.buffers or {}) do
       if b.kind == "session" and b.id == tab.session_id then session = b.name end
     end

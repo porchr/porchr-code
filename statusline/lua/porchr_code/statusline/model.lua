@@ -264,6 +264,11 @@ function M.header_right(c)
   if found then v[#v + 1] = part(9, found) end
   if s.compat then v[#v + 1] = part(10, { { s.compat.tag, "HeaderAlert" } }) end
   if not s.connected then v[#v + 1] = part(10, { { c.text.disconnected, "HeaderAlert" } }) end
+  -- 세션이 없는 탭 (welcome): 권한 모드·세션 id·상태 대신 welcome
+  if s.session_id == nil then
+    v[#v + 1] = part(10, { { "welcome", "Dim" } })
+    return v
+  end
   -- 실제 모드(에이전트가 알린 것)가 먼저: 세션 안에서 바꾼 모드(Shift+Tab·계획 모드 끝내기)도 porchr가 이어 띄울 때 넘기는 모드다.
   -- 아직 모르면 porchr가 넘긴 값, 띄우기 전이면 띄울 때 넘길 값 (requested_mode). 둘 다 모르면 글리프 없이 id부터
   local mode = s.permission_mode or s.requested_mode
