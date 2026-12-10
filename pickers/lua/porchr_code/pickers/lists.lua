@@ -3,7 +3,8 @@
 -- - keymap.window: 지금 창에만 쓰는 키 (porchr.keymap.list({ win }), 맨 끝에 모든 키 보기 키)
 -- - notify.history: 지난 알림 (porchr.notify.history(), 새것부터)
 -- - theme.pick: 테마 고르기 (커서 줄의 테마를 바로 입혀 보고, Esc 되돌리기·Enter 정하기)
--- - flow.view: 흐름 보기 (지금 세션이 든 흐름의 단계 줄, Enter 그 단계 세션·Ctrl+G 보고 파일을 $EDITOR로·커서 줄 보고 미리 보기)
+-- - flow.view: 흐름 보기 (지금 세션이 든 흐름의 단계 줄, Enter 그 단계 세션·Ctrl+G 보고 파일을 $EDITOR로·Ctrl+E 흐름 끝내기/다시 열기·
+--   커서 줄 보고 미리 보기). 끝난 흐름은 제목과 마지막 단계 줄에 끝 표시
 -- - session.info: 세션 정보 (거르기 없이 j k gg G q, Enter 값 복사, y id 복사, r 이름 바꾸기). 토큰 줄: porchr에서 돈 턴의 모델마다 토큰·정가
 --   어림 비용 (Claude Code /usage 모양), main이면 sub 합 한 줄
 -- - usage.view: 구독 사용량 (거르기 없이, 열 때 코어에 다시 묻고 바뀌면 다시 그린다)
@@ -41,8 +42,11 @@ local TEXT = {
   theme_picked = L("테마 %s. 이 창을 닫을 때까지 간다. 늘 쓰려면 설정 파일에 [ui] theme = \"%s\"",
     "Theme %s until this window closes. To keep it, put [ui] theme = \"%s\" in the config file"),
   flow_title = L(" 흐름 · %s · 단계 %d개 ", " Flow · %s · %d steps "),
+  flow_title_ended = L(" 흐름 · %s · 단계 %d개 · 끝남 ", " Flow · %s · %d steps · ended "),
   flow_empty = L("맞는 단계가 없다", "No matching steps"),
-  flow_hint = L("Enter 그 단계 세션 · Ctrl+G 보고를 $EDITOR로 · Esc 닫기", "Enter go to that step · Ctrl+G report in $EDITOR · Esc close"),
+  flow_hint = L("Enter 그 단계 세션 · Ctrl+G 보고를 $EDITOR로 · Ctrl+E 흐름 끝내기 · Esc 닫기", "Enter go to that step · Ctrl+G report in $EDITOR · Ctrl+E end the flow · Esc close"),
+  flow_hint_ended = L("Enter 그 단계 세션 · Ctrl+G 보고를 $EDITOR로 · Ctrl+E 흐름 다시 열기 · Esc 닫기", "Enter go to that step · Ctrl+G report in $EDITOR · Ctrl+E reopen the flow · Esc close"),
+  flow_ended = L("흐름 끝", "flow ended"),
   flow_awaiting = L("승인 기다림", "awaiting approval"),
   flow_approved = L("승인함, 턴이 끝나면 넘긴다", "approved, hands off when the turn ends"),
   flow_done = L("넘김", "handed off"),
@@ -265,7 +269,7 @@ local function step_status(flow, st)
     return table.concat(v, " · ")
   end
   local last = flow.steps[#flow.steps]
-  if last and last.index == st.index then return TEXT.flow_current end
+  if last and last.index == st.index then return flow.ended_ts and TEXT.flow_ended or TEXT.flow_current end
   return ""
 end
 
@@ -279,7 +283,8 @@ local function current_flow()
   end
 end
 
-local function flow_title(f) return F(TEXT.flow_title, home_short(f.cwd), #f.steps) end
+local function flow_title(f) return F(f.ended_ts and TEXT.flow_title_ended or TEXT.flow_title, home_short(f.cwd), #f.steps) end
+local function flow_hint(f) return f.ended_ts and TEXT.flow_hint_ended or TEXT.flow_hint end
 
 local function flow_rows(f)
   local here = (P.state() or {}).session_id
@@ -317,15 +322,23 @@ P.action.register("flow.view", function()
   local edit = function(r)
     if r then P.action("flow.edit_report", { flow_id = f.flow_id, index = r.step.index }) end
   end
+  -- 흐름 끝내기·다시 열기: 지금 흐름의 끝 표시를 보고 (바뀐 흐름은 on_ui("flows")가 다시 그린다)
+  local toggle_end = function()
+    local now = f
+    for _, x in ipairs(P.flows() or {}) do
+      if x.flow_id == f.flow_id then now = x end
+    end
+    P.action("flow.end", { flow_id = f.flow_id, reopen = now.ended_ts ~= nil })
+  end
   local h = select(rows, {
     prompt = flow_title(f),
     empty = TEXT.flow_empty,
-    hint = TEXT.flow_hint,
+    hint = flow_hint(f),
     cursor = start,
     format_item = function(r) return r.cells end,
     detail = function(r) return r.report end,
     key = function(r) return r.step.session_id end,
-    keys = { ["<C-g>"] = function(r) edit(r) end },
+    keys = { ["<C-g>"] = function(r) edit(r) end, ["<C-e>"] = function() toggle_end() end },
   }, function(r)
     flow_open = nil
     if not r then return end
@@ -341,7 +354,7 @@ end, { desc = L("흐름 보기", "Flow view") })
 P.on_ui("flows", function()
   if not (flow_open and flow_open.handle.is_open()) then return end
   for _, f in ipairs(P.flows() or {}) do
-    if f.flow_id == flow_open.flow_id then return flow_open.handle.update(flow_rows(f), { prompt = flow_title(f) }) end
+    if f.flow_id == flow_open.flow_id then return flow_open.handle.update(flow_rows(f), { prompt = flow_title(f), hint = flow_hint(f) }) end
   end
   flow_open.handle.close()
   flow_open = nil
