@@ -11,15 +11,14 @@
 | 폴더 | 플러그인 | 하는 일 |
 |---|---|---|
 | `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`, `nerd` 아이콘 세트 |
-| `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(buffer 줄, 대화 창 자리, 답 창, 입력창, 머리줄) \| 오른쪽 맥락 보드. 대화 창 자리는 porchr-ui가 window 나눔(대화·canvas)으로 푼다. 화면이 100칸보다 좁으면 트리가, 트리 + 보드 + 대화 60칸이 안 들어가면 보드가 떠 있는 창 |
+| `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(buffer 줄, 대화 창 자리, 답 창, 입력창, 머리줄). 대화 창 자리는 porchr-ui가 window 나눔(대화·canvas)으로 푼다. 화면이 100칸보다 좁으면 트리가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
-| `board/` | `porchr-code.board` | 맥락 보드와 그 더하기·고치기 창 (아래 "맥락 보드") |
-| `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드(대화를 보이는 window가 없으면 보내는 세션 이름도), 찾기 줄 (아래 "상태 줄") |
+| `statusline/` | `porchr-code.statusline` | 머리줄(트리 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드(대화를 보이는 window가 없으면 보내는 세션 이름도), 찾기 줄 (아래 "상태 줄") |
 | `bufferline/` | `porchr-code.bufferline` | 맨 위 buffer 줄 (아래 "buffer 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄, 질문에 붙인 첫 그림의 그림 상자와 그림 갤러리 (아래 "대화 창 꾸밈") |
 | `welcome/` | `porchr-code.welcome` | 세션이 없는 탭의 welcome 글: 첫 글 안내와 조작 플러그인의 주요 키 (아래 "welcome") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
-| `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
+| `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
 | `keymap/` | `porchr-code.keymap` | normal 조작 플러그인: Claude Code처럼 모드 없는 입력과 Claude Code 키 (아래 "normal 조작"). 조작 플러그인이라 골랐을 때만 읽는다 (처음 실행 창, `[ui] plugins = ["porchr-code.keymap"]`) |
 | `pickers/` | `porchr-code.pickers` | which-key 창, 자동완성 메뉴와 설명 창, 고르기 창 `porchr.ui.select`·글 받는 창 `porchr.ui.input`, 목록 창, 세션 고르기·세션 찾기·보낸 글 찾기·이름 바꾸기·폴더 고르기·이어받기 창, 모델·effort·권한 모드 창, canvas 고르기·buffer 고르기 창, 처음 실행 창 (아래 "고르기 창") |
 | `notify/` | `porchr-code.notify` | 알림 창과, 데스크톱 알림을 언제·어떤 글로: 답 대기·턴 끝, 그때의 소리(옵션 `sounds`) (아래 "알림") |
@@ -29,11 +28,11 @@
 ## 깔기와 쓰기
 
 - **porchr와 같이 깔린다:** porchr 설치 스크립트와 Homebrew formula가 porchr·porchr-ui·porchr-nvim과 같이 이 묶음을 깔고 ([설치](https://github.com/porchr/porchr/blob/main/README.ko.md#설치)), porchr-ui는 설정 없이 읽는다. 깔리는 곳은 `~/.local/share/porchr/plugins/porchr-code/`이다 (Homebrew는 `<prefix>/share/porchr/plugins/porchr-code`: porchr-ui가 실행 파일 옆 `../share/porchr/plugins/porchr-code`로 찾는다).
-- **조작:** 이 묶음은 화면을 그리고, 키는 조작 플러그인 하나가 정한다: porchr-nvim(nvim식, 기본)이나 여기의 `keymap/`(normal, 아래 "normal 조작"). 처음 실행이고 조작 플러그인이 둘 이상 깔려 있고 `--plugin`도 `[ui] plugins`도 없으면 porchr-ui의 처음 실행 창이 어느 것을 쓸지 묻는다. 다시 고르기는 porchr-nvim `<leader>ak`, normal `Ctrl+X k`, `porchr setup --keymap porchr-code.keymap`, 또는 설정 파일에 `[ui] plugins = ["porchr-code.keymap"]`. 트리·보드와 여기의 다른 플러그인은 고른 조작 모양에 맞춰 창 키를 묶는다 (`porchr.style()`).
+- **조작:** 이 묶음은 화면을 그리고, 키는 조작 플러그인 하나가 정한다: porchr-nvim(nvim식, 기본)이나 여기의 `keymap/`(normal, 아래 "normal 조작"). 처음 실행이고 조작 플러그인이 둘 이상 깔려 있고 `--plugin`도 `[ui] plugins`도 없으면 porchr-ui의 처음 실행 창이 어느 것을 쓸지 묻는다. 다시 고르기는 porchr-nvim `<leader>ak`, normal `Ctrl+X k`, `porchr setup --keymap porchr-code.keymap`, 또는 설정 파일에 `[ui] plugins = ["porchr-code.keymap"]`. 트리와 여기의 다른 플러그인은 고른 조작 모양에 맞춰 창 키를 묶는다 (`porchr.style()`).
 - **개발:** `porchr-ui --screen <이 저장소 폴더>`(`porchr ui --screen …`도, 또는 `PORCHR_SCREEN_DIR=<폴더>`)로 설치한 것 대신 이 폴더를 읽는다. porchr-nvim도 받아 둔 것으로 읽으려면 `--plugin <porchr-nvim 폴더>`를 더한다. Lua를 고친 것은 porchr-ui를 다시 띄우면 먹는다.
 - **플러그인 하나 끄기:** 설정 파일(`~/.config/porchr/config.toml`)에 `[ui] disable = ["porchr-code.theme"]`, `[ui] disable = ["porchr-code"]`면 묶음 전체를 끈다. `porchr-ui --no-plugins`는 플러그인을 하나도 읽지 않는다 (엔진의 최소판, 색 없음).
 - **테마 고르기:** 설정 파일에 `[ui] theme = "catppuccin-mocha"`. **아이콘:** `[ui] icons = "nerd"` (터미널에 Nerd Font가 있어야 한다).
-- **배경 그림:** 설정 파일에서 정한다 (`[ui.background]`, porchr [설정 안내](https://github.com/porchr/porchr/blob/main/docs/config.ko.md#uibackground)). 이 묶음은 배경을 놓지 않는다. `screen = "~/Pictures/bg.png"`이면 화면 전체에 그림 한 장: 트리·보드를 포함한 모든 창, 테두리, 창 사이 빈 줄 밑. `tree = "~/Pictures/tree.png"`는 트리에 따로 그림, `input = "screen"`은 입력창에도 화면 배경이 비치게 (기본은 비치지 않는다: 치는 글이 읽히게), `board = "none"`은 그 창만 배경 없이. 좁은 화면에서 트리·보드가 떠 있는 창이 되면 이름을 적지 않는 한(`tree = "screen"`이나 그림) 배경이 없다 (떠 있는 창의 기본값). porchr-ui가 글 밑에 놓고 깊이는 테마를 보고 고른다 (porchr-ui [플러그인 API 설명](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md#배경)): `[ui] transparent = true`면 고르기·찾기 칠하기·사용자 글 바탕이 그림 위에 보인다.
+- **배경 그림:** 설정 파일에서 정한다 (`[ui.background]`, porchr [설정 안내](https://github.com/porchr/porchr/blob/main/docs/config.ko.md#uibackground)). 이 묶음은 배경을 놓지 않는다. `screen = "~/Pictures/bg.png"`이면 화면 전체에 그림 한 장: 트리를 포함한 모든 창, 테두리, 창 사이 빈 줄 밑. `tree = "~/Pictures/tree.png"`는 트리에 따로 그림, `input = "screen"`은 입력창에도 화면 배경이 비치게 (기본은 비치지 않는다: 치는 글이 읽히게), `tree = "none"`은 그 창만 배경 없이. 좁은 화면에서 트리가 떠 있는 창이 되면 이름을 적지 않는 한(`tree = "screen"`이나 그림) 배경이 없다 (떠 있는 창의 기본값). porchr-ui가 글 밑에 놓고 깊이는 테마를 보고 고른다 (porchr-ui [플러그인 API 설명](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md#배경)): `[ui] transparent = true`면 고르기·찾기 칠하기·사용자 글 바탕이 그림 위에 보인다.
 - **플러그인 API:** 이 플러그인들이 쓰는 것(창, 배치, 이름표, 동작, `porchr.on_ui` …)은 porchr-ui [플러그인 API 설명서](https://github.com/porchr/porchr-ui/blob/main/docs/plugin-api.ko.md)에 있다.
 
 ## 세션 트리
@@ -70,38 +69,13 @@
 
 내장 키맵(조작 플러그인 없이)으로는 트리 안 `↑` `↓` `Home` `End` `←` `→` `PgUp` `PgDn` `H` `M` `Enter` `Del` `Esc`.
 
-**normal 조작의 키** (조작 플러그인이 `porchr-code.keymap`, 모드 `chat`, 트리 창에서만): ↑↓·`j` `k`·Ctrl+N 옮기기 (Ctrl+P는 어디서나 보드), Home End·`g` `G`, PgUp PgDn 반 화면, Enter 열기, `t` 새 탭에 열기, ← → 접기·펴기, Space 폴더·main 접기/펴기, `H` `M` 범위, `a` 새 세션, `s` sub 세션, `A` 폴더 골라 새 세션, `y` id 복사, `r` 이름 바꾸기, `e` 넓게, `c` fork, Alt+↑↓ 옮기기, `d`·Del 지우기, `v` 여러 개 고르기(↑↓로 범위, Enter 고르기/풀기), Esc 고르기 그만·입력창으로, `q` 닫기, `?` 도움말. 트리는 글을 받지 않아 글자 키가 동작이다 (한글 자모도 같은 자리 영문 키로)
-
-## 맥락 보드
-
-오른쪽, 화면 위 끝부터 아래 끝까지 (트리 + 보드 + 대화 60칸이 안 들어가면 떠 있는 창, 나가면 닫힌다). Claude가 porchr MCP 도구로 결정·정할 것·할 일·메모를 적는다 (묻지 않는다). 원본은 세션 폴더의 `board.md`(porchr 코어가 갖는다)라 직접 고쳐도 1초쯤 뒤 보드가 바뀐다 (`porchr board <세션> --path`). 칸은 기본 넷 → 설정 파일 `[board] sections`(모든 세션) → 이 세션의 칸 차례이고, 칸 안에서 끝난 항목은 맨 아래로 간다. 항목마다 머리표, 글(감싼다), 오른쪽에 원래 메시지의 턴(`#4`), 자세히 3줄까지. **보드에서 Enter·`p`로 고른 뒤 입력창으로 가도 대화 창은 그 메시지에 남는다** (보드와 그 메시지를 보며 쓴다). 보내면 다시 맨 아래를 따라간다.
-
-- **열기:** 내장 Ctrl+P, porchr-nvim이면 `<leader>mm`, normal 조작이면 Ctrl+P (동작 `board.toggle`: 열면 보드로 간다. 보드에서는 닫고 들어오기 전 창으로)
-- **더하기·고치기 창:** 첫 줄이 글, 다음 줄부터(Alt+Enter·Shift+Enter·Ctrl+J) 자세히(흐리게, `BoardDetail`). `Tab`·`Shift+Tab` 칸 바꾸기(사용자 칸까지), `Enter` 저장, `Esc`·`Ctrl+C` 그만. 바뀐 것만 보낸다
-- **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.board_width` (기본 36, 24~80), `porchr.opt.board_open` (기본 `false`: 띄울 때 열어 두기, 보드로 가지는 않는다). 보드 창의 열림은 탭마다 따로다 (창은 연 탭에 속한다)
-- **동작** (다른 키에 묶을 때): `board.toggle`, `board.add_block`, `board.down/up/first/last` (숫자 접두), `board.prev_section/next_section`, `board.half_down/half_up`, `board.open`, `board.preview`, `board.add`, `board.edit`, `board.done`, `board.delete`, `board.fold`, `board.section_add`, `board.info`, `board.copy_prev`. 보드 안 동작은 보드에 있을 때만 먹는다. `board.show`(인자 `{ id }`)는 보드를 그 항목에 연다: 세션 찾기에서 고른 보드 항목에 porchr-ui가 부른다
-- **배치에서 보드 폭:** 다른 배치 함수는 `require("porchr_code.board").width()`로 묻는다
-- **이름표:** `BoardSection`, `BoardDecision`, `BoardQuestion`, `BoardTodo`, `BoardNote`, `BoardCustom`, `BoardDone`, `BoardDetail`, `BoardTurn`, `BoardCursor` (와 `BoardSectionBold`, `BoardDimBold`, `BoardDoneBold`, `BoardEditBorder`). 아이콘: `BoardDecision` `◆`, `BoardQuestion` `?`, `BoardTodo` `○`, `BoardDone` `✓`, `BoardNote` `·`, `BoardCustom` `▪` (`theme/`의 `nerd` 세트는 제 것)
-
-**키** (조작 플러그인이 porchr-nvim이면 이 플러그인이 묶는다. 보드 안 키는 보드 창에서만, `win = "board"`. Ctrl+l로 보드에 들어가고 Ctrl+h로 대화 쪽으로 나온다. 기본 vim 이동은 `?` 도움말에서 뺀다):
-
-| 키 | 하는 일 |
-|---|---|
-| `<leader>mm` / `<leader>ma` | 맥락 보드 열기/닫기 (열면 보드로) / 대화 창의 지금 블록(visual이면 고른 글)을 보드에 (더하기 창이 뜬다, 칸은 메모부터, 원래 메시지는 그 블록) |
-| `j` `k` `↑` `↓` `gg` `G` `{` `}` / `Ctrl+d` `Ctrl+u` / `Enter` / `p` | 줄 이동, 칸 단위 이동 (숫자 접두) / 반 화면 아래·위 / 원래 메시지로 (대화 창의 그 블록, `''`로 돌아온다), 칸 제목이면 접기·펴기 / 미리 보기 (대화 창만 옮기고 보드에 남는다) |
-| `a` / `r` / `x` / `d` / `za` / `q` / `?` | 커서 칸에 더하기 / 고치기 / 끝 표시, 다시 누르면 풀기 (할 일·정할 것·사용자 칸) / 지우기 (확인 창) / 칸 접기·펴기 / 보드 닫기 / 이 창의 키 도움말 |
-| `A` / `K` / 세션 칸 제목에서 `r` `d` | 이 세션에 칸 더하기 (첫 줄 이름, Alt+Enter 설명) / 칸·항목 정보 (출처·설명·원래 메시지) / 칸 이름·설명 바꾸기, 칸 지우기 (항목은 메모로). 모든 세션에 둘 칸은 설정 파일 `[board] sections` |
-| `P` | 앞 세션에서 가져오기 (`/clear`로 연 세션이면 `/clear` 앞 세션, 흐름의 다음 단계면 앞 단계 세션, fork한 세션이면 fork 앞 세션): 그 보드의 항목을 고르는 창(`porchr.fetch("board")`로 읽어 `porchr.ui.select`로), `Tab`으로 여럿 고르고 `Enter`로 복사 (고른 것이 없으면 커서 줄). 가져온 항목의 `Enter`는 앞 세션의 그 메시지로. `p`(미리 보기)의 짝 |
-
-내장 키맵이면 (조작 플러그인 없이): Ctrl+P, 보드에서 `↑` `↓` `Home` `End` `PgUp` `PgDn` `Enter` `Del` `Esc`.
-
-**normal 조작의 키** (보드 창에서만): ↑↓·`j` `k`·Ctrl+N 옮기기 (Ctrl+P는 보드 닫기), Home End·`g` `G`, PgUp PgDn, Enter 원래 메시지로·칸 접기/펴기, `p` 미리 보기, `a` 더하기, `A` 칸 더하기, `i` 정보, `P` 앞 세션에서 가져오기, `r` 고치기, `x` 끝 표시, `d`·Del 지우기, Space 칸 접기/펴기, Esc 입력창으로, `q` 닫기, `?` 도움말. Ctrl+X m은 대화 창의 지금 블록을 보드에
+**normal 조작의 키** (조작 플러그인이 `porchr-code.keymap`, 모드 `chat`, 트리 창에서만): ↑↓·`j` `k`·Ctrl+N 옮기기, Home End·`g` `G`, PgUp PgDn 반 화면, Enter 열기, `t` 새 탭에 열기, ← → 접기·펴기, Space 폴더·main 접기/펴기, `H` `M` 범위, `a` 새 세션, `s` sub 세션, `A` 폴더 골라 새 세션, `y` id 복사, `r` 이름 바꾸기, `e` 넓게, `c` fork, Alt+↑↓ 옮기기, `d`·Del 지우기, `v` 여러 개 고르기(↑↓로 범위, Enter 고르기/풀기), Esc 고르기 그만·입력창으로, `q` 닫기, `?` 도움말. 트리는 글을 받지 않아 글자 키가 동작이다 (한글 자모도 같은 자리 영문 키로)
 
 ## 상태 줄
 
 입력창 둘레와 대화 창 맨 아래의 줄들. `statusline` 플러그인이 porchr-ui가 읽어 준 값(`porchr.status()`, `porchr.usage()`, `porchr.sessions()`)으로 그린다. 값은 에이전트가 준 그대로이고 플러그인은 모양만 정한다.
 
-- **머리줄** (창 `header`, 입력창 아래): 왼쪽은 Claude Code 상태줄 모양 `[Opus 5.5] | 폴더 | 브랜치* | ctx 34% | ses 5% (4h32m) | wk 7% (4d23h) | eff high`, 오른쪽은 `⏵⏵ acceptEdits · 3f2a9c1b · idle · <main>의 sub · ② 분석 · ⑂ 세션 이름`(찾은 결과·프로토콜 다름·연결 끊김이 먼저). 좁으면 덜 중요한 것부터 빠지고, 권한 모드·id·상태보다 이름이 먼저 준다. **양 끝에 세션 트리(`◧`)·맥락 보드(`◨`) 버튼**: 누르면 열고 닫는다 (`tree.toggle`·`board.toggle`, 그 플러그인이 읽혔을 때만). 세션에 정한 모델·effort(agent spec, `porchr.status().spec`: 세션에서 고른 값 → 설정 파일)이 있으면 모델·effort 칸은 그 값이다 (대화 전, claude를 띄우기 전에도). 정한 것이 없는 칸만 Claude가 알린 값이고, ctx·ses·wk는 늘 Claude가 알린 값이다. spec 모델로 돌고 있으면 Claude가 알린 표시 이름을 쓴다 (별칭 `default`도 `[Opus 5.5]`). Claude가 받아들였지만 다르게 알리면 경고 표시와 알린 값 `[Sonnet 5.5] ⚠ 알린 값 Opus 5.5`·`eff max ⚠ 알린 값 high` (`HeaderSpecDiffers`: porchr는 덮어쓰지 않는다), 턴 중에 바꿔 그 턴이 끝나면 보낼 것이 있으면 `턴 끝에 바뀜` (`HeaderSpecPending`). 권한 모드는 Claude가 알린 지금 모드 (세션 안에서 바꾼 모드도 porchr가 이어 띄울 때 넘긴다), 아직 모르면 porchr가 넘긴 모드, claude를 띄우기 전이면 처음 띄울 때 넘길 모드 (설정 파일 → 처음 실행 답)
+- **머리줄** (창 `header`, 입력창 아래): 왼쪽은 Claude Code 상태줄 모양 `[Opus 5.5] | 폴더 | 브랜치* | ctx 34% | ses 5% (4h32m) | wk 7% (4d23h) | eff high`, 오른쪽은 `⏵⏵ acceptEdits · 3f2a9c1b · idle · <main>의 sub · ② 분석 · ⑂ 세션 이름`(찾은 결과·프로토콜 다름·연결 끊김이 먼저). 좁으면 덜 중요한 것부터 빠지고, 권한 모드·id·상태보다 이름이 먼저 준다. **왼쪽 끝에 세션 트리 버튼(`◧`)**: 누르면 열고 닫는다 (`tree.toggle`, 그 플러그인이 읽혔을 때만). 세션에 정한 모델·effort(agent spec, `porchr.status().spec`: 세션에서 고른 값 → 설정 파일)이 있으면 모델·effort 칸은 그 값이다 (대화 전, claude를 띄우기 전에도). 정한 것이 없는 칸만 Claude가 알린 값이고, ctx·ses·wk는 늘 Claude가 알린 값이다. spec 모델로 돌고 있으면 Claude가 알린 표시 이름을 쓴다 (별칭 `default`도 `[Opus 5.5]`). Claude가 받아들였지만 다르게 알리면 경고 표시와 알린 값 `[Sonnet 5.5] ⚠ 알린 값 Opus 5.5`·`eff max ⚠ 알린 값 high` (`HeaderSpecDiffers`: porchr는 덮어쓰지 않는다), 턴 중에 바꿔 그 턴이 끝나면 보낼 것이 있으면 `턴 끝에 바뀜` (`HeaderSpecPending`). 권한 모드는 Claude가 알린 지금 모드 (세션 안에서 바꾼 모드도 porchr가 이어 띄울 때 넘긴다), 아직 모르면 porchr가 넘긴 모드, claude를 띄우기 전이면 처음 띄울 때 넘길 모드 (설정 파일 → 처음 실행 답)
 - **브랜치:** `git --no-optional-locks status --porcelain=v2 --branch`로 읽는다 (`porchr.system`, `GIT_DIR` 같은 저장소 변수는 물려주지 않는다). 켤 때·세션을 바꿀 때·지금 세션의 턴이 끝날 때·1분마다. 읽은 것은 `require("porchr_code.statusline").branch` (폴더 → 브랜치, 저장소가 아니면 `false`)
 - **진행 줄** (창 `progress`, 대화 창 맨 아래, 보일 것이 없으면 숨는다): Claude Code 터미널처럼 늘 영어 `✻ Thinking… (12s · ↓ 1.2k tokens) · (도는 도구) · <키> to stop`, `◆ Waiting for permission (1)`, `1 other session waiting`, 깐 판·도는 판 차이, 연결 중인 MCP 서버. 입력창이 숨었으면 모드가 맨 앞. 도는 글리프는 조각의 `anim`
 - **작업 줄** (창 `tasks`, 입력창 밑): 백그라운드 작업 줄 `↻ 백그라운드 2 · …`과 도는 sub 줄 `⇉ 도는 sub 2 · …`, 있을 때만
@@ -110,7 +84,7 @@
 - **세션이 없는 탭 (welcome):** 머리줄 오른쪽은 권한 모드·id·상태 대신 `welcome`, welcome window가 보이지 않으면(canvas만) 입력창 제목에 ` 입력 → 새 세션 ` (보내면 새 세션을 연다)
 - **입력창 제목** (엔진 창 `input`): ` 입력 · NORMAL · d2 `. 조작 플러그인 모드의 이름과 누르는 중인 키(vim showcmd, 입력창에 있을 때만). 제목만 정한다 (`porchr.win.set_config("input", { title })`: 입력창 테두리·여백은 porchr-ui 기본이나 다른 플러그인이 정한 것 그대로). 모드가 바뀔 때마다 제목을 다시 정하므로, 입력창 제목을 직접 정하려면(사용자 `init.lua`) `porchr.opt.input_title = false`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`), `porchr.opt.input_title` (기본 `true`, `false`면 입력창 제목을 정하지 않는다)
-- **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
+- **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그리고, 입력창 제목은 ` 입력 `(모드 없이), 찾기 줄은 porchr-ui 최소판(같은 글·커서, 색 없이)이다
 
 ## 대화 창 꾸밈
@@ -130,7 +104,7 @@
 
 ## buffer 줄
 
-`bufferline` 플러그인 (창 `bufferline`, 가운데 칸 맨 위 두 줄, 모든 탭에 보인다): 지금 탭의 buffer(세션의 대화·Markdown 파일 canvas, `porchr.tabs()`)를 목록 차례로 보이고 지금 window의 buffer를 칠한다 (`BufferLineSel`: 포커스가 있는 입력창 테두리 색 `WinBorder`, 나머지 `BufferLine`, 대화를 보이는 window가 없어 숨은 지금 세션은 `BufferLineHidden`, 사이 `│`·잘린 쪽 `‹` `›`은 `BufferLineEdge`). 넘치면 지금 buffer 둘레만. 누르면 그 buffer를 지금 window에 (`buffer.select`). 탭이 둘 이상이면 오른쪽 끝에 탭 번호 ` 1  2  3 ` (지금 탭 `BufferLineTabSel`: `WinBorder` 색 바탕, 나머지 `BufferLineTab`, 누르면 그 탭: `tab.select`). 아래 줄은 window 자리와의 경계 구분선 (`BufferLineSep`, `WinBorder` 색): buffer 사이 `│` 바로 아래는 `┴`로 잇고, porchr-ui가 window 사이 세로 줄이 닿는 칸을 `┬`로 잇는다. buffer가 하나이고 탭도 하나면 줄이 없다.
+`bufferline` 플러그인 (창 `bufferline`, 가운데 칸 맨 위 두 줄, 모든 탭에 보인다): 지금 탭의 buffer(세션의 대화·캔버스, `porchr.tabs()`)를 목록 차례로 보이고 지금 window의 buffer를 칠한다 (`BufferLineSel`: 포커스가 있는 입력창 테두리 색 `WinBorder`, 나머지 `BufferLine`, 대화를 보이는 window가 없어 숨은 지금 세션은 `BufferLineHidden`, 사이 `│`·잘린 쪽 `‹` `›`은 `BufferLineEdge`). 넘치면 지금 buffer 둘레만. 누르면 그 buffer를 지금 window에 (`buffer.select`). 탭이 둘 이상이면 오른쪽 끝에 탭 번호 ` 1  2  3 ` (지금 탭 `BufferLineTabSel`: `WinBorder` 색 바탕, 나머지 `BufferLineTab`, 누르면 그 탭: `tab.select`). 아래 줄은 window 자리와의 경계 구분선 (`BufferLineSep`, `WinBorder` 색): buffer 사이 `│` 바로 아래는 `┴`로 잇고, porchr-ui가 window 사이 세로 줄이 닿는 칸을 `┬`로 잇는다. buffer가 하나이고 탭도 하나면 줄이 없다.
 
 ## 고르기 창
 
@@ -139,14 +113,14 @@
 - **which-key 창** (창 `which_key`, 아래 오른쪽 바닥 안내 줄 위): 앞 키(`<leader>`·`g`·`z` …)를 누르고 잠깐 있으면(`porchr.opt.timeoutlen`, 300ms) 다음에 누를 수 있는 키 (`porchr.keys.pending()`): `키 → 설명`, 묶음은 `+이름`, 낮으면 여러 칸으로. 마크 글자를 기다리면(`'` `` ` ``) 마크 목록. Esc 그만두기·BS 한 키 뒤로(porchr-ui의 키). 답 창에 있는 동안은 답 창 위에 뜬다 (porchr-ui는 포커스가 있는 답 창을 떠 있는 창 위에 그린다). 눌러도 밑의 창으로 가지 않는다. 이름표: porchr-ui의 `WhichKey`, `WhichKeyGroup`, `WhichKeyDesc`, `FloatBorder`, `Dim`
 - **자동완성 메뉴** (창 `completion`, 입력창 커서 줄 위, 이름 첫 글자를 바꿀 낱말 첫 글자에 맞춰): 슬래시 명령 ` /이름 (별칭)  인자 힌트  설명 첫 줄`(porchr가 맡는 명령은 뒤에 `(porchr)`), 낱말 ` 낱말  출처`, `@` 경로 ` @경로`(긴 경로는 앞을 줄인다). 고른 줄은 `PmenuSel`, 친 글과 맞은 글자는 `PmenuMatch`, 힌트·설명·출처는 `PmenuExtra`, 아래 테두리에 `고른 줄/모두`와 글 가운데 메뉴(스킬만)면 ` 스킬 `, 경로 후보의 기준 폴더가 세션 폴더와 다르면 위 테두리에 ` @ · 폴더 `. 10줄까지. 커서 자리는 porchr-ui가 그리기 전에 프레임마다 센다 (`porchr.completion().anchor`)
 - **설명 창** (창 `completion_docs`): 슬래시 명령 줄에 잠깐 머물면 메뉴 오른쪽(자리가 없으면 왼쪽, 그다음 위)에 설명 전체·`인자: …`·`다른 이름: …`. `completion.docs_down`·`docs_up`으로 넘긴다
-- **canvas 고르기** (`canvas.pick`, porchr-nvim `<leader>ff`, normal Ctrl+X e): 맨 위에 캔버스(main 세션 폴더의 `.porchr/canvas/` 아래 `.md`, 하위 폴더까지, sub 세션은 그 main의 것), 그 아래 세션 폴더의 `.md`(숨은 폴더와 `node_modules`·`target` 같은 큰 폴더는 건너뛴다), 그다음 앞서 연 것. 치면 거르고 Enter로 연다 (`canvas.open`: 대화를 보이는 window에서는 오른쪽에 나눠서, canvas window면 그 window에. `canvas.pick{ where }`로 부르면 그쪽에), `Ctrl+T`는 새 탭에 (`where = "tab"`). 파일은 `porchr.fs`로 읽는다
+- **canvas 고르기** (`canvas.pick`, porchr-nvim `<leader>ff`, normal Ctrl+X e): 캔버스만(main 세션 폴더의 `.porchr/canvas/` 아래 `.md`, 하위 폴더·숨은 폴더까지, sub 세션은 그 main의 것), 그 폴더에서 상대 경로로. 세션 폴더의 다른 파일은 보이지 않는다: porchr-ui가 캔버스만 연다. 치면 거르고 Enter로 연다 (`canvas.open`: 대화를 보이는 window에서는 오른쪽에 나눠서, canvas window면 그 window에. `canvas.pick{ where }`로 부르면 그쪽에), `Ctrl+T`는 새 탭에 (`where = "tab"`). 파일은 `porchr.fs`로 읽는다
 - **buffer 고르기** (`buffer.pick`, porchr-nvim `<leader>,`): 지금 탭의 buffer 목록, 커서는 지금 buffer, Enter는 지금 window에 (`buffer.select`)
 - 메뉴는 그린 뒤 `porchr.completion.claim`으로 맡는다. 이름표: porchr-ui의 `Pmenu`, `PmenuSel`, `PmenuMatch`, `PmenuExtra`, `PmenuBorder`. 키는 porchr-ui의 `completion.*` 동작이고 조작 플러그인이 `win = "completion"`으로 묶는다
 - 찾기 줄(`/` `?`)은 `statusline`이 머리줄 자리에 그린다 (위 "상태 줄")
 - **고르기 창 `porchr.ui.select(items, opts, on_choice)`** (창 `ui_select`, 화면 가운데, vim.ui.select 모양): 맨 위 거르기 줄(`거르기 › `, 친 글이 든 줄만), 줄마다 칸(마지막 칸은 감는다), 커서 줄 `❯`, 아래 안내 줄과 `커서/모두`. 키: ↑↓·Ctrl+P/N 옮기기, Ctrl+D·Ctrl+U 반 화면, Home·End, Enter 고르기, Esc·Ctrl+O 그만두기(`on_choice(nil)`), BS·Ctrl+W·Ctrl+C 거르는 글 지우기. 거르기 줄이 없는 창(`filter = false`)은 `j` `k` `gg` `G`·`q`. `opts`: `prompt`(제목, 준 글 그대로), `format_item`(글 또는 칸 표), `filter`, `hint`, `empty`, `cursor`, `detail`(커서 줄의 Markdown 미리 보기를 목록 아래에), `on_move`(커서 줄이 바뀔 때), `multi`(Tab으로 여럿 고르기: 첫 칸 `✓`·`·`), `keys`(창 안 키 더하기), `col_max`(앞 칸 폭 한도, 기본 24), `key`(같은 줄을 가리는 값). 돌려주는 손잡이로 `update(items, opts)`·`close()`·`is_open()`. 이름표: porchr-ui의 `PickerCursor`, `PickerPrompt`, `FloatHint`, `Dim`과 이 플러그인의 `ListBorder`(떠 있는 창 테두리 굵게)·`ListSeparator`(미리 보기 위 가름 줄)
 - **고르기·목록 창의 마우스:** 누르면 그 줄로 커서, 두 번 누르면 고른다 (Enter와 같다), 바퀴는 커서를 옮긴다. 창 밖을 누르면 닫힌다 (포커스를 잃어 Esc와 같다). 그래서 고르기 창이 그리는 항목 줄은 `data = { pick = 커서 번호 }`를 단다
 - **글 받는 창 `porchr.ui.input(opts, on_confirm)`** (창 `ui_input`): `opts.prompt`가 글 앞 머리, `opts.default`가 처음 글. Enter는 `on_confirm(글)`, Esc·Ctrl+C는 `on_confirm(nil)`
-- 둘 다 **다른 플러그인이 덮을 수 있다** (`porchr.ui.select = function(items, opts, on_choice) … end`를 이 묶음 뒤에 읽는 플러그인이 놓으면 아래 목록 창들도 그것을 부른다). 떠 있는 동안 그 창을 연 창(입력창·대화 창·트리·보드)은 porchr-ui가 포커스 모양 그대로 그리고, `tree`·`board`는 그리로 간 포커스(`on_ui("focus")`의 `to_modal`)를 나간 것으로 보지 않는다 (좁은 화면의 떠 있는 트리·보드에서 `?`를 눌러도 닫히지 않는다)
+- 둘 다 **다른 플러그인이 덮을 수 있다** (`porchr.ui.select = function(items, opts, on_choice) … end`를 이 묶음 뒤에 읽는 플러그인이 놓으면 아래 목록 창들도 그것을 부른다). 떠 있는 동안 그 창을 연 창(입력창·대화 창·트리)은 porchr-ui가 포커스 모양 그대로 그리고, `tree`는 그리로 간 포커스(`on_ui("focus")`의 `to_modal`)를 나간 것으로 보지 않는다 (좁은 화면의 떠 있는 트리에서 `?`를 눌러도 닫히지 않는다)
 - **목록 창** (porchr-ui 동작 이름 그대로 등록: 조작 플러그인·`init.lua`가 그 이름으로 묶는다):
   - `keymap.list` 키맵 목록 (`porchr.keymap.list()`, 제목에 `<leader>`가 무엇인지), `keymap.window` 지금 창에만 쓰는 키 (맨 끝에 모든 키 보기 키, 트리는 빼고)
   - `notify.history` 지난 알림 (새것부터 `N초 전  수준  글`)
@@ -154,9 +128,8 @@
   - `flow.view` 흐름 보기: 지금 세션(sub면 그 main)이 든 흐름의 단계 줄(`●`·`① 이름`·상태·세션), 커서 줄 단계의 보고 미리 보기, Enter 그 단계 세션, Ctrl+G 그 보고 파일을 `$EDITOR`로, Ctrl+E 흐름 끝내기·끝낸 흐름 다시 열기 (끝낸 흐름은 제목에 `· 끝남`, 마지막 단계 줄에 `흐름 끝`) (`porchr.flows()`·`porchr.flow.report`·동작 `flow.edit_report`·`flow.end`, 흐름이 바뀌면 다시)
   - `session.info` 세션 정보: 거르기 없이, Enter 커서 줄의 값 복사, `y` 세션 id 복사, `r` 이름 바꾸기 (두벌식 자모도). 세션에 정한 spec이 있으면 `spec` 줄에 모델·effort와 정한 곳(`세션`·`설정 파일`), 턴 끝에 바뀜, 알린 값과 다름. 토큰 줄은 이 세션이 porchr에서 돈 턴의 토큰이다 (코어가 센다): 머리 줄에 턴 수·어림 비용 합, 모델마다 `입력 4, 출력 41, 캐시 읽기 28.6k, 캐시 쓰기 21.8k ($0.1807)` (Claude Code `/usage` 모양, 비용은 에이전트 CLI가 정가로 어림한 것이라 구독이어도 청구액이 아니다), main이면 sub 합 한 줄. 턴의 몫을 본 고리만 알리던 옛 CLI 판으로 센 턴이 있으면 `서브에이전트 빠짐`
   - `usage.view` 구독 사용량: 거르기 없이, 열 때 코어에 다시 묻고(`usage.refresh`) 바뀌면 다시 그린다
-  - 보드 가져오기 창은 `board`의 `P`(`board.copy_prev`)가 같은 `porchr.ui.select`로 연다 (아래 "맥락 보드")
 - **세션 고르기** `session.pick` (창 `session_pick`, 화면 가운데, 내장 키맵 Ctrl+O, porchr-nvim `<leader><Space>`, normal `Ctrl+X s`): 모든 세션을 폴더로 묶는다: 폴더마다 머리 줄 `~/경로` 한 번(`TreeFolder`)·묶음 사이 빈 줄, sub는 트리처럼 main의 폴더 묶음에. 묶음 안은 답을 기다리는 세션 → 턴이 도는 세션 → 최근 활동 순, 묶음끼리는 각 묶음 첫 줄의 차례 (답을 기다리는 세션이 있는 폴더가 위로). 줄은 `❯ 상태 이름 (지금)  id 8자`(이름 앞 출처 아이콘 ⑂·⤷), 커서는 머리 줄·빈 줄을 건너뛴다. 글자로 거른다(이름·폴더·id에 든 글, 대소문자 무시: 조작 모양과 상관없이 `j` `k`도 거르는 글. 거르는 중에도 묶음 그대로, 맞는 줄이 없는 묶음은 빠진다), Enter 그 세션으로(`session.switch`), `Ctrl+T` 그 세션을 새 탭에(`tab.new{ session }`), Esc·Ctrl+O 닫기, ↑↓·Ctrl+P/N·Ctrl+D/U·Home·End, BS·Ctrl+W·Ctrl+C 거르는 글 지우기
-- **세션 찾기** `search.sessions` (창 `session_search`, 내장 키맵·normal Ctrl+F, porchr-nvim `<leader>sg`): 위에 `찾기 › ` 입력 줄, 아래 결과 줄 `❯ 시각  세션 이름  종류  앞뒤 글`(찾은 말은 `Search`, 서브에이전트 안쪽은 종류 앞 `↳`). 치고 150ms 멈추면 porchr-ui가 코어 색인에서 찾는다(`porchr.fetch("search")`, 늦게 온 옛 답은 버린다), Ctrl+T 이 폴더 아래만 ↔ 모든 세션, 말이 세션 id 앞 4글자 이상이면 그 세션 줄이 맨 위, Enter 그 결과로(`search.go`: 다른 세션이면 바꾼 뒤 그 블록, 원래 메시지가 없는 보드 항목은 보드 창의 그 항목). 닫아도 말·결과·커서는 남아 다시 열면 그대로다 (오류였거나 색인 중이었거나 범위의 폴더가 바뀌었으면 다시 찾는다). 창보다 긴 말은 앞을 `…`로 자른다. `search.sessions_word`(커서 낱말로)는 porchr-ui가 말을 만들어 `search.sessions{ text }`를 부른다
+- **세션 찾기** `search.sessions` (창 `session_search`, 내장 키맵·normal Ctrl+F, porchr-nvim `<leader>sg`): 위에 `찾기 › ` 입력 줄, 아래 결과 줄 `❯ 시각  세션 이름  종류  앞뒤 글`(찾은 말은 `Search`, 서브에이전트 안쪽은 종류 앞 `↳`). 치고 150ms 멈추면 porchr-ui가 코어 색인에서 찾는다(`porchr.fetch("search")`, 늦게 온 옛 답은 버린다), Ctrl+T 이 폴더 아래만 ↔ 모든 세션, 말이 세션 id 앞 4글자 이상이면 그 세션 줄이 맨 위, Enter 그 결과로(`search.go`: 다른 세션이면 바꾼 뒤 그 블록). 닫아도 말·결과·커서는 남아 다시 열면 그대로다 (오류였거나 색인 중이었거나 범위의 폴더가 바뀌었으면 다시 찾는다). 창보다 긴 말은 앞을 `…`로 자른다. `search.sessions_word`(커서 낱말로)는 porchr-ui가 말을 만들어 `search.sessions{ text }`를 부른다
 - **보낸 글 찾기** `search.history` (창 `history_search`, porchr-nvim `<leader>si`, normal Ctrl+R): 사용자가 보낸 글에서 찾는다 (`porchr.fetch("prompt_history")`: 코어가 받은 글만, 다른 세션·에이전트가 보낸 글은 없다). 위에 `찾기 › ` 입력 줄, 아래 줄 `❯ 시각  세션 이름  글`(여러 줄 글은 줄바꿈 자리에 `↵`), 지금 세션의 글이 먼저 새 것부터. 열면 바로 묻고 치고 150ms 멈추면 그 말로 다시 묻는다 (세션 찾기와 같은 뜻, 늦게 온 옛 답은 버린다). 제목에 범위와 수, Ctrl+T 다음 범위(모든 세션 → 이 폴더 → 이 세션, 처음은 모든 세션), Enter 입력창에 넣기(`input.set`: 보내지 않는다, 실행 취소 한 번으로 그 앞 글), Esc 닫기. 열 때마다 처음 범위·빈 말로
 - **이름 바꾸기** `session.rename` (창 `session_rename`, porchr-nvim `<leader>bR`, normal `Ctrl+X r`, 인자 없이 지금 세션, `{ id }`면 그 세션: 트리 `r`·세션 정보 `r`): 한 줄, 제목에 세션 id 8자, 아래 안내. Enter 바꾸기(`session.title.set`: 그대로면 아무것도 하지 않는다, 사용자가 정한 이름을 비우면 자동 이름으로), Esc·Ctrl+C 그만두기. 글 편집 키는 porchr-ui의 글 받는 줄 (←→·Home·End·Ctrl+A/E·Ctrl+W·Ctrl+U·Alt+BS·Del)
 - **폴더 골라 새 세션** `session.new_folder` (창 `session_folder`, 트리 `A`·porchr-nvim `<leader>fN`·normal `Ctrl+X N`): 위에 `폴더 › ` 입력 줄, 처음엔 세션을 연 폴더가 최근 순(`세션 n개`·`지금 세션 폴더`), 치면 거른다. `/` `~` `.`로 시작하면 경로: 그 폴더(맨 위)와 아래 폴더, 이름은 NFC로 맞추고, 숨은 폴더는 `.`으로 쳤을 때만, 200줄까지. Tab은 셸처럼 채운다 (겹치는 앞부분 → 하나뿐이면 그 폴더 + `/` → 커서 줄 폴더로 들어가기), Enter 그 폴더에 새 세션(`session.new{ cwd }`: 없는 폴더는 만들지 않고 알린다, 창은 남는다). 폴더는 porchr-ui가 읽어 준다 (`porchr.fs.realpath`·`is_dir`·`dir`, `porchr.str.nfc`). 붙여 넣은 글의 끝 줄바꿈은 뗀다 (글 받는 줄 `on_paste`)
@@ -187,8 +160,8 @@
 | 어디서 | 키 |
 |---|---|
 | 입력창 | Enter 보내기, Esc 턴 멈추기(턴 중에만: 진행 줄에 `Esc to stop`), Shift+Tab 다음 권한 모드, 빈 입력창의 `?` 키맵 목록(글이 있으면 `?` 글자), 첫 줄의 ↑ 앞 보낸 글·불러오는 중 마지막 줄의 ↓ 뒤 보낸 글(이 세션 다음 같은 폴더의 다른 세션 글, 가장 새 글을 지나면 쓰던 글로: 여러 줄 글의 가운데에서는 줄 이동), Ctrl+R 보낸 글 찾기, Tab 흐린 글 받기, Ctrl+Space 자동완성 열기, Ctrl+K·Ctrl+U 줄 끝·앞까지 지우기, Alt/Shift+Enter·Ctrl+J 줄바꿈, Ctrl+V 클립보드 그림 붙이기(`[Image #1]`. 글은 터미널 붙여넣기 Cmd+V, 터미널에 끌어 놓은 그림 파일도 붙는다. 터미널이 붙여넣기 이벤트를 하면(Ghostty 1.4.0 이상, tmux 안이면 `focus-events on`) Cmd+V로도 화면 갈무리·Finder에서 복사한 그림 파일이 붙는다: porchr-ui README "질문에 그림"). 자동완성 메뉴: ↑↓·Ctrl+P/N, Tab 고르고 넣기, Enter 넣기(고른 것이 없으면 보내기), Esc 닫기 |
-| 어디서나 | Ctrl+C 글 지우기 → 턴 멈추기 → 두 번 누르면 나가기 (트리·보드 등 다른 창에서는 입력창으로 돌아가기만, 답 창에서는 턴 멈추기), Ctrl+D(빈 입력창에서만) 두 번 누르면 나가기, Ctrl+G `$EDITOR`로 편집, Ctrl+L 입력 지우기, Ctrl+O 대화 창 ↔ 입력창, Ctrl+F 세션 찾기, Ctrl+T 세션 트리, Ctrl+P 맥락 보드 |
-| Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `N` 폴더 골라 새 세션, `u` sub 세션, `f` fork, `A` 에이전트 세션 이어받기, `r` 이름 바꾸기, `i` 세션 정보, `y` 세션 id 복사, `d` 세션 지우기, `o` 바로 전 세션, `[` `]` 이 탭 buffer 목록의 앞·다음(세션의 대화·canvas), `e` canvas 열기, `Tab` 다음 window, `q` window 닫기, `+` 새 탭, `{` `}` 앞·다음 탭, `1`~`9` 그 번호의 탭, `x` 탭 닫기 (Ctrl+Tab은 Ghostty가, Cmd 키는 터미널이 가져간다), `a` 답 창으로, `w` 답 대기 세션으로, `c` 턴 멈추기, `b` 백그라운드 작업, `j` 도는 sub, `v` 흐름 보기, `h` 흐름 넘기기, `m` 블록을 보드에, `t` 끝난 도구 블록 숨기기/보이기, `T` 테마 고르기, `I` 입력창 켜기/끄기, `l` 지난 알림, `U` 구독 사용량, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `L` Claude Code 로그인(`porchr login`: Claude Code의 `/login`은 porchr 안에서 막힌다. 화면을 넘겨 돌리고 Enter로 돌아온다), `?` 키맵 목록, `R` 코어 다시 붙기, Ctrl+E `$EDITOR`, Ctrl+C 나가기 (Claude Code의 Ctrl+X Ctrl+K는 없다고 알리기만) |
+| 어디서나 | Ctrl+C 글 지우기 → 턴 멈추기 → 두 번 누르면 나가기 (트리 등 다른 창에서는 입력창으로 돌아가기만, 답 창에서는 턴 멈추기), Ctrl+D(빈 입력창에서만) 두 번 누르면 나가기, Ctrl+G `$EDITOR`로 편집, Ctrl+L 입력 지우기, Ctrl+O 대화 창 ↔ 입력창, Ctrl+F 세션 찾기, Ctrl+T 세션 트리 |
+| Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `N` 폴더 골라 새 세션, `u` sub 세션, `f` fork, `A` 에이전트 세션 이어받기, `r` 이름 바꾸기, `i` 세션 정보, `y` 세션 id 복사, `d` 세션 지우기, `o` 바로 전 세션, `[` `]` 이 탭 buffer 목록의 앞·다음(세션의 대화·canvas), `e` canvas 열기, `E` 에이전트가 마지막으로 쓴 캔버스 열기 (`canvas.open_last`: 캔버스 알림이 이 키를 보인다), `Tab` 다음 window, `q` window 닫기, `+` 새 탭, `{` `}` 앞·다음 탭, `1`~`9` 그 번호의 탭, `x` 탭 닫기 (Ctrl+Tab은 Ghostty가, Cmd 키는 터미널이 가져간다), `a` 답 창으로, `w` 답 대기 세션으로, `c` 턴 멈추기, `b` 백그라운드 작업, `j` 도는 sub, `v` 흐름 보기, `h` 흐름 넘기기, `t` 끝난 도구 블록 숨기기/보이기, `T` 테마 고르기, `I` 입력창 켜기/끄기, `l` 지난 알림, `U` 구독 사용량, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `L` Claude Code 로그인(`porchr login`: Claude Code의 `/login`은 porchr 안에서 막힌다. 화면을 넘겨 돌리고 Enter로 돌아온다), `?` 키맵 목록, `R` 코어 다시 붙기, Ctrl+E `$EDITOR`, Ctrl+C 나가기 (Claude Code의 Ctrl+X Ctrl+K는 없다고 알리기만) |
 | canvas window | ↑↓·`j` `k` 한 줄, Space·`b`·PgDn PgUp 쪽, Esc·`q`·Ctrl+C 입력창으로 |
 | 대화 창 | ↑↓·`j` `k`·Ctrl+N 블록, `g` `G`·Home End 맨 위·아래, Space·`b`·PgDn PgUp·Ctrl+D Ctrl+U·Ctrl+F 쪽, Enter 펼치기/접기(그림이 붙은 질문이면 그림 갤러리), → ← 전부·한 단계, Ctrl+E 모두 펴기 ↔ 접기, `y` 블록 원문 복사(시스템 클립보드에도), `[` `]` 턴, Esc·`q`·Ctrl+C 입력창으로 |
 | 마우스 | 누르면 입력창은 그 글자로 커서, 대화 창은 그 블록, 트리·목록 창은 그 줄. 두 번은 낱말, 세 번은 줄, 끌면 누른 창 안에서 고르고 **놓을 때 클립보드로 복사한다** (알림. 고른 채 남길 모드가 없다). 바퀴는 마우스 밑 창으로 가서 3줄씩 (`porchr.opt.mousescroll`). 대화 창의 링크(링크 글·보이는 주소·표 안 링크 글)는 누르면 porchr-ui가 연다: macOS Ghostty·Warp는 그냥 클릭(Cmd+클릭도), 그 밖은 Ctrl·Alt+클릭, 두 번 누르기 시간(0.5초) 뒤에 (끄기는 `porchr.opt.mouselinks = false`). 터미널 자체로 고르려면 Shift+끌기 |
@@ -209,7 +182,7 @@
 
 ## 확인 창
 
-porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(세션 지우기, 보드 항목·칸 지우기, 흐름 넘기기, 이어받기·보내기 충돌)을 화면 가운데에 그린다 (창 이름 `confirm`). 제목·설명 줄·안내 줄은 porchr-ui의 글이고(`porchr.confirm.get()`), 예를 고르면 할 일도 porchr-ui가 갖는다. 키는 모든 조작 모양에 같다:
+porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(세션 지우기, 흐름 넘기기, 이어받기·보내기 충돌)을 화면 가운데에 그린다 (창 이름 `confirm`). 제목·설명 줄·안내 줄은 porchr-ui의 글이고(`porchr.confirm.get()`), 예를 고르면 할 일도 porchr-ui가 갖는다. 키는 모든 조작 모양에 같다:
 
 | 키 | 하는 일 |
 |---|---|
@@ -223,7 +196,7 @@ porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(�
 
 ## 알림
 
-**알림 창:** porchr-ui와 플러그인의 알림(`porchr.notify`)을 대화 창 오른쪽 위에 띄운다 (맥락 보드가 붙어 있으면 그 왼쪽, 창 이름 `notice1`~`notice3`). 새것이 위에 셋까지, 테두리 색은 수준마다 `Notify`(정보)·`NotifyWarn`(주의)·`NotifyError`(오류)이고 주의·오류는 테두리에 제목이 붙는다 (아이콘 세트의 `NotifyWarn`·`NotifyError` 글리프). 네 줄이 넘는 글은 넷째 줄 끝에 `…`. 떠 있는 시간(정보·주의 5초, 오류 8초)은 porchr-ui가 정하고, 기록(`debug`)은 띄우지 않는다. 맨 위 층이라 고르기·목록·이름 바꾸기 창 위에 뜬다 (확인·처음 실행 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그동안 그리지 않는다). 띄울 칸이 없는 낮은(6줄 아래)·좁은(24칸 아래) 화면에서 온 알림은 맡지 않아 porchr-ui가 맨 아래 줄 끝에 보인다. 이 플러그인이 없으면 porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
+**알림 창:** porchr-ui와 플러그인의 알림(`porchr.notify`)을 대화 창 오른쪽 위에 띄운다 (창 이름 `notice1`~`notice3`). 새것이 위에 셋까지, 테두리 색은 수준마다 `Notify`(정보)·`NotifyWarn`(주의)·`NotifyError`(오류)이고 주의·오류는 테두리에 제목이 붙는다 (아이콘 세트의 `NotifyWarn`·`NotifyError` 글리프). 네 줄이 넘는 글은 넷째 줄 끝에 `…`. 떠 있는 시간(정보·주의 5초, 오류 8초)은 porchr-ui가 정하고, 기록(`debug`)은 띄우지 않는다. 맨 위 층이라 고르기·목록·이름 바꾸기 창 위에 뜬다 (확인·처음 실행 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그동안 그리지 않는다). 띄울 칸이 없는 낮은(6줄 아래)·좁은(24칸 아래) 화면에서 온 알림은 맡지 않아 porchr-ui가 맨 아래 줄 끝에 보인다. 이 플러그인이 없으면 porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 
 데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다.
 
