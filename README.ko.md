@@ -130,7 +130,7 @@
 
 ## buffer 줄
 
-`bufferline` 플러그인 (창 `bufferline`, 가운데 칸 맨 위 두 줄, 모든 탭에 보인다): 지금 탭의 buffer(세션의 대화·Markdown 파일 canvas, `porchr.tabs()`)를 목록 차례로 보이고 지금 window의 buffer를 칠한다 (`BufferLineSel`: 포커스가 있는 입력창 테두리 색 `WinBorder`, 나머지 `BufferLine`, 대화를 보이는 window가 없어 숨은 지금 세션은 `BufferLineHidden`, 사이 `│`·잘린 쪽 `‹` `›`은 `BufferLineEdge`). 넘치면 지금 buffer 둘레만. 누르면 그 buffer를 지금 window에 (`buffer.select`). 탭이 둘 이상이면 오른쪽 끝에 탭 번호 ` 1  2  3 ` (지금 탭 `BufferLineTabSel`: `WinBorder` 색 바탕, 나머지 `BufferLineTab`, 누르면 그 탭: `tab.select`). 아래 줄은 window 자리와의 경계 구분선 (`BufferLineSep`, `WinBorder` 색). buffer가 하나이고 탭도 하나면 줄이 없다.
+`bufferline` 플러그인 (창 `bufferline`, 가운데 칸 맨 위 두 줄, 모든 탭에 보인다): 지금 탭의 buffer(세션의 대화·Markdown 파일 canvas, `porchr.tabs()`)를 목록 차례로 보이고 지금 window의 buffer를 칠한다 (`BufferLineSel`: 포커스가 있는 입력창 테두리 색 `WinBorder`, 나머지 `BufferLine`, 대화를 보이는 window가 없어 숨은 지금 세션은 `BufferLineHidden`, 사이 `│`·잘린 쪽 `‹` `›`은 `BufferLineEdge`). 넘치면 지금 buffer 둘레만. 누르면 그 buffer를 지금 window에 (`buffer.select`). 탭이 둘 이상이면 오른쪽 끝에 탭 번호 ` 1  2  3 ` (지금 탭 `BufferLineTabSel`: `WinBorder` 색 바탕, 나머지 `BufferLineTab`, 누르면 그 탭: `tab.select`). 아래 줄은 window 자리와의 경계 구분선 (`BufferLineSep`, `WinBorder` 색): buffer 사이 `│` 바로 아래는 `┴`로 잇고, porchr-ui가 window 사이 세로 줄이 닿는 칸을 `┬`로 잇는다. buffer가 하나이고 탭도 하나면 줄이 없다.
 
 ## 고르기 창
 
