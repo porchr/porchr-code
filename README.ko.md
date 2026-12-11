@@ -17,6 +17,7 @@
 | `statusline/` | `porchr-code.statusline` | 머리줄(트리·보드 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드(대화를 보이는 window가 없으면 보내는 세션 이름도), 찾기 줄 (아래 "상태 줄") |
 | `bufferline/` | `porchr-code.bufferline` | 맨 위 buffer 줄 (아래 "buffer 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄, 질문에 붙인 첫 그림의 그림 상자와 그림 갤러리 (아래 "대화 창 꾸밈") |
+| `welcome/` | `porchr-code.welcome` | 세션이 없는 탭의 welcome 글: 첫 글 안내와 조작 플러그인의 주요 키 (아래 "welcome") |
 | `ask/` | `porchr-code.ask` | 권한 요청·질문·계획 승인·흐름 넘기기·잡아 둔 글의 답 창 (아래 "답 창") |
 | `confirm/` | `porchr-code.confirm` | 확인 창: 세션 지우기·보드 항목·칸 지우기·흐름 넘기기·이어받기 충돌 (아래 "확인 창") |
 | `keymap/` | `porchr-code.keymap` | normal 조작 플러그인: Claude Code처럼 모드 없는 입력과 Claude Code 키 (아래 "normal 조작"). 조작 플러그인이라 골랐을 때만 읽는다 (처음 실행 창, `[ui] plugins = ["porchr-code.keymap"]`) |
@@ -104,6 +105,7 @@
 - **작업 줄** (창 `tasks`, 입력창 밑): 백그라운드 작업 줄 `↻ 백그라운드 2 · …`과 도는 sub 줄 `⇉ 도는 sub 2 · …`, 있을 때만
 - **바닥 안내 줄** (창 `footer`, 맨 아래 줄): 내장 키맵이나 조작 플러그인 모드의 키
 - **찾기 줄** (`/` `?`, 떠 있는 동안 머리줄 자리): `/글`과 치는 동안 찾은 결과(` W [1/5] `, ` [없음] `), 터미널 커서는 그 줄에 (입력기가 한글을 조합하는 자리). 키와 찾기는 porchr-ui 것이고(`porchr.cmdline()`) 이 플러그인은 `porchr.cmdline.claim`으로 맡는다. 이름표: porchr-ui의 `CmdlinePrompt`, `NotFound`, `Dim`
+- **세션이 없는 탭 (welcome):** 머리줄 오른쪽은 권한 모드·id·상태 대신 `welcome`, welcome window가 보이지 않으면(canvas만) 입력창 제목에 ` 입력 → 새 세션 ` (보내면 새 세션을 연다)
 - **입력창 제목** (엔진 창 `input`): ` 입력 · NORMAL · d2 `. 조작 플러그인 모드의 이름과 누르는 중인 키(vim showcmd, 입력창에 있을 때만). 제목만 정한다 (`porchr.win.set_config("input", { title })`: 입력창 테두리·여백은 porchr-ui 기본이나 다른 플러그인이 정한 것 그대로). 모드가 바뀔 때마다 제목을 다시 정하므로, 입력창 제목을 직접 정하려면(사용자 `init.lua`) `porchr.opt.input_title = false`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`), `porchr.opt.input_title` (기본 `true`, `false`면 입력창 제목을 정하지 않는다)
 - **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧`, `ButtonBoard` `◨` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
@@ -119,6 +121,10 @@
 - **질문에 붙인 그림:** porchr-ui가 질문 밑에 그림마다 한 줄(`[Image #1] 16×16 png`)을 그리고, 이 플러그인은 그 질문의 첫 그림을 질문 오른쪽 상자에 놓는다. 상자는 대화 글의 일부다 (같이 스크롤하고 글이 상자를 비켜 감긴다). 질문 블록이 상자 아래 끝까지 차지해서 답은 상자 밑 한 줄 뒤에서 시작한다. 높이 4칸, 폭은 그림 모양대로 대화 창 폭의 1/3까지. 사용자 `init.lua`의 `porchr.opt.prompt_images = { height = 8 }`로 높이를, `{ clear = false }`면 답 글도 상자를 비켜 감기고(상자가 답 옆까지 내려갈 수 있다), `false`로 상자를 끈다 (한 줄은 남는다). 그림을 그리지 않는 곳(`[ui] images = "never"`, kitty graphics가 없는 터미널)에서는 놓지 않는다. tmux 안에서는 된다 (자리 글자). 보는 세션의 그림만 64개까지 읽어 둔다. 코드: `lua/porchr_code/transcript/images.lua`
 - **그림 갤러리:** 질문 밑 그림 줄(`[Image #2] 8×4 png`)을 누르거나 그 줄에서 Enter면 (질문 그림 상자를 눌러도: 첫 그림) (normal 조작은 대화 창에서 그 질문 블록을 고르고 Enter: 첫 그림) 화면 가운데 창이 그 질문의 그림을 그 그림부터 하나씩 크게 보인다. 제목은 `[Image #2] 8×4 png · 2/3`. `←`/`→`로 앞·다음 그림 (porchr-nvim은 `h`/`l`도, 끝에서는 그대로), `Esc`·`q`·`Ctrl+O`로 닫는다 (고르기 창과 같다). 창 밖을 누르거나 세션을 바꿔도 닫힌다. 그림을 그리지 않는 곳(`[ui] images = "never"`, kitty graphics가 없는 터미널)에서는 창 대신 그림 파일 경로를 알린다. porchr-ui가 그 질문의 그림과 함께 동작 `image.view`를 부르고 이 플러그인이 등록한다. 코드: `lua/porchr_code/transcript/gallery.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.transcript"]`) porchr-ui가 최소 턴 끝 줄 `턴 끝 (end_turn) · 30초`(설정 `lang`을 따른다)를 그린다
+
+## welcome
+
+`welcome` 플러그인: 탭에 지금 세션이 없을 때(porchr-ui를 세션 없이 켰을 때, 목록의 마지막 세션을 뺐을 때, 마지막 window를 닫았을 때) 대화 자리의 welcome window에 짧은 사용 안내를 그린다 (대화 창 꾸미기 고리 `welcome`: porchr-ui가 가운데에 놓는다). 첫 줄 `porchr`, 첫 글 안내 `글을 보내면 <띄운 폴더>에 새 세션을 연다`, 그리고 지금 조작 플러그인에 묶인 주요 키 (`porchr.keymap.lookup`: 새 세션·세션 고르기·세션 트리·canvas 열기·오른쪽으로 나누기·새 탭·모든 키·나가기, 묶인 것만). 처음 쓰는 사람이 보니 `<leader>`는 leader 키 이름(`Space`)으로 풀어 보인다. 이름표: `Info`(제목·키), `Dim`(안내·설명). 이 플러그인이 없으면 porchr-ui의 최소 welcome 글 (같은 안내와 몇 키, 색 없이)
 
 ## buffer 줄
 
