@@ -3,7 +3,8 @@
 -- 칠한다 (BufferLineSel: 포커스가 있는 입력창 테두리 색 WinBorder, 나머지는 BufferLine). 대화를 보이는 window가 없어 숨은 지금 세션은 BufferLineHidden. 넘치면 지금 buffer 둘레만
 -- 보이고 잘린 쪽에 ‹ ›. 누르면 그 buffer를 지금 window에 (porchr.action("buffer.select", { index })).
 -- 탭이 둘 이상이면 오른쪽 끝에 탭 번호 (지금 탭은 BufferLineTabSel, 나머지는 BufferLineTab). 누르면 그 탭 (porchr.action("tab.select", { index })).
--- 그 아래 줄은 같은 색 구분선 (BufferLineSep: window 자리와의 경계).
+-- 그 아래 줄은 같은 색 구분선 (BufferLineSep: window 자리와의 경계). buffer 사이 │ 바로 아래는 ┴로 잇는다 (엔진은 window 사이 세로 줄이
+-- 이 구분선에 닿는 칸을 ┬로 잇는다).
 -- 창 이름은 "bufferline" (배치 플러그인이 가운데 칸 맨 위에 두 줄로 놓는다, 모든 탭에 보인다). buffer가 하나이고 탭도 하나면 창을 닫는다
 local P = porchr
 local W = P.str.width
@@ -111,6 +112,28 @@ function M.line(tab, width, tabs)
   return chunks
 end
 
+-- 구분선 줄: width 칸의 ─, 위 줄(chunks)의 buffer 사이 │ 바로 아래는 ┴ (반 칸 틈 없이 잇는다)
+function M.sep(chunks, width)
+  local out, col, run = {}, 0, 0
+  local function flush()
+    if run > 0 then out[#out + 1] = { string.rep("─", run), "BufferLineSep" } end
+    run = 0
+  end
+  for _, c in ipairs(chunks) do
+    local w = W(c[1])
+    if c[1] == "│" and col < width then
+      flush()
+      out[#out + 1] = { "┴", "BufferLineSep" }
+    else
+      run = run + math.max(math.min(w, width - col), 0)
+    end
+    col = col + w
+  end
+  run = run + math.max(width - col, 0)
+  flush()
+  return out
+end
+
 local function render()
   local tabs = P.tabs() or {}
   local tab = M.current(tabs)
@@ -127,7 +150,8 @@ local function render()
     if ok and v then width = v.width or 0 end
   end
   if width <= 0 then width = ((P.state() or {}).screen or {}).width or 80 end
-  P.buf.set_lines(buf, { M.line(tab, width, tabs), { { string.rep("─", width), "BufferLineSep" } } })
+  local line = M.line(tab, width, tabs)
+  P.buf.set_lines(buf, { line, M.sep(line, width) })
   if not win then
     win = P.win.open(buf, { name = "bufferline", focusable = false, cursor = "none", tab = false })
   end
