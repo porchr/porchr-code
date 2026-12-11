@@ -5,7 +5,7 @@
 --   줄은 그 폴더에서 상대 경로
 -- - 그 아래 세션 폴더 아래 `.md` (숨은 폴더와 node_modules·target 같은 큰 폴더는 건너뛴다, 깊이·수 한도). 줄은 세션 폴더에서 상대 경로
 -- - 그다음 이 porchr-ui에서 앞서 연 것 가운데 위에 없는 것 (최근 것부터)
--- - Enter: porchr.action("canvas.open", { path, where }). where는 엔진이 이 창을 부를 때 준 것 (대화 window를 나눌 때 right·below),
+-- - Enter: porchr.action("canvas.open", { path, where }). where는 이 창을 부른 쪽이 준 것 (`canvas.pick{ where = "below" }`처럼),
 --   없으면 엔진이 정한다 (지금 window가 canvas면 그 window에, 대화를 보이면 오른쪽에 나눠서). Ctrl+T는 새 탭에 (where = "tab")
 -- - 파일은 엔진 읽기 porchr.fs로 읽는다 (열 때 한 번)
 -- buffer 고르기: 지금 탭의 buffer 목록 (porchr.tabs()에서 current인 탭의 buffers) 차례대로, 커서는 지금 buffer. Enter는
