@@ -154,6 +154,8 @@ xmap("[", "buffer.prev", L("앞 buffer", "previous buffer"))
 xmap("]", "buffer.next", L("다음 buffer", "next buffer"))
 -- window·canvas (porchr#46): Ctrl+K·Ctrl+L이 입력창 편집 키라 Ctrl+h/j/k/l 대신 Ctrl+X Tab으로 window 사이를 돈다
 xmap("e", "canvas.pick", L("canvas 열기", "open canvas"))
+-- 에이전트가 마지막으로 쓴 캔버스 (알림 "에이전트가 캔버스를 썼다"가 이 키를 보인다)
+xmap("E", "canvas.open_last", L("쓴 캔버스 열기", "open written canvas"))
 xmap("<Tab>", "window.next", L("다음 window", "next window"))
 xmap("q", "window.close", L("window 닫기", "close window"))
 -- 탭 (porchr#46): Ctrl+Tab은 Ghostty가, Cmd 키는 터미널이 가져가 Ctrl+X 묶음에. 새 탭은 welcome
