@@ -291,7 +291,10 @@ local function put_input_title(st)
   end
   -- 대화를 보이는 window가 없으면(canvas만 보인다) 입력창이 보내는 세션의 이름을 제목에 (porchr#46). 세션이 없는 탭(welcome)은
   -- welcome window가 안 보이면 "새 세션" (보내면 새 세션을 연다)
-  local tab = (P.tabs() or {})[1]
+  local tab = nil
+  for _, t in ipairs(P.tabs() or {}) do
+    if t.current then tab = t end
+  end
   local session = nil
   if tab and tab.session_id == nil then
     if not tab.welcome_shown then session = TEXT.input_new end

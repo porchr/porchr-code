@@ -2,8 +2,11 @@
 -- 줄과 동작은 model.lua, 여기는 창·그리기·동작 등록·키·이벤트. 동작 이름은 tree.* (조작 플러그인이 다른 키에 묶을 수 있다,
 -- 내장 키맵의 Ctrl+T·트리 안 화살표도 이 동작을 부른다). 키는 조작 모양마다: 지금은 "nvim"(porchr-nvim)
 --
--- 옵션 (porchr.opt, 사용자 init.lua에서): tree_width (기본 32, 16~80), tree_open (기본 false: 띄울 때 열어 두기, 트리로 가지는 않는다),
--- tree_scope (기본 "under": 띄운 폴더와 그 아래 폴더의 세션, "all": 모든 세션. 그 뒤로는 tree.scope가 바꾸고 porchr-ui를 닫을 때까지)
+-- 옵션 (porchr.opt, 사용자 init.lua에서): tree_width (기본 32, 16~80), tree_open (기본 false: 띄울 때·새 탭에 열어 두기, 트리로 가지는
+-- 않는다), tree_scope (기본 "under": 띄운 폴더와 그 아래 폴더의 세션, "all": 모든 세션. 그 뒤로는 tree.scope가 탭마다 바꾸고 porchr-ui를 닫을
+-- 때까지).
+-- 탭마다 (porchr#46): 열림·폭(넓게 보기)·커서·접힘·보기 범위·고르기는 탭마다 따로다. 창은 연 탭에 속한다 (엔진이 다른 탭의 붙은 창을
+-- 치워 두고 돌아오면 되살린다). 탭이 바뀌면(on_ui "tabs") 그 탭의 상태로 바꾸고, 처음 가는 탭은 새 상태(닫힌 트리)로 시작한다
 local P = porchr
 local model = require("porchr_code.tree.model")
 
@@ -35,6 +38,7 @@ local TEXT = {
   session_id = L("세션 id", "session id"),
   folder_path = L("폴더 경로", "folder path"),
   rename_folder = L("폴더 줄은 바꿀 이름이 없다", "A folder row has no name to change"),
+  tab_folder = L("새 탭에는 세션 줄을 연다 (폴더 줄이다)", "A new tab opens a session row (this is a folder)"),
   fork_folder = L("fork는 세션 줄에서 한다 (폴더 줄이다)", "Fork works on a session row (this is a folder)"),
   scope_unknown = L("진입 경로를 몰라서 늘 모든 세션을 보인다", "The folder porchr-ui was opened in is unknown, so all sessions are always shown"),
   scope_bad = L("porchr.opt.tree_scope는 under나 all이다: %s", "porchr.opt.tree_scope must be under or all: %s"),
@@ -176,6 +180,9 @@ local screen_w = 0
 local view_w = 0    -- 창의 글 칸 폭 (on_ui "win")
 local started = false
 local last_width = nil
+-- 지금 상태가 속한 탭 (porchr.tabs()의 id)과 다른 탭들의 상태 ([탭 id] = { t, rows, win, focused, back, view_w, last_width })
+local tab_id = nil
+local saved = {}
 
 -- 한 줄을 자르지 않고 그릴 폭 (넓게 보기)
 local function row_width(r)
@@ -539,6 +546,14 @@ actions["tree.open"] = { function()
   end
   refresh()
 end, L("열기 · 폴더 접기/펴기", "Open · toggle folder"), false }
+-- t: 커서 줄 세션을 새 탭에 (neo-tree t 자리: 지금 탭은 그대로, 새 탭의 트리는 닫혀 있다)
+actions["tree.open_tab"] = { function()
+  if not in_tree() then return end
+  local r = model.cursor_row(t, list)
+  if not r then return notify("no_sessions") end
+  if r.kind ~= "session" then return notify("tab_folder") end
+  P.action("tab.new", { session = r.s.session_id })
+end, L("새 탭에 열기 (커서 세션)", "Open in a new tab (cursor session)"), false }
 actions["tree.new"] = { function()
   if not in_tree() then return end
   local out = model.new_here(t, list)
@@ -632,7 +647,7 @@ actions["tree.move_down"] = { move(true), L("아래로 옮기기 (같은 폴더�
 actions["tree.move_up"] = { move(false), L("위로 옮기기 (같은 폴더·main 안에서)", "Move up (within its folder or main)"), false }
 
 -- 등록 차례는 이름순이 아니라 위 차례 그대로 (키맵 목록에 그 차례로 보인다)
-local ORDER = { "tree.toggle", "tree.close", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.new", "tree.new_sub", "tree.delete",
+local ORDER = { "tree.toggle", "tree.close", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.open_tab", "tree.new", "tree.new_sub", "tree.delete",
   "tree.select", "tree.cancel", "tree.prev_folder", "tree.next_folder", "tree.collapse", "tree.expand", "tree.fold", "tree.half_down",
   "tree.half_up", "tree.scope", "tree.scope_main", "tree.yank", "tree.toggle_width", "tree.rename", "tree.fork", "tree.move_down", "tree.move_up" }
 for _, name in ipairs(ORDER) do
@@ -641,16 +656,22 @@ for _, name in ipairs(ORDER) do
 end
 
 -- ── 이벤트 ──
+-- 새 상태 (켤 때·처음 가는 탭): 띄운 폴더, 지금 세션, 옵션의 보기 범위
+local function fresh_model()
+  local m = model.new()
+  local s = P.state() or {}
+  m.root = s.launch_cwd
+  m.current = s.session_id
+  if P.opt.tree_scope == "all" then m.all = true end
+  return m
+end
+
 start = function()
   if started then return end
   started = true
-  local s = P.state() or {}
-  t.root = s.launch_cwd
-  t.current = s.session_id
+  t = fresh_model()
   local scope = P.opt.tree_scope
-  if scope == "all" then
-    t.all = true
-  elseif scope ~= "under" and scope ~= nil then
+  if scope ~= "all" and scope ~= "under" and scope ~= nil then
     notify("scope_bad", "warn", tostring(scope))
   end
   list = P.sessions() or {}
@@ -658,8 +679,49 @@ start = function()
   if P.opt.tree_open == true and not win then open() end
 end
 
+-- 지금 탭 (porchr.tabs()에서 current)의 id
+local function current_tab_id()
+  for _, x in ipairs(P.tabs() or {}) do
+    if x.current then return x.id end
+  end
+end
+
+-- 탭이 바뀌었으면 그 탭의 상태로 (다른 탭의 창은 엔진이 치워 두었다). 처음 가는 탭은 새 상태: 닫힌 트리, tree_open이면 연다. 닫힌 탭의
+-- 상태는 버린다
+local function follow_tab()
+  local id = current_tab_id()
+  if id == nil or id == tab_id then return end
+  local first = tab_id == nil
+  if not first then
+    saved[tab_id] = { t = t, rows = rows, win = win, focused = focused, back = back, view_w = view_w, last_width = last_width }
+  end
+  tab_id = id
+  local alive = {}
+  for _, x in ipairs(P.tabs() or {}) do alive[x.id] = true end
+  for k in pairs(saved) do
+    if not alive[k] then saved[k] = nil end
+  end
+  -- 켤 때: 지금 상태가 그 탭의 것
+  if first then return end
+  local s = saved[id]
+  saved[id] = nil
+  if s then
+    t, rows, win, focused, back, view_w, last_width = s.t, s.rows, s.win, s.focused, s.back, s.view_w, s.last_width
+    t.current = (P.state() or {}).session_id
+    -- 버퍼는 탭들이 같이 쓴다: 이 탭의 줄로 다시 그린다
+    if win then refresh() end
+  else
+    t = fresh_model()
+    list = P.sessions() or {}
+    rows = model.rows(t, list)
+    win, focused, back, view_w, last_width = nil, false, nil, 0, nil
+    if P.opt.tree_open == true then open() end
+  end
+end
+
 sync = function()
   start()
+  follow_tab()
   local l = P.sessions() or {}
   if l ~= list then
     list = l
@@ -683,8 +745,14 @@ P.on_ui("resize", function(ev)
   start()
 end)
 
+P.on_ui("tabs", function()
+  start()
+  follow_tab()
+end)
+
 P.on_ui("session", function(ev)
   start()
+  follow_tab()
   t.current = ev.to
   -- 세션을 바꾸면 고르기는 그만 (커서는 그대로: 지운 뒤에는 지운 자리 가까이에 있어야 이어서 지우기 편하다)
   model.cancel(t)
@@ -724,6 +792,7 @@ end
 
 P.on_ui("focus", function(ev)
   start()
+  follow_tab()
   if ev.to == "tree" then
     if ev.from ~= nil and ev.from ~= "tree" and not closed_win(ev.from) then back = ev.from end
     focused = true
@@ -777,6 +846,7 @@ if style == "nvim" then
   tmap("<C-d>", "tree.half_down", L("반 화면 아래", "Half page down"))
   tmap("<C-u>", "tree.half_up", L("반 화면 위", "Half page up"))
   tmap("<CR>", "tree.open", L("열기 · 폴더 접기/펴기 · 고르기 중이면 고르기/풀기", "Open · toggle folder · while selecting: select/unselect"))
+  tmap("t", "tree.open_tab", L("새 탭에 열기 (커서 세션)", "Open in a new tab (cursor session)"))
   tmap("h", "tree.collapse", L("접기 (블록 안이면 그 폴더·main으로 올라가 접기)", "Close (inside a block: go up to its folder or main and close it)"))
   tmap("l", "tree.expand", L("펴기 (펼친 폴더·main이면 첫 줄로)", "Open (if open: go to its first row)"))
   tmap("<Left>", "tree.collapse", L("폴더 접기", "Close folder"), true)
@@ -825,6 +895,7 @@ elseif style == "normal" then
   tmap("<CR>", "tree.open", L("열기 · 폴더 접기/펴기 · 고르기 중이면 고르기/풀기", "Open · toggle folder · while selecting: select/unselect"))
   tmap("<Left>", "tree.collapse", L("접기 (블록 안이면 그 폴더·main으로 올라가 접기)", "Close (inside a block: go up to its folder or main and close it)"))
   tmap("<Right>", "tree.expand", L("펴기 (펼친 폴더·main이면 첫 줄로)", "Open (if open: go to its first row)"))
+  tmap("t", "tree.open_tab", L("새 탭에 열기 (커서 세션)", "Open in a new tab (cursor session)"))
   tmap("<Space>", "tree.fold", L("접기/펴기 (폴더·main)", "Toggle (folder or main)"))
   tmap("H", "tree.scope", L("모든 세션 ↔ 띄운 폴더 아래", "All sessions ↔ under the launch folder"))
   tmap("M", "tree.scope_main", L("지금 main만 ↔ 되돌리기", "Current main only ↔ back"))

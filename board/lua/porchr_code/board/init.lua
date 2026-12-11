@@ -114,6 +114,10 @@ local view_w = 0     -- 창의 글 칸 폭 (on_ui "win")
 local started = false
 local ebuf = P.buf.create()
 local edit = nil     -- 열린 더하기·고치기 창 (model.edit_*)
+-- 탭마다 (porchr#46): 보드 창은 연 탭에 속한다 (엔진이 다른 탭의 붙은 창을 치워 두고 돌아오면 되살린다). 열림은 탭마다 따로, 내용은 그
+-- 탭의 세션 보드. 지금 상태가 속한 탭 (porchr.tabs()의 id)과 다른 탭들의 창 상태
+local tab_id = nil
+local saved = {}
 
 local function width()
   return clamp(P.opt.board_width, 24, 80, 36)
@@ -755,6 +759,38 @@ local function start()
   if P.opt.board_open == true and not win then open() end
 end
 
+-- 탭이 바뀌었으면 그 탭의 창 상태로 (처음 가는 탭은 닫힌 보드). 닫힌 탭의 상태는 버린다
+local function follow_tab()
+  local id = nil
+  for _, x in ipairs(P.tabs() or {}) do
+    if x.current then id = x.id end
+  end
+  if id == nil or id == tab_id then return end
+  local first = tab_id == nil
+  if not first then saved[tab_id] = { win = win, focused = focused, back = back, view_w = view_w } end
+  tab_id = id
+  local alive = {}
+  for _, x in ipairs(P.tabs() or {}) do alive[x.id] = true end
+  for k in pairs(saved) do
+    if not alive[k] then saved[k] = nil end
+  end
+  if first then return end
+  local st = saved[id]
+  saved[id] = nil
+  if st then
+    win, focused, back, view_w = st.win, st.focused, st.back, st.view_w
+    -- 버퍼는 탭들이 같이 쓴다: 이 탭에서 다시 그린다
+    if win then render() end
+  else
+    win, focused, back, view_w = nil, false, nil, 0
+  end
+end
+
+P.on_ui("tabs", function()
+  start()
+  follow_tab()
+end)
+
 P.on_ui("resize", function(ev)
   screen_w, screen_h = ev.width, ev.height
   start()
@@ -763,6 +799,7 @@ end)
 
 -- 세션을 바꾸면 더하기·고치기 창은 닫는다 (그 창의 항목 id·seq는 앞 세션 것)
 P.on_ui("session", function()
+  follow_tab()
   if edit then edit_close() end
 end)
 
@@ -826,6 +863,7 @@ end)
 
 P.on_ui("focus", function(ev)
   start()
+  follow_tab()
   -- 더하기·고치기 창을 나갔으면 (마우스로 밖을 눌렀다) 그만둔다: Esc와 같다. 알림의 from이 아니라 지금 포커스로 본다
   -- (지난 이벤트를 다시 받는 동안에는 포커스를 알리지 않아, 다 받은 뒤 한 번 오는 알림의 from이 그 창이 아닐 수 있다)
   if edit and (P.state() or {}).focus ~= "board_edit" then

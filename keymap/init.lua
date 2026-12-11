@@ -156,6 +156,16 @@ xmap("]", "buffer.next", L("다음 buffer", "next buffer"))
 xmap("e", "canvas.pick", L("canvas 열기", "open canvas"))
 xmap("<Tab>", "window.next", L("다음 window", "next window"))
 xmap("q", "window.close", L("window 닫기", "close window"))
+-- 탭 (porchr#46): Ctrl+Tab은 Ghostty가, Cmd 키는 터미널이 가져가 Ctrl+X 묶음에. 새 탭은 welcome
+xmap("+", "tab.new", L("새 탭", "new tab"))
+xmap("{", "tab.prev", L("앞 탭", "previous tab"))
+xmap("}", "tab.next", L("다음 탭", "next tab"))
+xmap("x", "tab.close", L("탭 닫기", "close tab"))
+-- 1~9: 그 번호의 탭 (which-key에는 1만 보인다)
+for i = 1, 9 do
+  local desc = i == 1 and L("그 번호의 탭 (1~9)", "tab by number (1~9)") or string.format(L("%d번 탭", "tab %d"), i)
+  xmap(tostring(i), function() P.action("tab.select", { index = i }) end, desc, i > 1)
+end
 xmap("a", "ask.focus", L("답 창으로", "go to the answer pane"))
 xmap("w", "session.next_waiting", L("답 대기 세션으로", "go to a session waiting for an answer"))
 xmap("c", "agent.cancel", L("턴 멈추기", "stop the turn"))
