@@ -62,14 +62,26 @@ function M.scan(root)
   return out
 end
 
--- 지금 세션의 main 폴더: sub면 부모 세션의 폴더, 부모가 목록에 없으면 자기 폴더 (porchr 코어와 같은 규칙)
+-- 세션의 main 폴더: sub면 부모 세션의 폴더, 부모가 목록에 없으면 자기 폴더 (porchr 코어와 같은 규칙)
+local function main_of(s, by)
+  if s.parent_session_id and by[s.parent_session_id] then return by[s.parent_session_id].cwd end
+  return s.cwd
+end
+
+-- 지금 세션의 main 폴더. 세션이 없는 탭(welcome)이면 그 폴더가 아는 세션의 main 폴더일 때만 (porchr-ui는 아는 세션의 캔버스만 연다)
 local function main_folder()
   local st = P.state() or {}
   local by = {}
   for _, s in ipairs(P.sessions() or {}) do by[s.session_id] = s end
   local me = by[st.session_id or ""]
-  if me and me.parent_session_id and by[me.parent_session_id] then return by[me.parent_session_id].cwd end
-  return st.cwd
+  if me then return main_of(me, by) end
+  if st.session_id and st.session_id ~= "" then return st.cwd end
+  local here = st.cwd and (P.fs.realpath(st.cwd) or st.cwd)
+  for _, s in pairs(by) do
+    local m = main_of(s, by)
+    if m and here and (P.fs.realpath(m) or m) == here then return st.cwd end
+  end
+  return nil
 end
 
 -- 줄들: { shown, path }, 캔버스 폴더
@@ -79,16 +91,25 @@ function M.items()
   if not main then return items, nil end
   local root = main .. "/" .. M.DIR
   if P.fs.is_dir(root) then
+    -- 실제 경로가 캔버스 폴더 밖이면(밖을 가리키는 링크) 빼고 (porchr-ui가 열지 않는다)
+    local inside = (P.fs.realpath(root) or root) .. "/"
     for _, rel in ipairs(M.scan(root)) do
       local path = root .. "/" .. rel
       local real = P.fs.realpath(path) or path
-      if not seen[real] then
+      if real:sub(1, #inside) == inside and not seen[real] then
         seen[real] = true
         items[#items + 1] = { shown = rel, path = real }
       end
     end
   end
   return items, root
+end
+
+-- 고른 캔버스를 연다. 열지 못하면(그사이 지웠다 …) porchr-ui의 까닭을 알림으로 (오류 등급이 아니라)
+local function open(path, where)
+  P.action("canvas.open", { path = path, where = where }, function(ok, why)
+    if not ok and why then P.notify(tostring(why)) end
+  end)
 end
 
 P.action.register("canvas.pick", function(ctx)
@@ -103,12 +124,12 @@ P.action.register("canvas.pick", function(ctx)
       ["<C-t>"] = function(it, _, h)
         if not it then return end
         h.close()
-        P.action("canvas.open", { path = it.path, where = "tab" })
+        open(it.path, "tab")
       end,
     },
   }, function(it)
     if not it then return end
-    P.action("canvas.open", { path = it.path, where = where })
+    open(it.path, where)
   end)
 end, { desc = L("canvas 열기 (고르기 창)", "Open canvas (picker)"), count = false })
 
