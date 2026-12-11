@@ -11,7 +11,9 @@
 -- clear = false (다음 블록 글도 상자를 비켜 감긴다, 기본 true) }.
 -- 상자 높이는 그 칸 수, 폭은 그림 비율대로 (칸의 픽셀 크기를 모르면 칸 높이를 폭의 두 배로 친다), 대화 창 폭의 1/3까지.
 -- 그림을 그리지 않는 터미널(porchr.image.support().mode = "none")이면 놓지 않는다 (빈 상자가 글을 밀지 않게).
--- 보는 세션의 그림만 쥔다: 세션을 바꾸면 다른 세션 것은 치운다 (엔진이 새 세션의 지난 이벤트를 다시 보낸다). 한 번에 64개까지 (넘으면 오래된 것부터 치운다)
+-- 지금 탭의 window가 보이는 세션의 그림만 쥔다: window마다 다른 세션을 보일 수 있어(cocozzang/porchr#52) 다른 window가 보이는 세션의 이벤트도
+-- 받고(porchr.on의 shown), 어느 window에도 보이지 않게 된 세션 것은 치운다 (다시 보이면 엔진이 그 세션의 지난 이벤트를 다시 보낸다).
+-- 한 번에 64개까지 (넘으면 오래된 것부터 치운다)
 local P = porchr
 local M = {}
 
@@ -69,6 +71,7 @@ local function drop(i)
   P.image.unload(p.img)
 end
 
+-- 다른 window가 보이는 세션의 것도 (그 window에 상자를 놓는다)
 P.on("user_message_chunk", function(ev)
   local c = type(ev.payload) == "table" and ev.payload.content
   if type(c) ~= "table" or c.type ~= "resource_link" then return end
@@ -91,7 +94,7 @@ P.on("user_message_chunk", function(ev)
   seen[key] = true
   placed[#placed + 1] = { img = img, id = id, seq = ev.seq, session = ev.sessionId, w = info.width, h = info.height }
   while #placed > M.max do drop(1) end
-end)
+end, { shown = true })
 
 -- 멈춘 턴을 되감았다: 그 턴의 사용자 글은 대화 창에서 빠진다. 그 글에 붙은 상자도 치운다 (그 seq는 앞 블록을 가리키게 된다)
 P.on("turn_rewound", function(ev)
@@ -100,12 +103,34 @@ P.on("turn_rewound", function(ev)
   for i = #placed, 1, -1 do
     if placed[i].session == ev.sessionId and placed[i].seq >= from then drop(i) end
   end
-end)
+end, { shown = true })
 
-P.on_ui("session", function(ev)
-  for i = #placed, 1, -1 do
-    if placed[i].session ~= ev.to then drop(i) end
+-- 지금 탭의 window가 보이는 세션 (window마다 세션, cocozzang/porchr#52)과 보는 세션 `to`. 옛 porchr-ui(window에 session이 없다)면 보는 세션만
+local function shown(to)
+  local keep = {}
+  if to then keep[to] = true end
+  for _, t in ipairs(P.tabs and P.tabs() or {}) do
+    if t.current then
+      for _, w in ipairs(t.windows or {}) do
+        if w.session then keep[w.session] = true end
+      end
+    end
   end
+  return keep
+end
+
+-- 어느 window에도 보이지 않게 된 세션의 상자를 치운다
+local function drop_unshown(to)
+  local keep = shown(to)
+  for i = #placed, 1, -1 do
+    if not keep[placed[i].session] then drop(i) end
+  end
+end
+
+P.on_ui("session", function(ev) drop_unshown(ev.to) end)
+P.on_ui("tabs", function()
+  local st = P.state()
+  drop_unshown(st and st.session_id)
 end)
 
 P.on_ui("win", function(ev)
