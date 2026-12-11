@@ -1,10 +1,8 @@
 -- porchr-code pickers: canvas 고르기 창(`canvas.pick`)·buffer 고르기 창(`buffer.pick`) (porchr#46, 플러그인 API 3, porchr.ui.select 위에)
 --
--- canvas 고르기: Markdown 파일을 canvas buffer(읽기 전용, 파일이 바뀌면 다시 그린다)로 연다.
--- - 맨 위에 캔버스: main 세션 폴더의 `.porchr/canvas/` 아래 `.md` (하위 폴더까지, sub 세션은 그 main의 것). 숨은 폴더라 따로 읽는다.
---   줄은 그 폴더에서 상대 경로
--- - 그 아래 세션 폴더 아래 `.md` (숨은 폴더와 node_modules·target 같은 큰 폴더는 건너뛴다, 깊이·수 한도). 줄은 세션 폴더에서 상대 경로
--- - 그다음 이 porchr-ui에서 앞서 연 것 가운데 위에 없는 것 (최근 것부터)
+-- canvas 고르기: 캔버스를 canvas buffer(읽기 전용, 파일이 바뀌면 다시 그린다)로 연다 (porchr#47).
+-- - 캔버스만: 지금 세션의 main 폴더 `.porchr/canvas/` 아래 `.md` (하위 폴더까지, 숨은 폴더라 따로 읽는다, sub 세션은 그 main의 것).
+--   줄은 그 폴더에서 상대 경로. 세션 폴더의 다른 `.md`나 앞서 연 것은 보이지 않는다 (porchr-ui도 캔버스 밖은 열지 않는다)
 -- - Enter: porchr.action("canvas.open", { path, where }). where는 이 창을 부른 쪽이 준 것 (`canvas.pick{ where = "below" }`처럼),
 --   없으면 엔진이 정한다 (지금 window가 canvas면 그 window에, 대화를 보이면 오른쪽에 나눠서). Ctrl+T는 새 탭에 (where = "tab")
 -- - 파일은 엔진 읽기 porchr.fs로 읽는다 (열 때 한 번)
@@ -18,9 +16,7 @@ local L = C.L
 local TEXT = {
   title = L(" 캔버스 열기 ", " Open canvas "),
   canvas = L("캔버스", "canvas"),
-  doc = L("문서", "doc"),
-  recent = L("최근", "recent"),
-  empty = L("열 Markdown 파일이 없다 (.porchr/canvas/ 아래나 세션 폴더 아래 .md)", "No Markdown files (.md under .porchr/canvas/ or the session folder)"),
+  empty = L("캔버스가 없다 (%s 아래 .md)", "No canvases (.md under %s)"),
   hint = L("Enter 열기 · Ctrl+T 새 탭에 · 글자로 거르기 · Esc 닫기", "Enter open · Ctrl+T in a new tab · type to filter · Esc close"),
   buffers_title = L(" buffer 고르기 (%d개) ", " Pick a buffer (%d) "),
   buffers_hint = L("Enter 지금 window에 · 글자로 거르기 · Esc 닫기", "Enter show in this window · type to filter · Esc close"),
@@ -30,23 +26,20 @@ local TEXT = {
 
 local M = { text = TEXT }
 
--- 한도: 세션 폴더 아래를 너무 깊게·많이 읽지 않는다 (큰 저장소에서 창이 늦게 뜨지 않게)
-M.MAX_DEPTH = 6
+-- 한도: 캔버스 폴더 아래를 너무 깊게·많이 읽지 않는다
+M.MAX_DEPTH = 8
 M.MAX_FILES = 400
 M.MAX_DIRS = 2000
--- 건너뛰는 폴더 (숨은 폴더는 늘)
-M.SKIP = { node_modules = true, target = true, dist = true, build = true, vendor = true, __pycache__ = true }
+-- 캔버스 폴더 (main 폴더 아래, porchr 코어와 같은 자리)
+M.DIR = ".porchr/canvas"
 
--- 앞서 연 canvas (최근 것이 뒤)
-local recent = {}
-
+-- 캔버스 파일인가 (코어와 같이 끝이 .md)
 local function is_md(name)
-  local lower = name:lower()
-  return lower:sub(-3) == ".md" or lower:sub(-9) == ".markdown"
+  return name:sub(-3) == ".md"
 end
 
--- 폴더 아래 .md (상대 경로). hidden이면 숨은 폴더도 들어간다
-function M.scan(root, hidden)
+-- 폴더 아래 .md (상대 경로, 숨은 폴더까지)
+function M.scan(root)
   local out, dirs = {}, 0
   local function walk(dir, rel, depth)
     if depth > M.MAX_DEPTH or #out >= M.MAX_FILES or dirs >= M.MAX_DIRS then return end
@@ -55,9 +48,8 @@ function M.scan(root, hidden)
     if not list then return end
     local subdirs = {}
     for _, e in ipairs(list) do
-      local skip = (not hidden and e.name:sub(1, 1) == ".") or M.SKIP[e.name]
       if e.dir then
-        if not skip then subdirs[#subdirs + 1] = e.name end
+        subdirs[#subdirs + 1] = e.name
       elseif is_md(e.name) and #out < M.MAX_FILES then
         out[#out + 1] = (rel == "" and e.name) or (rel .. "/" .. e.name)
       end
@@ -70,73 +62,74 @@ function M.scan(root, hidden)
   return out
 end
 
--- 지금 세션과 그 main의 폴더
-local function folders()
+-- 세션의 main 폴더: sub면 부모 세션의 폴더, 부모가 목록에 없으면 자기 폴더 (porchr 코어와 같은 규칙)
+local function main_of(s, by)
+  if s.parent_session_id and by[s.parent_session_id] then return by[s.parent_session_id].cwd end
+  return s.cwd
+end
+
+-- 지금 세션의 main 폴더. 세션이 없는 탭(welcome)이면 그 폴더가 아는 세션의 main 폴더일 때만 (porchr-ui는 아는 세션의 캔버스만 연다)
+local function main_folder()
   local st = P.state() or {}
-  local cwd = st.cwd
-  local main_cwd = cwd
   local by = {}
   for _, s in ipairs(P.sessions() or {}) do by[s.session_id] = s end
   local me = by[st.session_id or ""]
-  if me and me.parent_session_id and by[me.parent_session_id] then main_cwd = by[me.parent_session_id].cwd end
-  return cwd, main_cwd
+  if me then return main_of(me, by) end
+  if st.session_id and st.session_id ~= "" then return st.cwd end
+  local here = st.cwd and (P.fs.realpath(st.cwd) or st.cwd)
+  for _, s in pairs(by) do
+    local m = main_of(s, by)
+    if m and here and (P.fs.realpath(m) or m) == here then return st.cwd end
+  end
+  return nil
 end
 
--- 줄들: { tag, shown, path }
+-- 줄들: { shown, path }, 캔버스 폴더
 function M.items()
-  local cwd, main_cwd = folders()
+  local main = main_folder()
   local items, seen = {}, {}
-  local function add(tag, shown, path)
-    local real = P.fs.realpath(path) or path
-    if seen[real] then return end
-    seen[real] = true
-    items[#items + 1] = { tag = tag, shown = shown, path = real }
-  end
-  if main_cwd then
-    local root = main_cwd .. "/.porchr/canvas"
-    if P.fs.is_dir(root) then
-      for _, rel in ipairs(M.scan(root, true)) do add(TEXT.canvas, rel, root .. "/" .. rel) end
+  if not main then return items, nil end
+  local root = main .. "/" .. M.DIR
+  if P.fs.is_dir(root) then
+    -- 실제 경로가 캔버스 폴더 밖이면(밖을 가리키는 링크) 빼고 (porchr-ui가 열지 않는다)
+    local inside = (P.fs.realpath(root) or root) .. "/"
+    for _, rel in ipairs(M.scan(root)) do
+      local path = root .. "/" .. rel
+      local real = P.fs.realpath(path) or path
+      if real:sub(1, #inside) == inside and not seen[real] then
+        seen[real] = true
+        items[#items + 1] = { shown = rel, path = real }
+      end
     end
   end
-  if cwd and P.fs.is_dir(cwd) then
-    for _, rel in ipairs(M.scan(cwd, false)) do add(TEXT.doc, rel, cwd .. "/" .. rel) end
-  end
-  for i = #recent, 1, -1 do
-    local p = recent[i]
-    if P.fs.realpath(p) then add(TEXT.recent, p, p) end
-  end
-  return items
+  return items, root
 end
 
-local function remember(path)
-  for i = #recent, 1, -1 do
-    if recent[i] == path then table.remove(recent, i) end
-  end
-  recent[#recent + 1] = path
-  if #recent > 50 then table.remove(recent, 1) end
+-- 고른 캔버스를 연다. 열지 못하면(그사이 지웠다 …) porchr-ui의 까닭을 알림으로 (오류 등급이 아니라)
+local function open(path, where)
+  P.action("canvas.open", { path = path, where = where }, function(ok, why)
+    if not ok and why then P.notify(tostring(why)) end
+  end)
 end
 
 P.action.register("canvas.pick", function(ctx)
   local where = ctx.args and ctx.args.where or nil
-  local items = M.items()
+  local items, root = M.items()
   lists.select(items, {
     prompt = TEXT.title,
     hint = TEXT.hint,
-    empty = TEXT.empty,
-    col_max = 8,
-    format_item = function(it) return { it.tag, it.shown } end,
+    empty = string.format(TEXT.empty, root or M.DIR),
+    format_item = function(it) return { it.shown } end,
     keys = {
       ["<C-t>"] = function(it, _, h)
         if not it then return end
         h.close()
-        remember(it.path)
-        P.action("canvas.open", { path = it.path, where = "tab" })
+        open(it.path, "tab")
       end,
     },
   }, function(it)
     if not it then return end
-    remember(it.path)
-    P.action("canvas.open", { path = it.path, where = where })
+    open(it.path, where)
   end)
 end, { desc = L("canvas 열기 (고르기 창)", "Open canvas (picker)"), count = false })
 

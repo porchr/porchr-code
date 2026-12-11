@@ -391,7 +391,7 @@ function M.header(c, width, now, buttons)
   return M.join(lspans, rspans, full, buttons)
 end
 
--- 왼쪽 조각 + 빈칸 + 오른쪽 조각으로 폭 width 한 줄. 트리·보드 버튼은 양 끝, 버튼 칸만큼 가운데가 좁다
+-- 왼쪽 조각 + 빈칸 + 오른쪽 조각으로 폭 width 한 줄. 버튼(buttons.left·right)은 양 끝, 버튼 칸만큼 가운데가 좁다
 function M.join(lspans, rspans, width, buttons)
   local line = {}
   if buttons and buttons.left then line[#line + 1] = buttons.left end
@@ -696,7 +696,6 @@ function M.footer(c, width)
     transcript = { { 0, f.blocks }, { 3, f.first_last }, { 2, f.fold }, { 1, f.to_input }, { 4, f.stop }, { 1, f.quit } },
     permission = { { 0, f.choose }, { 0, f.confirm }, { 1, f.leave }, { 1, f.elsewhere }, { 2, f.stop } },
     tree = { { 0, f.choose }, { 0, f.open }, { 2, f.delete }, { 1, f.to_input }, { 3, f.close_tree }, { 1, f.quit } },
-    board = { { 0, f.choose }, { 0, f.to_source }, { 2, f.delete }, { 1, f.to_input }, { 3, f.close_board }, { 1, f.quit } },
   }
   return M.fit_hints(by[focus] or { { 1, f.quit } }, width), "Dim"
 end

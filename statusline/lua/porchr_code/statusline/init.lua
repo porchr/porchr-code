@@ -4,11 +4,11 @@
 -- porchr.system으로 읽는다 (켤 때·세션을 바꿀 때·지금 세션의 턴이 끝날 때·1분마다). 진행 줄의 글은 설정 lang과 상관없이 영어 하나
 -- (Claude Code 진행 줄 모양), 나머지는 lang을 따른다.
 --
--- 머리줄 양 끝에는 세션 트리·맥락 보드 켜기 버튼 (◧ ◨, 누르면 tree.toggle·board.toggle: 그 플러그인이 있을 때만).
+-- 머리줄 왼쪽 끝에는 세션 트리 켜기 버튼 (◧, 누르면 tree.toggle: 그 플러그인이 있을 때만).
 -- 입력창(엔진 창 input) 제목에 모드와 누르는 중인 키를 보인다 (` 입력 · NORMAL · d2 `, porchr.win.set_config로 제목만: 테두리·여백은 그대로).
 -- 찾기 줄(`/`·`?`)이 떠 있으면 머리줄 자리에 그것을 그리고 porchr.cmdline.claim으로 맡는다 (키와 찾기는 엔진. 이 플러그인이 없으면 엔진 최소판).
 --
--- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리·보드 버튼),
+-- 옵션 (porchr.opt, 사용자 init.lua에서): hintline (기본 true: 바닥 안내 줄, porchr-nvim은 끈다), header_buttons (기본 true: 트리 버튼),
 -- input_title (기본 true: 입력창 제목. false면 이 플러그인은 입력창 제목을 정하지 않는다: 사용자 init.lua에서 제목을 정할 때)
 local P = porchr
 local model = require("porchr_code.statusline.model")
@@ -68,8 +68,6 @@ local TEXT = {
     open = L("Enter 열기", "Enter open"),
     delete = L("Del 지우기", "Del delete"),
     close_tree = L("Ctrl+T 닫기", "Ctrl+T close"),
-    to_source = L("Enter 원래 메시지로", "Enter original message"),
-    close_board = L("Ctrl+P 닫기", "Ctrl+P close"),
   },
 }
 
@@ -103,7 +101,7 @@ hl("EffortMax", { link = "Ok" })
 hl("HeaderSpecDiffers", { link = "Warn" })          -- 에이전트가 받아들였지만 spec과 다르게 알린 모델·effort (경고 표시와 알린 값)
 hl("HeaderSpecPending", { link = "Info" })          -- spec이 턴 끝에 바뀐다
 hl("SearchWrap", { link = "Warn", bold = true })    -- 찾기가 끝에서 돌았다 (W)
-hl("HeaderButton", { link = "Dim" })                -- 트리·보드 켜기 버튼 (닫혀 있을 때)
+hl("HeaderButton", { link = "Dim" })                -- 트리 켜기 버튼 (닫혀 있을 때)
 hl("HeaderButtonOn", { link = "Accent" })           -- 열려 있을 때
 hl("HeaderStateIdle", { link = "StateIdle", bold = true }) -- 세션 상태 (굵게)
 hl("HeaderStateRunning", { link = "StateRunning", bold = true })
@@ -359,15 +357,12 @@ end
 
 M.render = function() render() end
 
--- 머리줄 양 끝 버튼: 세션 트리(왼쪽)·맥락 보드(오른쪽). 그 플러그인이 읽혔을 때만, 열려 있으면 다른 색. 누르면 그 동작 (키와 같다)
+-- 머리줄 끝 버튼: 세션 트리(왼쪽). 그 플러그인이 읽혔을 때만, 열려 있으면 다른 색. 누르면 그 동작 (키와 같다)
 function M.buttons()
   if P.opt.header_buttons == false then return nil end
   local b = {}
   if package.loaded["porchr_code.tree"] then
     b.left = { P.icons.get("ButtonTree", "◧") .. " ", P.win.get("tree") and "HeaderButtonOn" or "HeaderButton", click = "tree.toggle" }
-  end
-  if package.loaded["porchr_code.board"] then
-    b.right = { " " .. P.icons.get("ButtonBoard", "◨"), P.win.get("board") and "HeaderButtonOn" or "HeaderButton", click = "board.toggle" }
   end
   return b
 end
@@ -394,7 +389,7 @@ P.on_ui("session", function()
   end
   render()
 end)
--- 창이 열리고 닫히고 크기가 바뀌었다: 이 플러그인의 창, 엔진 창(입력창을 끄면 진행 줄이 모드를 보인다), 트리·보드(버튼 색)
+-- 창이 열리고 닫히고 크기가 바뀌었다: 이 플러그인의 창, 엔진 창(입력창을 끄면 진행 줄이 모드를 보인다), 트리(버튼 색)
 P.on_ui("win", function() render() end)
 -- 에이전트가 커밋·브랜치를 바꿨을 수 있다 (지금 세션의 턴 끝)
 P.on("turn_ended", function()

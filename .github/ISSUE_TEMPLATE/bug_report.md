@@ -4,7 +4,7 @@ about: Something on the default screen doesn't work as described · 기본 화�
 labels: bug
 ---
 
-<!-- Which repository: how a screen window looks or the keys inside it (tree, board, header line, answer pane, list windows, normal controls) → here. A porchr-ui feature, or the minimal look you get with `[ui] disable` → porchr-ui. nvim-style keys outside the windows → porchr-nvim. Not sure, or across repositories → porchr · 어느 저장소: 화면 창의 모양·창 안의 키(트리, 보드, 머리줄, 답 창, 목록 창, normal 조작) → 여기. porchr-ui의 기능, `[ui] disable`로 끈 뒤의 최소판 → porchr-ui. 창 밖의 nvim식 키 → porchr-nvim. 모르겠거나 여러 저장소에 걸치면 → porchr -->
+<!-- Which repository: how a screen window looks or the keys inside it (tree, header line, answer pane, list windows, normal controls) → here. A porchr-ui feature, or the minimal look you get with `[ui] disable` → porchr-ui. nvim-style keys outside the windows → porchr-nvim. Not sure, or across repositories → porchr · 어느 저장소: 화면 창의 모양·창 안의 키(트리, 머리줄, 답 창, 목록 창, normal 조작) → 여기. porchr-ui의 기능, `[ui] disable`로 끈 뒤의 최소판 → porchr-ui. 창 밖의 nvim식 키 → porchr-nvim. 모르겠거나 여러 저장소에 걸치면 → porchr -->
 
 **What happened · 무슨 일이**
 

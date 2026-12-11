@@ -33,7 +33,6 @@ local TEXT = {
     thought = L("생각", "thought"),
     tool = L("도구", "tool"),
     ask = L("질문 창", "ask"),
-    board = L("보드", "board"),
     output = L("출력", "output"),
     message = L("받은 글", "message"),
   },
