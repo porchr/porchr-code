@@ -364,6 +364,8 @@ local function open()
   reload()
   win = P.win.open(buf, {
     name = "board",
+    -- 연 탭에 속한다 (탭마다 따로 여닫는다)
+    tab_local = true,
     border = "single",
     title = { { TEXT.title } },
     cursor = "plugin",
@@ -876,6 +878,12 @@ P.on_ui("focus", function(ev)
   -- 떠 있는 modal 창(목록 창·? 도움말)으로 간 것은 보드를 나간 것이 아니다: 떠 있는 보드도 닫지 않고, 보드에서 열었으면 포커스 모양 그대로
   -- (porchr-ui도 그 창을 연 창을 포커스 모양으로 그린다)
   if ev.to_modal then return end
+  -- 탭을 바꾸며 옮겼다: from은 앞 탭의 창이다 (이 탭의 들어오기 전 창이 아니다). 이 탭의 포커스 모양만 맞춘다
+  if ev.tab_changed then
+    focused = ev.to == "board"
+    if win then render() end
+    return
+  end
   -- 보드에서 연 목록 창을 닫고 다른 창으로 갔으면 보드를 나간 것이다
   local left = focused and ev.from_modal and ev.to ~= "board"
   -- 보드와 상관없는 포커스 이동이면 다시 그리지 않는다

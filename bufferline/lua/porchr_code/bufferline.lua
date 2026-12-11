@@ -3,8 +3,7 @@
 -- 칠한다 (BufferLineSel, 나머지는 BufferLine). 대화를 보이는 window가 없어 숨은 지금 세션은 BufferLineHidden. 넘치면 지금 buffer 둘레만
 -- 보이고 잘린 쪽에 ‹ ›. 누르면 그 buffer를 지금 window에 (porchr.action("buffer.select", { index })).
 -- 탭이 둘 이상이면 오른쪽 끝에 탭 번호 (지금 탭은 BufferLineTabSel, 나머지는 BufferLineTab). 누르면 그 탭 (porchr.action("tab.select", { index })).
--- 창 이름은 "bufferline" (배치 플러그인이 가운데 칸 맨 위에 한 줄로 놓는다, 모든 탭에 보이는 창: all_tabs). buffer가 하나이고 탭도 하나면
--- 창을 닫는다
+-- 창 이름은 "bufferline" (배치 플러그인이 가운데 칸 맨 위에 한 줄로 놓는다, 모든 탭에 보인다). buffer가 하나이고 탭도 하나면 창을 닫는다
 local P = porchr
 local W = P.str.width
 
@@ -128,7 +127,7 @@ local function render()
   if width <= 0 then width = ((P.state() or {}).screen or {}).width or 80 end
   P.buf.set_lines(buf, { M.line(tab, width, tabs) })
   if not win then
-    win = P.win.open(buf, { name = "bufferline", focusable = false, cursor = "none", tab = false, all_tabs = true })
+    win = P.win.open(buf, { name = "bufferline", focusable = false, cursor = "none", tab = false })
   end
 end
 

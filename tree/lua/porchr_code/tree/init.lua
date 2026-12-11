@@ -420,6 +420,8 @@ local function open()
   last_width = M.width(screen_w)
   win = P.win.open(buf, {
     name = "tree",
+    -- 연 탭에 속한다 (탭마다 따로 여닫는다): 다른 탭에 있는 동안 porchr-ui가 치워 둔다
+    tab_local = true,
     border = "single",
     title = { { title_text(inner_width()) } },
     cursor = "engine",
@@ -793,6 +795,16 @@ end
 P.on_ui("focus", function(ev)
   start()
   follow_tab()
+  -- 탭을 바꾸며 옮겼다: from은 앞 탭의 창이다 (이 탭의 들어오기 전 창이 아니고, "tree"여도 앞 탭의 트리). 이 탭의 포커스 모양만 맞춘다
+  if ev.tab_changed then
+    if ev.to_modal then return end
+    focused = ev.to == "tree"
+    if win then
+      P.win.set_config(win, { cursorline = focused })
+      render()
+    end
+    return
+  end
   if ev.to == "tree" then
     if ev.from ~= nil and ev.from ~= "tree" and not closed_win(ev.from) then back = ev.from end
     focused = true

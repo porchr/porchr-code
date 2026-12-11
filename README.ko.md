@@ -42,7 +42,7 @@
 
 - **열기:** 내장 키맵 Ctrl+T, porchr-nvim을 쓰면 `<leader>e`, normal 조작이면 Ctrl+T (동작 `tree.toggle`: 열면 트리로, 트리에 있으면 닫고 들어오기 전 창으로)
 - **마우스:** 누르면 그 줄로, 두 번 누르면 연다 (Enter와 같다: 세션이면 그 세션, 폴더면 접기·펴기)
-- **탭마다:** 열림·폭(넓게 보기)·커서·접힘·보기 범위·여러 개 고르기는 탭마다 따로다 (트리 창은 연 탭에 속한다). 새 탭의 트리는 닫혀 있고 처음 상태로 시작한다 (`tree_open`이면 열린다). 닫은 탭의 트리는 버린다
+- **탭마다:** 열림·폭(넓게 보기)·커서·접힘·보기 범위·여러 개 고르기는 탭마다 따로다 (트리 창은 연 탭에 속한다: `tab_local`). 새 탭의 트리는 닫혀 있고 처음 상태로 시작한다 (`tree_open`이면 열린다). 닫은 탭의 트리는 버린다
 - **보기 범위:** 기본은 porchr-ui를 띄운 폴더(`--cwd`)와 그 아래 폴더의 세션 (지금 세션은 늘 보인다). 제목이 `~/경로 아래 3/12`·`모든 세션 12개`·`지금 main만 3/12`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.tree_width`(기본 32, 16~80), `porchr.opt.tree_open`(기본 `false`: 띄울 때·새 탭에 열어 두기, 트리로 가지는 않는다), `porchr.opt.tree_scope`(기본 `"under"`, `"all"`이면 처음부터 모든 세션)
 - **동작** (다른 키에 묶을 때): `tree.toggle`, `tree.down/up/first/last`와 `tree.prev_folder/next_folder`(숫자 접두), `tree.half_down/half_up`, `tree.open`, `tree.open_tab`, `tree.collapse`·`tree.expand`·`tree.fold`, `tree.scope`·`tree.scope_main`, `tree.new`·`tree.new_sub`, `tree.yank`, `tree.rename`, `tree.toggle_width`, `tree.fork`, `tree.move_down/move_up`, `tree.delete`·`tree.select`·`tree.cancel`. 트리 안 동작은 트리에 있을 때만 먹는다
@@ -130,7 +130,7 @@
 
 ## buffer 줄
 
-`bufferline` 플러그인 (창 `bufferline`, 가운데 칸 맨 위 한 줄, 모든 탭에 보이는 창 `all_tabs`): 지금 탭의 buffer(세션의 대화·Markdown 파일 canvas, `porchr.tabs()`)를 목록 차례로 보이고 지금 window의 buffer를 칠한다 (`BufferLineSel`, 나머지 `BufferLine`, 대화를 보이는 window가 없어 숨은 지금 세션은 `BufferLineHidden`, 사이 `│`·잘린 쪽 `‹` `›`은 `BufferLineEdge`). 넘치면 지금 buffer 둘레만. 누르면 그 buffer를 지금 window에 (`buffer.select`). 탭이 둘 이상이면 오른쪽 끝에 탭 번호 ` 1  2  3 ` (지금 탭 `BufferLineTabSel`, 나머지 `BufferLineTab`, 누르면 그 탭: `tab.select`). buffer가 하나이고 탭도 하나면 줄이 없다.
+`bufferline` 플러그인 (창 `bufferline`, 가운데 칸 맨 위 한 줄, 모든 탭에 보인다): 지금 탭의 buffer(세션의 대화·Markdown 파일 canvas, `porchr.tabs()`)를 목록 차례로 보이고 지금 window의 buffer를 칠한다 (`BufferLineSel`, 나머지 `BufferLine`, 대화를 보이는 window가 없어 숨은 지금 세션은 `BufferLineHidden`, 사이 `│`·잘린 쪽 `‹` `›`은 `BufferLineEdge`). 넘치면 지금 buffer 둘레만. 누르면 그 buffer를 지금 window에 (`buffer.select`). 탭이 둘 이상이면 오른쪽 끝에 탭 번호 ` 1  2  3 ` (지금 탭 `BufferLineTabSel`, 나머지 `BufferLineTab`, 누르면 그 탭: `tab.select`). buffer가 하나이고 탭도 하나면 줄이 없다.
 
 ## 고르기 창
 
