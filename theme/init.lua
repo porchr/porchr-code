@@ -8,7 +8,7 @@ if porchr.opt.theme == nil or porchr.opt.theme == "" then
   porchr.opt.theme = "terminal"
 end
 
--- 엔진이 대화 글·옮기는 동안의 내장 부품(보드·알림)에 쓰는 아이콘(이름은 porchr-ui src/icons.rs의 아이콘 이름)과,
+-- 엔진이 대화 글·옮기는 동안의 내장 부품(알림)에 쓰는 아이콘(이름은 porchr-ui src/icons.rs의 아이콘 이름)과,
 -- 이 묶음의 부품 플러그인이 porchr.icons.get으로 읽는 아이콘 (트리: FolderClosed·FolderOpen·Picked, 트리·세션 고르기 창: SessionDeleting).
 -- 도는 아이콘(돌고 있는 세션·턴 진행)은 두 세트 모두 Claude Code와 같은 애니메이션이라 여기 없다.
 -- 2026-11-04~18 CaskaydiaCove Nerd Font에 다 있는 것을 확인했다
@@ -40,12 +40,6 @@ porchr.icons.set("nerd", {
   AutoWaiting = "\u{f252}",    -- nf-fa-hourglass_half
   AutoContinued = "\u{f04b}",  -- nf-fa-play
   AutoStopped = "\u{f04d}",    -- nf-fa-stop
-  BoardDecision = "\u{f02e}",  -- nf-fa-bookmark
-  BoardQuestion = "\u{f059}",  -- nf-fa-question_circle
-  BoardTodo = "\u{f096}",      -- nf-fa-square_o
-  BoardDone = "\u{f046}",      -- nf-fa-check_square_o
-  BoardNote = "\u{f24a}",      -- nf-fa-sticky_note_o
-  BoardCustom = "\u{f02b}",    -- nf-fa-tag
   NotifyWarn = "\u{f071}",     -- nf-fa-exclamation_triangle
   NotifyError = "\u{f057}",    -- nf-fa-times_circle
   -- 도구 종류 (도구 블록에서 상태 아이콘 뒤. 없는 종류는 ToolKindOther)

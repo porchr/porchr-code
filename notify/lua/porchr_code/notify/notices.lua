@@ -4,7 +4,7 @@
 -- 엔진(porchr-ui)과 나누는 것:
 -- - 알림과 지난 알림은 엔진이 갖는다. 새 알림은 on_ui("notify")로 오고, 띄울 알림은 porchr.notify.claim으로 맡는다. 이 플러그인이 맡지 않은
 --   알림(이 플러그인이 없다·고장 났다)은 엔진이 창 없이 맨 아래 줄 끝에 보인다
--- - 알림 창은 맨 위 층(zindex 200 이상)이라 고르기·목록 창 위에 뜬다 (확인 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그리지 않는다). 맥락 보드가 붙어 있으면 그 왼쪽(대화 칸 오른쪽 위)에
+-- - 알림 창은 맨 위 층(zindex 200 이상)이라 고르기·목록 창 위에 뜬다 (확인 창 밑, 보이는 답 창과 겹치면 porchr-ui가 그리지 않는다)
 local P = porchr
 
 local ko = type(P.lang) == "function" and P.lang() == "ko"
@@ -41,15 +41,11 @@ for i = 1, MAX do
   wins[i] = { name = name, buf = b, hidden = true }
 end
 
--- 알림 창을 놓을 칸: 화면 왼쪽부터 붙은 맥락 보드 앞까지, 대화 창 글 칸 맨 위부터 화면 아래까지
+-- 알림 창을 놓을 칸: 화면 폭 전체, 대화 창 글 칸 맨 위부터 화면 아래까지
 local function area()
   local st = P.state() or {}
   local screen = st.screen or { width = 0, height = 0 }
   local width = screen.width
-  local ok, b = pcall(P.win.get_view, "board")
-  if ok and b and b.placed and not b.floating and b.rect and b.rect.width > 0 then
-    width = width - b.rect.width
-  end
   local top = 0
   local ok2, t = pcall(P.win.get_view, "transcript")
   if ok2 and t and t.inner then top = t.inner.row end
@@ -140,10 +136,10 @@ P.on_ui("notify", function(ev)
   -- 오래된 것은 셋 밖이라도 떠 있는 시간까지 맡은 채로 둔다 (엔진이 맨 아래 줄에 보이지 않게)
   render()
 end)
--- 화면 크기·창 자리가 바뀌면 다시 놓는다 (맥락 보드를 열고 닫으면 대화 창 폭이 바뀐다)
+-- 화면 크기·엔진 창 자리가 바뀌면 다시 놓는다
 P.on_ui("resize", render)
 P.on_ui("win", function(ev)
-  if ev.engine or ev.name == "board" then render() end
+  if ev.engine then render() end
 end)
 
 return M

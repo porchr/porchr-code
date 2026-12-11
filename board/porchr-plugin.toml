@@ -1,9 +1,0 @@
-# porchr 플러그인 매니페스트 (porchr-ui가 읽는다): porchr-code 묶음의 맥락 보드 플러그인
-name = "board"
-version = "0.1.0-dev.0"
-# 플러그인 API 버전. porchr-ui가 아는 버전과 다르면 읽지 않고 알린다. API는 안정판이라고 밝힐 때까지 바뀔 수 있다
-api = 3
-# 이 플러그인이 맡는 것: 맥락 보드 창 "board"·더하기/고치기 창 "board_edit"과 동작 board.*. 기본 키를 가진 조작 모양 (porchr.style())
-kind = "screen"
-styles = ["nvim", "normal"]
-entry = "init.lua"

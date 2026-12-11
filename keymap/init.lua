@@ -1,7 +1,7 @@
 -- porchr-code keymap: normal 조작 플러그인 (플러그인 API 3, kind = "keymap", style = "normal").
 -- Claude Code처럼 모드 없이 바로 입력하고 Claude Code의 키를 쓴다 (Claude Code 2.1.328 기본 키에 맞췄다). Claude Code에 없는 porchr 기능은
 -- Ctrl+X 묶음에 둔다 (Claude Code도 Ctrl+X를 앞 키로 쓴다: Ctrl+X Ctrl+E 에디터 등). 키 입력만 맡는다: 마우스·붙여넣기·한글 조합은 엔진,
--- 트리·보드 창 안의 키는 그 화면 플러그인이 porchr.style() == "normal"이면 묶는다 (모드 이름은 아래 "chat" 하나).
+-- 트리 창 안의 키는 그 화면 플러그인이 porchr.style() == "normal"이면 묶는다 (모드 이름은 아래 "chat" 하나).
 -- 입력창 글 편집 키(BS·Del·화살표·Home·End·Ctrl+A·E·W·H, Alt+Enter·Shift+Enter·Ctrl+J 줄바꿈, Option+← → 단어)는 엔진 것이 그대로 남는다.
 -- 묶지 않은 것: Ctrl+h/j/k/l 창 이동(입력 편집 키다: 창은 Ctrl+T·Ctrl+P·Ctrl+O·Esc와 마우스로), 실행 취소 Ctrl+_ (엔진의 실행 취소는 INSERT
 -- 한 번 단위라 모드 없는 입력에서는 맞지 않는다), Claude Code의 Ctrl+S 쓰던 글 치워 두기·Ctrl+V 그림·Alt+P 모델 등 (porchr에 아직 없다).
@@ -18,7 +18,7 @@ end
 
 -- 엔진의 내장 전역 키(Ctrl+Q·Ctrl+X·Tab 등)는 끈다: 이 플러그인이 다 묶는다 (Tab은 흐린 글 받기, Shift+Tab은 권한 모드, Ctrl+X는 묶음)
 P.opt.builtin_keys = false
--- 한글 상태에서도 입력창 밖(트리·보드·대화 창)의 글자 키가 먹게: 두벌식 자모를 같은 자리 영문 키로 (입력창에서는 한글 그대로)
+-- 한글 상태에서도 입력창 밖(트리·대화 창)의 글자 키가 먹게: 두벌식 자모를 같은 자리 영문 키로 (입력창에서는 한글 그대로)
 P.opt.hangul_keys = true
 -- 대화 창의 y(블록 복사)는 시스템 클립보드에도
 P.opt.clipboard = "unnamedplus"
@@ -93,7 +93,7 @@ for _, m in ipairs({
 end
 
 -- ── 어디서나 ──
--- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다). 입력창이 아닌 창(트리·보드 등)에서는
+-- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다). 입력창이 아닌 창(트리 등)에서는
 -- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C)
 map(M, "<C-c>", function()
   local focus = st().focus
@@ -111,7 +111,7 @@ map(M, "<C-c>", function()
   end
   quit_twice("Ctrl+C")
 end, L("글 지우기 · 턴 멈추기 · 두 번 누르면 나가기", "clear input · stop the turn · press twice to exit"))
--- Ctrl+D: 입력창에서만. 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리·보드에서 vim 습관의 Ctrl+D가 나가지 않게)
+-- Ctrl+D: 입력창에서만. 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리에서 vim 습관의 Ctrl+D가 나가지 않게)
 map(M, "<C-d>", function()
   if st().focus ~= "input" then return end
   if input_empty() then
@@ -246,4 +246,4 @@ cmap("<C-c>", "focus.input", L("입력창으로", "back to input"), true)
 
 -- 답 창(권한 요청·질문·계획 승인)의 키는 화면 묶음의 ask 플러그인이 조작 모양과 상관없이 갖는다: ↑↓·Ctrl+N/P·숫자·Enter·Esc(답 창에서 나가기,
 -- 요청은 기다린다)·Space(여러 개 고르기). 답 창은 쓰던 글이 없으면 요청이 올 때 저절로 포커스를 받고, 있으면 Ctrl+X a로 간다
--- 세션 트리(Ctrl+T)·맥락 보드(Ctrl+P)와 그 창 안 키는 화면 묶음의 tree·board 플러그인이 조작 모양 normal이면 묶는다
+-- 세션 트리(Ctrl+T)와 그 창 안 키는 화면 묶음의 tree 플러그인이 조작 모양 normal이면 묶는다
