@@ -1,8 +1,9 @@
 -- porchr-code bufferline: 맨 위 buffer 줄 (porchr#46, 플러그인 API 3).
--- 이 탭의 buffer(porchr.tabs()[1].buffers: session buffer·canvas buffer)가 둘 이상이면 목록 차례로 이름을 보이고 지금 window의 buffer를
+-- 지금 탭의 buffer(porchr.tabs()에서 current인 탭의 buffers: session buffer·canvas buffer)를 목록 차례로 보이고 지금 window의 buffer를
 -- 칠한다 (BufferLineSel, 나머지는 BufferLine). 대화를 보이는 window가 없어 숨은 지금 세션은 BufferLineHidden. 넘치면 지금 buffer 둘레만
 -- 보이고 잘린 쪽에 ‹ ›. 누르면 그 buffer를 지금 window에 (porchr.action("buffer.select", { index })).
--- 창 이름은 "bufferline" (배치 플러그인이 가운데 칸 맨 위에 한 줄로 놓는다). buffer가 하나면 창을 닫는다
+-- 탭이 둘 이상이면 오른쪽 끝에 탭 번호 (지금 탭은 BufferLineTabSel, 나머지는 BufferLineTab). 누르면 그 탭 (porchr.action("tab.select", { index })).
+-- 창 이름은 "bufferline" (배치 플러그인이 가운데 칸 맨 위에 한 줄로 놓는다, 모든 탭에 보인다). buffer가 하나이고 탭도 하나면 창을 닫는다
 local P = porchr
 local W = P.str.width
 
@@ -16,6 +17,8 @@ hl("BufferLine", { link = "Dim" })
 hl("BufferLineSel", { link = "TreeCurrent", bold = true })
 hl("BufferLineHidden", { link = "Dim", italic = true })
 hl("BufferLineEdge", { link = "Dim" })
+hl("BufferLineTab", { link = "Dim" })
+hl("BufferLineTabSel", { link = "TreeCurrent", bold = true, reverse = true })
 
 local buf = P.buf.create()
 local win = nil
@@ -25,8 +28,32 @@ local function label(b)
   return " " .. (b.name or "?") .. " "
 end
 
--- 줄 하나: 넘치면 지금 buffer 둘레만 (width 칸 안)
-function M.line(tab, width)
+-- 지금 탭 (porchr.tabs()에서 current)
+function M.current(tabs)
+  for _, t in ipairs(tabs or {}) do
+    if t.current then return t end
+  end
+  return (tabs or {})[1]
+end
+
+-- 탭 번호 조각 (탭이 둘 이상일 때): " 1 " " 2 " …, 그 폭
+function M.tab_chunks(tabs)
+  local chunks, w = {}, 0
+  if #(tabs or {}) < 2 then return chunks, 0 end
+  for i, t in ipairs(tabs) do
+    local text = " " .. i .. " "
+    local index = i
+    chunks[#chunks + 1] = { text, t.current and "BufferLineTabSel" or "BufferLineTab", click = function() P.action("tab.select", { index = index }) end }
+    w = w + W(text)
+  end
+  return chunks, w
+end
+
+-- 줄 하나: buffer는 넘치면 지금 buffer 둘레만, 탭이 둘 이상이면 오른쪽 끝에 탭 번호 (width 칸 안)
+function M.line(tab, width, tabs)
+  local right, rw = M.tab_chunks(tabs)
+  local full = width
+  if rw > 0 then width = math.max(full - rw - 1, 0) end
   local list = tab.buffers or {}
   local items = {}
   for i, b in ipairs(list) do
@@ -41,6 +68,10 @@ function M.line(tab, width)
   local cur = tab.buffer or 1
   local from, to = cur, cur
   local used = items[cur] and W(items[cur].text) or 0
+  if not items[cur] or (rw > 0 and used > width) then
+    -- buffer가 없거나(welcome 탭) 탭 번호 옆에 지금 buffer 이름도 들어가지 않는다: 탭 번호만
+    from, to, used = 1, 0, 0
+  end
   -- 지금 것에서 양옆으로 넓힌다 (오른쪽 먼저)
   local grew = true
   while grew do
@@ -69,12 +100,19 @@ function M.line(tab, width)
     chunks[#chunks + 1] = { it.text, it.group, click = function() P.action("buffer.select", { index = index }) end }
   end
   if to < #items then chunks[#chunks + 1] = { "›", "BufferLineEdge" } end
+  if rw > 0 then
+    local left = 0
+    for _, c in ipairs(chunks) do left = left + W(c[1]) end
+    chunks[#chunks + 1] = { string.rep(" ", math.max(full - left - rw, 1)) }
+    for _, c in ipairs(right) do chunks[#chunks + 1] = c end
+  end
   return chunks
 end
 
 local function render()
-  local tab = (P.tabs() or {})[1]
-  if not tab or #(tab.buffers or {}) < 2 then
+  local tabs = P.tabs() or {}
+  local tab = M.current(tabs)
+  if not tab or (#(tab.buffers or {}) < 2 and #tabs < 2) then
     if win then
       P.win.close(win)
       win = nil
@@ -87,7 +125,7 @@ local function render()
     if ok and v then width = v.width or 0 end
   end
   if width <= 0 then width = ((P.state() or {}).screen or {}).width or 80 end
-  P.buf.set_lines(buf, { M.line(tab, width) })
+  P.buf.set_lines(buf, { M.line(tab, width, tabs) })
   if not win then
     win = P.win.open(buf, { name = "bufferline", focusable = false, cursor = "none", tab = false })
   end

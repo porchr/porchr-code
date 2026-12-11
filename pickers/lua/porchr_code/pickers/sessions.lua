@@ -3,7 +3,7 @@
 -- 세션 고르기: 모든 세션을 폴더로 묶는다 (폴더마다 머리 줄 하나·묶음 사이 빈 줄, sub는 트리처럼 main의 폴더 묶음에). 묶음 안은 답을 기다리는
 --   세션 → 턴이 도는 세션 → 최근 활동 순, 묶음끼리는 각 묶음 첫 줄의 차례 (답을 기다리는 세션이 있는 폴더가 위로). 글자로 거른다(이름·폴더·
 --   id에 든 글, 대소문자 무시: 거르는 중에도 묶음 그대로, 맞는 줄이 없는 묶음은 빠진다), 커서는 머리 줄·빈 줄을 건너뛴다,
---   Enter는 그 세션으로 (porchr.action("session.switch")). 창은 화면 가운데, 폭 화면-4를 20~100, 높이는 줄 수 + 5를 화면 - 8까지,
+--   Enter는 그 세션으로 (porchr.action("session.switch")), Ctrl+T는 그 세션을 새 탭에 (porchr.action("tab.new", { session })). 창은 화면 가운데, 폭 화면-4를 20~100, 높이는 줄 수 + 5를 화면 - 8까지,
 --   테두리 ListBorder, 머리 줄은 폴더 경로(TreeFolder), 세션 줄은 ❯ 상태 이름 (지금) id 8자
 -- 이름 바꾸기: 한 줄을 받아 porchr.action("session.title.set")으로 (그대로면 아무것도 하지 않는다, 사용자가 정한 이름을 비우면 자동 이름으로).
 --   이름은 코어가 가진다: 바뀐 이름은 porchr.sessions()로 돌아온다. 인자 없이 부르면 지금 세션, `{ id }`면 그 세션
@@ -16,7 +16,7 @@ local TEXT = {
   title = L(" 세션 고르기 (%d개) ", " Pick a session (%d) "),
   filter = L("거르기 › ", "Filter › "),
   none = L("맞는 세션이 없다", "No matching sessions"),
-  hint = L("↑↓ 고르기 · Enter 바꾸기 · 글자로 거르기 · Esc 닫기", "↑↓ choose · Enter switch · type to filter · Esc close"),
+  hint = L("↑↓ 고르기 · Enter 바꾸기 · Ctrl+T 새 탭에 · 글자로 거르기 · Esc 닫기", "↑↓ choose · Enter switch · Ctrl+T in a new tab · type to filter · Esc close"),
   current_tag = L(" (지금)", " (current)"),
   rename_title = L(" 세션 이름 바꾸기 %s ", " Rename session %s "),
   rename_hint = L("Enter 바꾸기 · 비우고 Enter면 자동 이름으로 · Esc 그만두기", "Enter rename · empty Enter: back to the automatic name · Esc cancel"),
@@ -24,6 +24,7 @@ local TEXT = {
   -- 창 안 키의 설명 (키맵 목록에 보인다)
   key_close = L("세션 고르기 닫기", "Close the session picker"),
   key_choose = L("세션 고르기: 커서 줄 세션으로", "Session picker: switch to the cursor line"),
+  key_extra = L("세션 고르기: 커서 줄 세션을 새 탭에", "Session picker: open the cursor line in a new tab"),
   key_prev = L("세션 고르기: 위 줄", "Session picker: line above"),
   key_next = L("세션 고르기: 아래 줄", "Session picker: line below"),
   key_half_down = L("세션 고르기: 반 화면 아래", "Session picker: half a page down"),
@@ -203,6 +204,16 @@ picker = pick_win.new({
     w:close()
     P.action("session.switch", { id = i.session_id })
   end,
+  keys = {
+    -- 커서 줄 세션을 새 탭에 (트리 t와 같다)
+    ["<C-t>"] = function(w)
+      local _, rows = rows_of(w)
+      if #rows == 0 then return end
+      local i = rows[math.min(w.cursor, #rows - 1) + 1]
+      w:close()
+      P.action("tab.new", { session = i.session_id })
+    end,
+  },
 })
 M.picker = picker
 
