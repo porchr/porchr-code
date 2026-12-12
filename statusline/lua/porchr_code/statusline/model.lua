@@ -457,7 +457,7 @@ function M.cmdline(cl, width, text)
   return line, col
 end
 
--- session: 입력창이 보내는 세션의 이름 (그 세션을 보이는 window가 없을 때만: canvas만 보인다. 아니면 nil)
+-- session: 입력창이 보내는 세션의 이름 (보이는 window가 그 세션 하나면 nil: init.lua put_input_title)
 function M.input_title(st, text, session)
   local mode = st.mode_label and (" · " .. st.mode_label) or ""
   local keys = (st.showcmd and st.focus == "input") and (" · " .. st.showcmd) or ""

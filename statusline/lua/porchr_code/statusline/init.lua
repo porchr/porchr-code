@@ -287,20 +287,36 @@ local function put_input_title(st)
     input_title = nil
     return
   end
-  -- 대화를 보이는 window가 없으면(canvas만 보인다) 입력창이 보내는 세션의 이름을 제목에 (porchr#46). 세션이 없는 탭(welcome)은
-  -- welcome window가 안 보이면 "새 세션" (보내면 새 세션을 연다)
+  -- 입력창이 보내는 세션의 이름을 제목에: 보이는 window가 하나이고 그 세션을 보일 때만 빼고 (나눴으면 같은 세션 둘·canvas가 곁에
+  -- 있어도, canvas만 보여도). 세션이 없는 탭(welcome)은 보내면 새 세션을 열어 "새 세션"이고, welcome window 하나만 보이면 뺀다
   local tab = nil
   for _, t in ipairs(P.tabs() or {}) do
     if t.current then tab = t end
   end
   local session = nil
-  if tab and tab.session_id == nil then
-    if not tab.welcome_shown then session = TEXT.input_new end
-  elseif tab and tab.session_shown == false then
-    for _, b in ipairs(tab.buffers or {}) do
-      if b.kind == "session" and b.id == tab.session_id then session = b.name end
+  if tab then
+    local shown = {}
+    for _, w in ipairs(tab.windows or {}) do
+      if w.shown ~= false then shown[#shown + 1] = w end
     end
-    session = session or (tab.session_id or ""):sub(1, 8)
+    local alone = false
+    if #shown == 1 then
+      if tab.session_id == nil then
+        alone = shown[1].kind == "welcome"
+      else
+        alone = shown[1].session == tab.session_id
+      end
+    end
+    if not alone then
+      if tab.session_id == nil then
+        session = TEXT.input_new
+      else
+        for _, b in ipairs(tab.buffers or {}) do
+          if b.kind == "session" and b.id == tab.session_id then session = b.name end
+        end
+        session = session or tab.session_id:sub(1, 8)
+      end
+    end
   end
   local t = model.input_title(st, TEXT, session)
   if t ~= input_title then
