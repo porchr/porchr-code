@@ -13,7 +13,7 @@
 | `theme/` | `porchr-code.theme` | 테마 `terminal`(터미널의 ANSI 색을 따른다, 기본), `catppuccin-mocha`, `catppuccin-latte`, `nerd` 아이콘 세트 |
 | `layout/` | `porchr-code.layout` | 배치: 왼쪽 세션 트리 \| 가운데 칸(buffer 줄, 대화 창 자리, 답 창, 입력창, 머리줄). 대화 창 자리는 porchr-ui가 window 나눔(대화·canvas)으로 푼다. 화면이 100칸보다 좁으면 트리가 떠 있는 창 |
 | `tree/` | `porchr-code.tree` | 세션 트리 (아래 "세션 트리") |
-| `statusline/` | `porchr-code.statusline` | 머리줄(트리 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드(대화를 보이는 window가 없으면 보내는 세션 이름도), 찾기 줄 (아래 "상태 줄") |
+| `statusline/` | `porchr-code.statusline` | 머리줄(트리 버튼), 진행 줄, 작업 줄, 바닥 안내 줄, 입력창 제목의 모드(window를 나눴거나 지금 세션이 안 보이면 보내는 세션 이름도), 찾기 줄 (아래 "상태 줄") |
 | `bufferline/` | `porchr-code.bufferline` | 맨 위 buffer 줄 (아래 "buffer 줄") |
 | `transcript/` | `porchr-code.transcript` | 대화 창 꾸밈: 턴 끝 줄, 질문에 붙인 첫 그림의 그림 상자와 그림 갤러리 (아래 "대화 창 꾸밈") |
 | `welcome/` | `porchr-code.welcome` | 세션이 없는 탭의 welcome 글: 첫 글 안내와 조작 플러그인의 주요 키 (아래 "welcome") |
@@ -81,8 +81,8 @@
 - **작업 줄** (창 `tasks`, 입력창 밑): 백그라운드 작업 줄 `↻ 백그라운드 2 · …`과 도는 sub 줄 `⇉ 도는 sub 2 · …`, 있을 때만
 - **바닥 안내 줄** (창 `footer`, 맨 아래 줄): 내장 키맵이나 조작 플러그인 모드의 키
 - **찾기 줄** (`/` `?`, 떠 있는 동안 머리줄 자리): `/글`과 치는 동안 찾은 결과(` W [1/5] `, ` [없음] `), 터미널 커서는 그 줄에 (입력기가 한글을 조합하는 자리). 키와 찾기는 porchr-ui 것이고(`porchr.cmdline()`) 이 플러그인은 `porchr.cmdline.claim`으로 맡는다. 이름표: porchr-ui의 `CmdlinePrompt`, `NotFound`, `Dim`
-- **세션이 없는 탭 (welcome):** 머리줄 오른쪽은 권한 모드·id·상태 대신 `welcome`, welcome window가 보이지 않으면(canvas만) 입력창 제목에 ` 입력 → 새 세션 ` (보내면 새 세션을 연다)
-- **입력창 제목** (엔진 창 `input`): ` 입력 · NORMAL · d2 `. 조작 플러그인 모드의 이름과 누르는 중인 키(vim showcmd, 입력창에 있을 때만). 제목만 정한다 (`porchr.win.set_config("input", { title })`: 입력창 테두리·여백은 porchr-ui 기본이나 다른 플러그인이 정한 것 그대로). 모드가 바뀔 때마다 제목을 다시 정하므로, 입력창 제목을 직접 정하려면(사용자 `init.lua`) `porchr.opt.input_title = false`
+- **세션이 없는 탭 (welcome):** 머리줄 오른쪽은 권한 모드·id·상태 대신 `welcome`, 보이는 window가 welcome 하나가 아니면(canvas를 곁에 나눴거나 canvas만) 입력창 제목에 ` 입력 → 새 세션 ` (보내면 새 세션을 연다)
+- **입력창 제목** (엔진 창 `input`): ` 입력 · NORMAL · d2 `. 조작 플러그인 모드의 이름과 누르는 중인 키(vim showcmd, 입력창에 있을 때만). 보이는 window가 지금 세션 하나일 때만 빼고(window를 나눴으면 같은 세션 둘이어도, canvas가 곁에 있어도, canvas만 보여도) 보내는 세션의 이름도: ` 입력 → 세션 이름 · NORMAL `. 제목만 정한다 (`porchr.win.set_config("input", { title })`: 입력창 테두리·여백은 porchr-ui 기본이나 다른 플러그인이 정한 것 그대로). 모드가 바뀔 때마다 제목을 다시 정하므로, 입력창 제목을 직접 정하려면(사용자 `init.lua`) `porchr.opt.input_title = false`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.hintline` (기본 `true`, porchr-nvim은 `false`), `porchr.opt.header_buttons` (기본 `true`), `porchr.opt.input_title` (기본 `true`, `false`면 입력창 제목을 정하지 않는다)
 - **이름표:** `HeaderText`, `HeaderTitle`, `HeaderAlert`, `HeaderButton`, `HeaderButtonOn`, `HeaderStateIdle`·`Running`·`Waiting`·`Exited`, `PermissionAuto`, `PermissionPlan`, `PermissionAcceptEdits`, `PermissionDefault`, `PermissionDanger`, `UsageHigh`, `ResetSoon`·`Mid`·`Far`, `EffortLow`·`Medium`·`High`·`Max`, `SearchWrap`, `AgentVerb`, `AgentDetail`, `AgentWaiting`, `AgentMode` (porchr-ui의 `AgentBusy`, `StateWaiting`, `TreeCurrent`, `TreeFolder`, `Info`, `Dim`, `ErrorMsg`도 쓴다). 아이콘: `AgentWaiting` `◆`, `Background` `↻`, `Subs` `⇉`, `ButtonTree` `◧` (`theme/`의 `nerd` 세트에 앞의 셋이 따로 있다)
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.statusline"]`) porchr-ui가 머리줄 자리에 최소 상태 한 줄 `<세션 id> · <상태> · <권한 모드>`만 그리고, 입력창 제목은 ` 입력 `(모드 없이), 찾기 줄은 porchr-ui 최소판(같은 글·커서, 색 없이)이다
