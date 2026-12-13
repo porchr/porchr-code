@@ -3,8 +3,8 @@
 -- 칠한다 (BufferLineSel: 포커스가 있는 입력창 테두리 색 WinBorder, 나머지는 BufferLine). 대화를 보이는 window가 없어 숨은 지금 세션은 BufferLineHidden. 넘치면 지금 buffer 둘레만
 -- 보이고 잘린 쪽에 ‹ ›. 누르면 그 buffer를 지금 window에 (porchr.action("buffer.select", { index })).
 -- 탭이 둘 이상이면 오른쪽 끝에 탭 번호 (지금 탭은 BufferLineTabSel, 나머지는 BufferLineTab). 누르면 그 탭 (porchr.action("tab.select", { index })).
--- 그 아래 줄은 같은 색 구분선 (BufferLineSep: window 자리와의 경계). buffer 사이 │ 바로 아래는 ┴로 잇는다 (엔진은 window 사이 세로 줄이
--- 이 구분선에 닿는 칸을 ┬로 잇는다).
+-- 그 아래 줄은 회색 구분선 (BufferLineSep: window 자리와의 경계, window 사이 줄과 같은 WinBorderNC). buffer 사이 │ 바로 아래는 ┴로 잇는다
+-- (엔진은 window 사이 세로 줄이 이 구분선에 닿는 칸을 ┬로 잇는다). buffer 줄이 보이면 배치(layout)가 대화 칸 위 여백 없이 그 바로 아래에 window를 둔다.
 -- 창 이름은 "bufferline" (배치 플러그인이 가운데 칸 맨 위에 두 줄로 놓는다, 모든 탭에 보인다). buffer가 하나이고 탭도 하나면 창을 닫는다
 local P = porchr
 local W = P.str.width
@@ -21,7 +21,7 @@ hl("BufferLineHidden", { link = "Dim", italic = true })
 hl("BufferLineEdge", { link = "Dim" })
 hl("BufferLineTab", { link = "Dim" })
 hl("BufferLineTabSel", { link = "WinBorder", bold = true, reverse = true })
-hl("BufferLineSep", { link = "WinBorder" })
+hl("BufferLineSep", { link = "WinBorderNC" })
 
 local buf = P.buf.create()
 local win = nil

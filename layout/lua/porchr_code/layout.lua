@@ -1,5 +1,6 @@
 -- porchr-code의 기본 배치. 왼쪽 세션 트리(좁으면 떠 있는 창) | 가운데 칸. 가운데 칸은 위에서 아래로 [buffer 줄 / 대화 칸(위 여백, 대화 창, 진행 줄) / 사이 줄 / 답 창 / 입력창 + 작업 줄 + 머리줄(화면의
--- 50%까지) / 바닥 줄]. 아래 것이 먼저 자리를 잡고 대화 창이 남은 칸을 갖는다. 대화 창 자리(transcript)는 엔진이 window 나눔으로 푼다
+-- 50%까지) / 바닥 줄]. 아래 것이 먼저 자리를 잡고 대화 창이 남은 칸을 갖는다. 대화 칸 위 여백(porchr.opt.transcript_padding_top)은 buffer 줄이
+-- 없을 때만 (buffer 줄이 보이면 그 구분선 바로 아래부터). 대화 창 자리(transcript)는 엔진이 window 나눔으로 푼다
 -- (session buffer·canvas buffer를 보이는 window들, porchr#46). buffer 줄은 이 탭의 buffer가 둘 이상이거나 탭이 둘 이상일 때만 (bufferline
 -- 플러그인, 그 아래 구분선까지 두 줄).
 -- 창 이름: 엔진 창 transcript·input, 답 창 permission (이 묶음의 ask 플러그인, 없으면 엔진의 최소판 답 고르기), 진행 줄 progress·작업 줄 tasks·머리줄 header·바닥 안내 줄 footer
@@ -35,6 +36,8 @@ function M.layout(screen)
   -- 붙은 트리는 가운데 칸 40칸을 남긴다 (트리 폭 옵션이 아주 클 때. 떠 있으면 제 폭)
   local tree_w = tree_float and tw or math.min(tw, math.max(W - 40, 0))
   local pad = clamp(o.transcript_padding_top, 0, 3, 1)
+  -- buffer 줄이 보이면 위 여백 없이 그 아래 구분선 바로 아래부터 window (여백은 buffer 줄이 없을 때만)
+  if porchr.win.get("bufferline") then pad = 0 end
   return { dir = "row",
     { win = "tree", size = tree_w, min = 16, float_if = tree_float },
     { dir = "col", min = 40,
