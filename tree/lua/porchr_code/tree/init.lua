@@ -242,7 +242,8 @@ local function line_for(r, here, picked, w)
   local c = {}
   local function add(text, hl) c[#c + 1] = { text, hl } end
   local strong = here and focused
-  add(here and "❯" or " ", focused and "TreeCursor" or "Dim")
+  -- 커서 ❯는 트리에 포커스가 있을 때만 (없으면 지금 세션 줄 바탕만 남는다)
+  add(strong and "❯" or " ", "TreeCursor")
   add(picked and icon("Picked", "●") or " ", "TreePickedBold")
   if r.kind == "folder" then
     local g = icon(r.collapsed and "FolderClosed" or "FolderOpen", "")
@@ -738,7 +739,10 @@ sync = function()
   local f = s.focus == "tree"
   if f ~= focused then
     focused = f
-    if win then P.win.set_config(win, { cursorline = focused }) end
+    if win then
+      P.win.set_config(win, { cursorline = focused })
+      render()
+    end
   end
 end
 

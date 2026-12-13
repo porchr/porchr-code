@@ -46,7 +46,7 @@
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.tree_width`(기본 32, 16~80), `porchr.opt.tree_open`(기본 `false`: 띄울 때·새 탭에 열어 두기, 트리로 가지는 않는다), `porchr.opt.tree_scope`(기본 `"under"`, `"all"`이면 처음부터 모든 세션)
 - **동작** (다른 키에 묶을 때): `tree.toggle`, `tree.down/up/first/last`와 `tree.prev_folder/next_folder`(숫자 접두), `tree.half_down/half_up`, `tree.open`, `tree.open_tab`, `tree.collapse`·`tree.expand`·`tree.fold`, `tree.scope`·`tree.scope_main`, `tree.new`·`tree.new_sub`, `tree.yank`, `tree.rename`, `tree.toggle_width`, `tree.fork`, `tree.move_down/move_up`, `tree.delete`·`tree.select`·`tree.cancel`. 트리 안 동작은 트리에 있을 때만 먹는다
 - **배치에서 트리 폭:** 다른 배치 함수는 `require("porchr_code.tree").width(화면 폭)`으로 묻는다
-- **이름표:** porchr-ui의 `TreeFolder`, `TreeCurrent`, `TreeCursorLine`, `StateRunning`·`StateIdle`·`StateExited`·`StateWaiting`, `Dim`과 이 플러그인의 `TreeCursor`(커서 `❯`), `TreePicked`·`TreePickedBold`(여러 개 고르기), `TreeFolderBold`·`TreeCurrentBold`(트리에 있을 때 커서 줄), `TreeWaiting`(답 대기 수), `TreeDeleting`(지우기 아이콘, 세션 고르기 창도), `TreeCurrentLine`(지금 세션 줄 바탕: 기본값은 바탕 없이, 내장 테마 셋이 정한다)
+- **이름표:** porchr-ui의 `TreeFolder`, `TreeCurrent`, `TreeCursorLine`, `StateRunning`·`StateIdle`·`StateExited`·`StateWaiting`, `Dim`과 이 플러그인의 `TreeCursor`(커서 `❯`, 트리에 있을 때만), `TreePicked`·`TreePickedBold`(여러 개 고르기), `TreeFolderBold`·`TreeCurrentBold`(트리에 있을 때 커서 줄), `TreeWaiting`(답 대기 수), `TreeDeleting`(지우기 아이콘, 세션 고르기 창도), `TreeCurrentLine`(지금 세션 줄 바탕: 기본값은 바탕 없이, 내장 테마 셋이 정한다)
 
 **키** (조작 플러그인이 porchr-nvim일 때 이 플러그인이 묶는다. 트리 창에서만 먹는 키 `win = "tree"`: 트리에 있으면 같은 키로 시작하는 보통 키보다 먼저. 기본 vim 이동은 `?` 도움말에서 뺀다):
 
