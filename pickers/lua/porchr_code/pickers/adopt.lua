@@ -183,11 +183,21 @@ local function cursor_entry(w)
   return entries()[A.rows[math.min(w.cursor, #A.rows - 1) + 1]]
 end
 
--- 줄 끝 표시 (글, 이름표): 그 대화를 가진 porchr 세션, porchr 밖에서 열림
+-- 그 대화를 가진 porchr 세션이 지우는 중인가 (목록에 없거나 지우는 중 표시: 코어가 이어받기를 막는다)
+local function owner_leaving(s)
+  return s == nil or s.deleting == true
+end
+
+-- 지우는 중인 가진 세션의 보이는 이름 (목록에 있으면 이름, 없으면 id 앞 8글자)
+local function leaving_name(s, id)
+  return s and C.label(s) or C.short(id)
+end
+
+-- 줄 끝 표시 (글, 이름표): 그 대화를 가진 porchr 세션 (지우는 중이면 그 표시), porchr 밖에서 열림
 local function mark_of(e)
   if e.porchr_session_id then
     local s = session(e.porchr_session_id)
-    local owner = s and C.label(s) or string.format(TEXT.owner_leaving_mark, C.short(e.porchr_session_id))
+    local owner = owner_leaving(s) and string.format(TEXT.owner_leaving_mark, leaving_name(s, e.porchr_session_id)) or C.label(s)
     return "porchr " .. owner, "TreeCurrent"
   end
   if e.open then return string.format(TEXT.open_mark, tostring(e.open.pid)), "Warn" end
@@ -369,10 +379,11 @@ win = pick_win.new({
       detail[#detail + 1] = { { trunc(string.format(TEXT.first, first), inner_w), "Dim" } }
       local todo, hl
       local owner = e.porchr_session_id and session(e.porchr_session_id)
-      if owner then
+      if e.porchr_session_id and owner_leaving(owner) then
+        -- 가진 세션이 지우는 중 (목록에 남은 지우는 중 표시도): 그리로 가지 않고 코어도 이어받기를 막는다
+        todo, hl = string.format(TEXT.enter_leaving, leaving_name(owner, e.porchr_session_id)), "Warn"
+      elseif owner then
         todo, hl = string.format(TEXT.enter_owner, C.label(owner)), "TreeCurrent"
-      elseif e.porchr_session_id then
-        todo, hl = string.format(TEXT.enter_leaving, C.short(e.porchr_session_id)), "Warn"
       elseif e.open then
         todo, hl = string.format(TEXT.enter_open, e.open.text or ""), "Warn"
       else
@@ -417,9 +428,9 @@ win = pick_win.new({
     if not e then return end
     if e.porchr_session_id then
       local owner = session(e.porchr_session_id)
-      if not owner then
-        -- 목록에 없는 세션: 지우는 중이라 그 claude가 아직 이 대화를 쓴다
-        return P.notify(string.format(TEXT.owner_leaving, C.short(e.porchr_session_id)))
+      if owner_leaving(owner) then
+        -- 지우는 중인 세션 (목록에 없거나 지우는 중 표시): 그 claude가 아직 이 대화를 쓴다
+        return P.notify(string.format(TEXT.owner_leaving, leaving_name(owner, e.porchr_session_id)))
       end
       w:close()
       if owner.session_id == (P.state() or {}).session_id then return P.notify(TEXT.owner_is_here) end
