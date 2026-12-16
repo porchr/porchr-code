@@ -44,9 +44,15 @@ function M.defer(e, sound)
   return sound == "turn_end" and (e.background_task_count or 0) > 0 and e.state ~= "exited"
 end
 
--- 미룬 턴 끝을 알릴 때가 됐나 (세션 목록의 지금 값): 턴 밖이고 백그라운드 작업이 없다
+-- 미룬 턴 끝을 알릴 때가 됐나 (세션 목록의 지금 값): 턴 밖(쉼)이고 백그라운드 작업이 없다
 function M.settled(s)
-  return s.state ~= "running" and s.state ~= "awaiting_permission" and s.state ~= "unknown" and (s.background_task_count or 0) == 0
+  return s.state == "idle" and (s.background_task_count or 0) == 0
+end
+
+-- 미룬 턴 끝을 알리지 않고 버리나 (세션 목록의 지금 값, 목록에 없으면 nil): 목록에서 빠졌다, 끝남(프로세스를 닫았다·에이전트가 죽었다·코어가
+-- 다시 떴다: 작업은 다 끝난 것이 아니라 같이 끝났다), 지우는 중
+function M.dropped(s)
+  return s == nil or s.state == "exited" or s.deleting == true
 end
 
 return M

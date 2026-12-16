@@ -11,7 +11,8 @@
 --   끝남·오류로 끝남·에이전트가 턴 도중에 끝남을 가르고, 사용자가 멈춘 턴·이 화면에서 프로세스를 닫아 끝난 턴은 알리지 않는다
 -- - 백그라운드 작업이 남으면 미룬다: 알릴 턴이 잘 끝났는데 그 세션에 백그라운드 작업이 남았으면 그때는 알리지 않고, 그 세션이 턴 밖이고
 --   백그라운드 작업이 없어졌을 때 한 번 알린다 (사이에 에이전트가 스스로 연 턴이 돌아도). 그사이 알릴 턴이 또 끝나면 그것으로 바뀐다.
---   오류로 끝남·에이전트가 끝남은 미루지 않는다
+--   오류로 끝남·에이전트가 끝남은 미루지 않는다. 미룬 채 끝남(프로세스를 닫았다·에이전트가 죽었다·코어가 다시 떴다)·지우는 중이 되면
+--   알리지 않고 버린다 (작업이 다 끝난 것이 아니다)
 -- - notify_scope = "this"(기본)면 보는 세션 것만, "all"이면 모든 세션 것 (종류 설정은 그대로 따른다: "all"이어도 다른 세션이 보낸 글로 연
 --   턴의 끝은 notify_message_turn_end를 켜야 알린다). 턴 끝은 끝난 때 본다. [ui] notify = "off"면 데스크톱 알림·벨이 없다
 -- 제목은 `porchr · <세션 이름>`. 이 플러그인을 끄면([ui] disable = ["porchr-code.notify"]) 답 대기·턴 끝 알림이 없다.
@@ -140,13 +141,14 @@ P.on_ui("sessions", function(ev)
       end
     end
   end
-  -- 미룬 턴 끝: 그 세션이 턴 밖이고 백그라운드 작업이 없어졌으면 한 번 (목록에서 빠진 세션은 버린다)
+  -- 미룬 턴 끝: 그 세션이 쉬고 백그라운드 작업이 없어졌으면 한 번. 끝남·지우는 중이 되거나 목록에서 빠진 세션은 알리지 않고 버린다
+  -- (작업이 다 끝난 것이 아니라 프로세스와 같이 끝났다)
   if next(deferred) then
     local by = {}
     for _, s in ipairs(P.sessions() or {}) do by[s.session_id] = s end
     for id, sound in pairs(deferred) do
       local s = by[id]
-      if not s then
+      if model.dropped(s) then
         deferred[id] = nil
       elseif model.settled(s) then
         deferred[id] = nil
