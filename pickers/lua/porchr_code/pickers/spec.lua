@@ -4,11 +4,11 @@
 -- 보내지 않고 이 동작이다 (slash.lua의 표, `{ model }`·`{ effort }`: 그 값을 골라 둔 채로 연다). 키로는 조작 플러그인이 묶는다 (porchr-nvim <leader>bm).
 --
 -- - 목록은 에이전트 CLI가 알린 모델 그대로 (porchr.models(): 이름·설명, 모델마다 받는 effort). porchr가 모델 목록을 따로 들고 있지 않다.
---   에이전트 이름 머리 줄(Claude) 아래 별칭(그 값이 가리키는 모델 id가 따로 있다: default·opus·sonnet …)은 늘 보이고, 고정 판(값이 곧 그
+--   에이전트 이름 머리 줄(Claude) 아래 별칭(그 값이 가리키는 모델 id가 따로 있다: default·opus·sonnet …)은 늘 보이고, 판(값이 곧 그
 --   CLI가 알린 모델 id: claude-opus-4-8 …)은 감춰 두었다가 보이고 감춘다 (porchr-nvim 조작 H). 가르는 것은 이름이 아니라 값과 모델 id다.
---   spec·받은 값·처음 커서의 모델이 고정 판이면 감춰도 그 줄은 보인다. 거르는 글이 있으면 고정 판까지 거른다
+--   spec·받은 값·처음 커서의 모델이 판이면 감춰도 그 줄은 보인다. 거르는 글이 있으면 판까지 거른다
 -- - 거르기: porchr-nvim 조작은 거르기 줄 없이 열고 Ctrl+F로 켜고 끈다 (끄면 거르는 글은 지운다). 거르기 줄이 없으면 j k 모델, h l effort,
---   gg G 맨 위·아래, H 고정 판 보이기·감추기, q 닫기 (두벌식 자모도: h l은 ㅗ ㅣ). 다른 조작(normal, 조작 플러그인 없음)은 치면 거른다
+--   gg G 맨 위·아래, H 판 보이기·감추기, q 닫기 (두벌식 자모도: h l은 ㅗ ㅣ). 다른 조작(normal, 조작 플러그인 없음)은 치면 거른다
 --   (Claude Code처럼). 목록에 없는 이름을 쓰면 그 글이 맨 아래 줄 (입력한 값: 그대로 넘긴다)
 -- - effort 줄은 커서 모델이 받는 것, 고른 것은 머리줄과 같은 색 (Effort*). 권한 줄은 머리줄과 같은 글리프·이름·색 (Permission*): Claude
 --   Code가 `default`로 알리는 모드는 `manual` (그 CLI가 `--permission-mode`·모드 바꾸기에 받는 이름이라 고르면 `manual`을 보낸다)
@@ -36,17 +36,17 @@ local TEXT = {
   no_models_nvim = L("모델 목록이 아직 없다: 에이전트를 한 번 띄우면 온다. Ctrl+F로 이름을 쓰면 그대로 넘긴다",
     "No model list yet: it comes once the agent starts. Ctrl+F and type a name to pass it as is"),
   none = L("맞는 모델이 없다", "No matching models"),
-  pinned = L("고정 판", "Pinned versions"),
-  pinned_more = L("+ 고정 판 %d개 (H)", "+ %d pinned versions (H)"),
-  pinned_more_typed = L("+ 고정 판 %d개 (글자로 찾기)", "+ %d pinned versions (type to find)"),
+  versions = L("판", "Versions"),
+  versions_more = L("+ 판 %d개 더 (H)", "+ %d more versions (H)"),
+  versions_more_typed = L("+ 판 %d개 더 (글자로 찾기)", "+ %d more versions (type to find)"),
   effort = L("effort", "effort"),
   effort_none = L("이 모델은 effort를 받지 않는다", "This model takes no effort"),
   effort_unset = L("(고르지 않음)", "(not chosen)"),
   permission = L("권한", "permission"),
   sending = L("보내는 중…", "Sending…"),
   hint = L("↑↓ 모델 · ←→ effort · Tab 권한 · Enter 정하기 · Esc 닫기", "↑↓ model · ←→ effort · Tab permission · Enter set · Esc close"),
-  hint_nvim = L("j k 모델 · h l effort · Tab 권한 · H 고정 판 · Ctrl+F 거르기 · Enter 정하기 · q 닫기",
-    "j k model · h l effort · Tab permission · H pinned · Ctrl+F filter · Enter set · q close"),
+  hint_nvim = L("j k 모델 · h l effort · Tab 권한 · H 판 · Ctrl+F 거르기 · Enter 정하기 · q 닫기",
+    "j k model · h l effort · Tab permission · H versions · Ctrl+F filter · Enter set · q close"),
   hint_nvim_filter = L("↑↓ 모델 · ←→ effort · Tab 권한 · Ctrl+F 거르기 끄기 · Enter 정하기 · Esc 닫기",
     "↑↓ model · ←→ effort · Tab permission · Ctrl+F filter off · Enter set · Esc close"),
   -- 창 안 키의 설명 (키맵 목록에 보인다)
@@ -63,7 +63,7 @@ local TEXT = {
   key_erase = L("모델 창: 거르는 글 한 글자 지우기", "Model window: erase a filter character"),
   key_erase_word = L("모델 창: 거르는 글 낱말 지우기", "Model window: erase a filter word"),
   key_erase_all = L("모델 창: 거르는 글 모두 지우기", "Model window: clear the filter"),
-  key_extra = L("모델 창: effort·권한 고르기, 고정 판, 거르기 줄", "Model window: choose effort·permission, pinned versions, filter line"),
+  key_extra = L("모델 창: effort·권한 고르기, 판, 거르기 줄", "Model window: choose effort·permission, versions, filter line"),
   -- 로그인 안 됨·CLI 없음 안내 (창 전체)
   login_title = L("%s에 로그인하지 않았다", "%s is not logged in"),
   login_body = L("로그인한 뒤에 모델·effort·권한을 고른다", "Log in first, then choose the model, effort and permission"),
@@ -118,7 +118,7 @@ for name, link in pairs({ EffortLow = "Dim", EffortMedium = "Normal", EffortHigh
 end
 P.hl.set("PermissionDanger", { link = "Error", bold = true, default = true })
 
--- 창이 열린 동안의 고른 것: 받은 인자, 처음 커서 모델, effort(고른 값·눌렀나), 권한(처음·지금), 감춰도 보일 고정 판, 고정 판을 보이나,
+-- 창이 열린 동안의 고른 것: 받은 인자, 처음 커서 모델, effort(고른 값·눌렀나), 권한(처음·지금), 감춰도 보일 판, 판을 보이나,
 -- 보내는 중, 거절 글
 local st = { keep = {} }
 
@@ -140,42 +140,42 @@ function M.guide()
   return nil
 end
 
--- 고정 판: 값이 곧 그 CLI가 알린 모델 id (모델 id를 모르면 별칭처럼 늘 보인다)
-local function pinned(m) return m.resolved_model ~= nil and m.value == m.resolved_model end
+-- 판: 값이 곧 그 CLI가 알린 모델 id (모델 id를 모르면 별칭처럼 늘 보인다)
+local function version(m) return m.resolved_model ~= nil and m.value == m.resolved_model end
 
--- 보이는 것: rows = 고를 수 있는 줄 (별칭 → 보이는 고정 판 → 입력한 값 { value = 글, typed = true }), lines = 그리는 차례
+-- 보이는 것: rows = 고를 수 있는 줄 (별칭 → 보이는 판 → 입력한 값 { value = 글, typed = true }), lines = 그리는 차례
 -- ({ row = 번호 } 또는 { head = 조각 줄 }). 거르는 글이 목록의 어느 값과도 같지 않으면 맨 아래에 입력한 값 줄: 거르다 Enter를 누르면
 -- 맞은 첫 모델로 간다 (친 글 조각이 모델 이름으로 가지 않게). 맞는 모델이 없으면 그 줄 하나
 local function view_of(w)
   local f = C.trim(w:text())
   local lf = C.lower(f)
-  local aliases, pins, exact = {}, {}, false
+  local aliases, vers, exact = {}, {}, false
   for _, m in ipairs(models()) do
     if m.value == f then exact = true end
     local hay = C.lower(m.value .. " " .. (m.display_name or "") .. " " .. (m.description or ""))
     if lf == "" or hay:find(lf, 1, true) then
-      if pinned(m) then pins[#pins + 1] = m else aliases[#aliases + 1] = m end
+      if version(m) then vers[#vers + 1] = m else aliases[#aliases + 1] = m end
     end
   end
-  -- 별칭이 하나도 없는 목록이면 고정 판을 감추지 않는다 (감출 까닭이 없다)
-  local all = st.show_pinned or f ~= "" or #aliases == 0
+  -- 별칭이 하나도 없는 목록이면 판을 감추지 않는다 (감출 까닭이 없다)
+  local all = st.show_versions or f ~= "" or #aliases == 0
   local rows, lines, hidden = {}, {}, 0
   local function add(m)
     rows[#rows + 1] = m
     lines[#lines + 1] = { row = #rows }
   end
-  if #aliases + #pins > 0 then
+  if #aliases + #vers > 0 then
     local s = status()
     lines[#lines + 1] = { head = { { AGENT_NAME[s.agent or "claude"] or s.agent or "", "SpecAgent" } } }
   end
   for _, m in ipairs(aliases) do add(m) end
-  if all and f == "" and #pins > 0 then lines[#lines + 1] = { head = { { "  " .. TEXT.pinned, "Dim" } } } end
-  for _, m in ipairs(pins) do
+  if all and f == "" and #vers > 0 then lines[#lines + 1] = { head = { { "  " .. TEXT.versions, "Dim" } } } end
+  for _, m in ipairs(vers) do
     if all or st.keep[m.value] then add(m) else hidden = hidden + 1 end
   end
   if hidden > 0 then
     -- H는 거르기 줄이 없을 때만 (거르기 줄이 있으면 글자로 찾는다)
-    local more = (NVIM and not w.filter) and TEXT.pinned_more or TEXT.pinned_more_typed
+    local more = (NVIM and not w.filter) and TEXT.versions_more or TEXT.versions_more_typed
     lines[#lines + 1] = { head = { { "  " .. string.format(more, hidden), "Dim" } } }
   end
   if f ~= "" and not exact then add({ value = f, typed = true }) end
@@ -406,7 +406,7 @@ picker = pick_win.new({
       end
       for _, k in ipairs({ "h", "ㅗ" }) do keys[k] = browse(function(w) M.step_effort(w, -1) end) end
       for _, k in ipairs({ "l", "ㅣ" }) do keys[k] = browse(function(w) M.step_effort(w, 1) end) end
-      keys["H"] = browse(function(w) M.toggle_pinned(w) end)
+      keys["H"] = browse(function(w) M.toggle_versions(w) end)
       keys["<C-f>"] = function(w) M.toggle_filter(w) end
     end
     return keys
@@ -437,15 +437,15 @@ function M.step_permission(w, d)
   w:render()
 end
 
--- 고정 판 보이기·감추기 (커서는 같은 모델에, 감춰지면 가까운 줄로)
-function M.toggle_pinned(w)
+-- 판 보이기·감추기 (커서는 같은 모델에, 감춰지면 가까운 줄로)
+function M.toggle_versions(w)
   local m = cursor_model(w)
-  st.show_pinned = not st.show_pinned
+  st.show_versions = not st.show_versions
   place_cursor(w, m and m.value)
   w:render()
 end
 
--- 거르기 줄 켜기·끄기 (끄면 거르는 글은 지운다. 커서는 같은 모델에: 거르다 찾은 고정 판이면 감춰도 그 줄은 남긴다)
+-- 거르기 줄 켜기·끄기 (끄면 거르는 글은 지운다. 커서는 같은 모델에: 거르다 찾은 판이면 감춰도 그 줄은 남긴다)
 function M.toggle_filter(w)
   if st.guide then return end
   local m = cursor_model(w)
@@ -526,7 +526,7 @@ function M.open(args, recheck)
     effort_touched = args.effort ~= nil,
     perm0 = canon(s.permission_mode or s.requested_mode),
     keep = {},
-    show_pinned = false,
+    show_versions = false,
   }
   st.perm = st.perm0
   -- 처음 커서: 받은 값 → spec → 에이전트가 알린 모델 (목록의 값·실제 id와 맞대어). 받은 값이 목록에 없으면 거르는 글로 (입력한 값 줄)
@@ -538,13 +538,13 @@ function M.open(args, recheck)
   end
   if not at and not want and s.model then
     for _, m in ipairs(list) do
-      if not pinned(m) and m.resolved_model == s.model then at = m; break end
+      if not version(m) and m.resolved_model == s.model then at = m; break end
     end
     for _, m in ipairs(list) do
       if not at and (m.value == s.model or m.resolved_model == s.model) then at = m end
     end
   end
-  -- 감춰도 보일 고정 판: spec·받은 값·처음 커서
+  -- 감춰도 보일 판: spec·받은 값·처음 커서
   if sp.model then st.keep[sp.model] = true end
   if want then st.keep[want] = true end
   if at then st.keep[at.value] = true end
