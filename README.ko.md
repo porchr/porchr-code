@@ -37,14 +37,14 @@
 
 ## 세션 트리
 
-왼쪽 위아래 끝까지 (좁으면 떠 있는 창, 나가면 닫힌다). 줄은 경로 > main > sub: main을 폴더(cwd)마다 묶고, sub는 그 main 바로 아래에 한 칸 더 들여서 (폴더가 main과 다르면 그 상대 경로를 흐리게). 차례는 코어가 가져서 모든 UI에 같다. 지금 세션은 다른 색으로, 도는 세션은 도는 아이콘, 답을 기다리는 세션은 `?2`, 우편함에 기다리는 글은 `✉2`, 흐름 단계는 이름 뒤 `② 분석`, 이어받은·fork한 세션은 이름 앞 `⤷`·`⑂`. 지우는 중인 세션은 코어가 뒤에서 다 지울 때까지 빨간 `✗`(nerd 아이콘이면 휴지통 글리프)와 흐린 이름이고, 그리로 바꾸면 알리기만 한다. 지금 연 세션 줄은 트리 포커스와 상관없이 줄 끝까지 바탕을 칠한다 (`TreeCurrentLine`). 트리에 있는 동안 커서 줄을 줄 끝까지 칠하고 (`TreeCursorLine`, 바탕색이 있는 테마), 커서가 지금 세션 줄 위면 커서 줄 바탕이 이긴다.
+왼쪽 위아래 끝까지 (좁으면 떠 있는 창, 나가면 닫힌다). 줄은 경로 > main > sub: main을 폴더(cwd)마다 묶고, sub는 그 main 바로 아래에 한 칸 더 들여서 (폴더가 main과 다르면 그 상대 경로를 흐리게). 차례는 코어가 가져서 모든 UI에 같다. 지금 세션은 다른 색으로, 도는 세션은 도는 아이콘, 답을 기다리는 세션은 `?2`, 우편함에 기다리는 글은 `✉2`, 흐름 단계는 이름 뒤 `② 분석`, 이어받은·fork한 세션은 이름 앞 `⤷`·`⑂`. 쉬지만 백그라운드 작업(백그라운드 명령·하위 에이전트)이 남은 세션은 쉼과 같은 색의 `↻`(nerd 아이콘이면 톱니바퀴 글리프, 아이콘 이름 `SessionBackground`: 세션 고르기 창·buffer 줄도 같다): 글은 칠 수 있지만 안에서 일이 남았다. 지우는 중인 세션은 코어가 뒤에서 다 지울 때까지 빨간 `✗`(nerd 아이콘이면 휴지통 글리프)와 흐린 이름이고, 그리로 바꾸면 알리기만 한다. 지금 연 세션 줄은 트리 포커스와 상관없이 줄 끝까지 바탕을 칠한다 (`TreeCurrentLine`). 트리에 있는 동안 커서 줄을 줄 끝까지 칠하고 (`TreeCursorLine`, 바탕색이 있는 테마), 커서가 지금 세션 줄 위면 커서 줄 바탕이 이긴다.
 
 - **열기:** 내장 키맵 Ctrl+T, porchr-nvim을 쓰면 `<leader>e`, normal 조작이면 Ctrl+T (동작 `tree.toggle`: 열면 트리로, 트리에 있으면 닫고 들어오기 전 창으로)
 - **마우스:** 누르면 그 줄로, 두 번 누르면 연다 (Enter와 같다: 세션이면 그 세션, 폴더면 접기·펴기)
 - **탭마다:** 열림·폭(넓게 보기)·커서·접힘·보기 범위·여러 개 고르기는 탭마다 따로다 (트리 창은 연 탭에 속한다: `tab_local`). 새 탭의 트리는 닫혀 있고 처음 상태로 시작한다 (`tree_open`이면 열린다). 닫은 탭의 트리는 버린다
 - **보기 범위:** 기본은 porchr-ui를 띄운 폴더(`--cwd`)와 그 아래 폴더의 세션 (지금 세션은 늘 보인다). 제목이 `~/경로 아래 3/12`·`모든 세션 12개`·`지금 main만 3/12`
 - **옵션** (`~/.config/porchr/init.lua`): `porchr.opt.tree_width`(기본 32, 16~80), `porchr.opt.tree_open`(기본 `false`: 띄울 때·새 탭에 열어 두기, 트리로 가지는 않는다), `porchr.opt.tree_scope`(기본 `"under"`, `"all"`이면 처음부터 모든 세션)
-- **동작** (다른 키에 묶을 때): `tree.toggle`, `tree.down/up/first/last`와 `tree.prev_folder/next_folder`(숫자 접두), `tree.half_down/half_up`, `tree.open`, `tree.open_tab`, `tree.collapse`·`tree.expand`·`tree.fold`, `tree.scope`·`tree.scope_main`, `tree.new`·`tree.new_sub`, `tree.yank`, `tree.rename`, `tree.toggle_width`, `tree.fork`, `tree.move_down/move_up`, `tree.delete`·`tree.select`·`tree.cancel`. 트리 안 동작은 트리에 있을 때만 먹는다
+- **동작** (다른 키에 묶을 때): `tree.toggle`, `tree.down/up/first/last`와 `tree.prev_folder/next_folder`(숫자 접두), `tree.half_down/half_up`, `tree.open`, `tree.open_tab`, `tree.collapse`·`tree.expand`·`tree.fold`, `tree.scope`·`tree.scope_main`, `tree.new`·`tree.new_sub`, `tree.yank`, `tree.rename`, `tree.toggle_width`, `tree.fork`, `tree.close_agent`, `tree.move_down/move_up`, `tree.delete`·`tree.select`·`tree.cancel`. 트리 안 동작은 트리에 있을 때만 먹는다
 - **배치에서 트리 폭:** 다른 배치 함수는 `require("porchr_code.tree").width(화면 폭)`으로 묻는다
 - **이름표:** porchr-ui의 `TreeFolder`, `TreeCurrent`, `TreeCursorLine`, `StateRunning`·`StateIdle`·`StateExited`·`StateWaiting`, `Dim`과 이 플러그인의 `TreeCursor`(커서 `❯`, 트리에 있을 때만), `TreePicked`·`TreePickedBold`(여러 개 고르기), `TreeFolderBold`·`TreeCurrentBold`(트리에 있을 때 커서 줄), `TreeWaiting`(답 대기 수), `TreeDeleting`(지우기 아이콘, 세션 고르기 창도), `TreeCurrentLine`(지금 세션 줄 바탕: 기본값은 바탕 없이, 내장 테마 셋이 정한다)
 
@@ -64,12 +64,13 @@
 | `y` | 커서 세션의 id 전체 복사 (폴더 줄이면 폴더 경로). 시스템 클립보드에도 들어간다 |
 | `r` / `e` | 커서 세션 이름 바꾸기 (`<leader>bR`과 같은 창) / 가장 긴 줄만큼 넓게 (화면 폭의 60%까지) ↔ `porchr.opt.tree_width`(기본 32)로 되돌리기 (neo-tree의 키) |
 | `c` | 커서 줄 세션을 fork (`<leader>bf`와 같다, neo-tree에서 copy인 `c` 자리). 폴더 줄이면 알리기만 한다 (`tree.fork`) |
+| `x` | 커서 줄 세션의 에이전트 프로세스 닫기 (`<leader>bx`와 같다: 기록은 남고 다음 글이 다시 띄운다). 턴이 도는 중이거나 백그라운드 작업이 남았으면 확인 창으로 묻는다 (`y`·Enter 닫기, `n`·Esc 그만두기), 쉬면 바로, 끝남이면 알리기만. 폴더 줄이면 알리기만 한다 (`tree.close_agent`) |
 | `Alt+j` `Alt+k` | 커서 줄을 같은 묶음 안에서 아래·위로 옮기기: 폴더 안의 main끼리, main 안의 sub끼리, 폴더끼리. 차례는 코어가 가져서 모든 UI에 같고, 새 세션은 그대로 맨 위 |
 | `V` → `j k gg G` → `Enter` / `d` / `Esc` | 여러 개 고르기: 범위 → 고르기·풀기(범위를 닫는다) / 고른 것 지우기 / 그만 |
 
 내장 키맵(조작 플러그인 없이)으로는 트리 안 `↑` `↓` `Home` `End` `←` `→` `PgUp` `PgDn` `H` `M` `Enter` `Del` `Esc`.
 
-**normal 조작의 키** (조작 플러그인이 `porchr-code.keymap`, 모드 `chat`, 트리 창에서만): ↑↓·`j` `k`·Ctrl+N 옮기기, Home End·`g` `G`, PgUp PgDn 반 화면, Enter 열기, `t` 새 탭에 열기, ← → 접기·펴기, Space 폴더·main 접기/펴기, `H` `M` 범위, `a` 새 세션, `s` sub 세션, `A` 폴더 골라 새 세션, `y` id 복사, `r` 이름 바꾸기, `e` 넓게, `c` fork, Alt+↑↓ 옮기기, `d`·Del 지우기, `v` 여러 개 고르기(↑↓로 범위, Enter 고르기/풀기), Esc 고르기 그만·입력창으로, `q` 닫기, `?` 도움말. 트리는 글을 받지 않아 글자 키가 동작이다 (한글 자모도 같은 자리 영문 키로)
+**normal 조작의 키** (조작 플러그인이 `porchr-code.keymap`, 모드 `chat`, 트리 창에서만): ↑↓·`j` `k`·Ctrl+N 옮기기, Home End·`g` `G`, PgUp PgDn 반 화면, Enter 열기, `t` 새 탭에 열기, ← → 접기·펴기, Space 폴더·main 접기/펴기, `H` `M` 범위, `a` 새 세션, `s` sub 세션, `A` 폴더 골라 새 세션, `y` id 복사, `r` 이름 바꾸기, `e` 넓게, `c` fork, `x` 에이전트 프로세스 닫기, Alt+↑↓ 옮기기, `d`·Del 지우기, `v` 여러 개 고르기(↑↓로 범위, Enter 고르기/풀기), Esc 고르기 그만·입력창으로, `q` 닫기, `?` 도움말. 트리는 글을 받지 않아 글자 키가 동작이다 (한글 자모도 같은 자리 영문 키로)
 
 ## 상태 줄
 
@@ -126,7 +127,7 @@
   - `notify.history` 지난 알림 (새것부터 `N초 전  수준  글`)
   - `theme.pick` 테마 고르기: 지금 테마 줄에서 시작, 커서 줄 테마를 바로 입혀 보고 Esc는 되돌린다, Enter로 정하면 알린다 (`porchr.theme.list()`·`theme.set`, 이 porchr-ui를 닫을 때까지)
   - `flow.view` 흐름 보기: 지금 세션(sub면 그 main)이 든 흐름의 단계 줄(`●`·`① 이름`·상태·세션), 커서 줄 단계의 보고 미리 보기, Enter 그 단계 세션, Ctrl+G 그 보고 파일을 `$EDITOR`로, Ctrl+E 흐름 끝내기·끝낸 흐름 다시 열기 (끝낸 흐름은 제목에 `· 끝남`, 마지막 단계 줄에 `흐름 끝`) (`porchr.flows()`·`porchr.flow.report`·동작 `flow.edit_report`·`flow.end`, 흐름이 바뀌면 다시)
-  - `session.info` 세션 정보: 거르기 없이, Enter 커서 줄의 값 복사, `y` 세션 id 복사, `r` 이름 바꾸기 (두벌식 자모도). 세션에 정한 spec이 있으면 `spec` 줄에 모델·effort와 정한 곳(`세션`·`설정 파일`), 턴 끝에 바뀜, 알린 값과 다름. 토큰 줄은 이 세션이 porchr에서 돈 턴의 토큰이다 (코어가 센다): 머리 줄에 턴 수·어림 비용 합, 모델마다 `입력 4, 출력 41, 캐시 읽기 28.6k, 캐시 쓰기 21.8k ($0.1807)` (Claude Code `/usage` 모양, 비용은 에이전트 CLI가 정가로 어림한 것이라 구독이어도 청구액이 아니다), main이면 sub 합 한 줄. 턴의 몫을 본 고리만 알리던 옛 CLI 판으로 센 턴이 있으면 `서브에이전트 빠짐`
+  - `session.info` 세션 정보: 거르기 없이, Enter 커서 줄의 값 복사, `y` 세션 id 복사, `r` 이름 바꾸기 (두벌식 자모도). 세션에 정한 spec이 있으면 `spec` 줄에 모델·effort와 정한 곳(`세션`·`설정 파일`), 턴 끝에 바뀜, 알린 값과 다름. 토큰 줄은 이 세션이 porchr에서 돈 턴의 토큰이다 (코어가 센다): 머리 줄에 턴 수·어림 비용 합, 모델마다 `입력 4, 출력 41, 캐시 읽기 28.6k, 캐시 쓰기 21.8k ($0.1807)` (Claude Code `/usage` 모양, 비용은 에이전트 CLI가 정가로 어림한 것이라 구독이어도 청구액이 아니다), main이면 sub 합 한 줄. 턴의 몫을 본 고리만 알리던 옛 CLI 판으로 센 턴이 있으면 `서브에이전트 빠짐`. `대화 압축` 줄은 이 porchr 세션에서 대화 맥락이 압축된 횟수 (`/compact`와 자동 압축, 이어받은 앞 대화의 것은 빼고), 상태 줄에는 도는 백그라운드 작업 수
   - `usage.view` 구독 사용량: 거르기 없이, 열 때 코어에 다시 묻고(`usage.refresh`) 바뀌면 다시 그린다
 - **세션 고르기** `session.pick` (창 `session_pick`, 화면 가운데, 내장 키맵 Ctrl+O, porchr-nvim `<leader><Space>`, normal `Ctrl+X s`): 모든 세션을 폴더로 묶는다: 폴더마다 머리 줄 `~/경로` 한 번(`TreeFolder`)·묶음 사이 빈 줄, sub는 트리처럼 main의 폴더 묶음에. 묶음 안은 답을 기다리는 세션 → 턴이 도는 세션 → 최근 활동 순, 묶음끼리는 각 묶음 첫 줄의 차례 (답을 기다리는 세션이 있는 폴더가 위로). 줄은 `❯ 상태 이름 (지금)  id 8자`(이름 앞 출처 아이콘 ⑂·⤷), 커서는 머리 줄·빈 줄을 건너뛴다. 글자로 거른다(이름·폴더·id에 든 글, 대소문자 무시: 조작 모양과 상관없이 `j` `k`도 거르는 글. 거르는 중에도 묶음 그대로, 맞는 줄이 없는 묶음은 빠진다), Enter 그 세션으로(`session.switch`), `Ctrl+T` 그 세션을 새 탭에(`tab.new{ session }`), Esc·Ctrl+O 닫기, ↑↓·Ctrl+P/N·Ctrl+D/U·Home·End, BS·Ctrl+W·Ctrl+C 거르는 글 지우기
 - **세션 찾기** `search.sessions` (창 `session_search`, 내장 키맵·normal Ctrl+F, porchr-nvim `<leader>sg`): 위에 `찾기 › ` 입력 줄, 아래 결과 줄 `❯ 시각  세션 이름  종류  앞뒤 글`(찾은 말은 `Search`, 서브에이전트 안쪽은 종류 앞 `↳`). 치고 150ms 멈추면 porchr-ui가 코어 색인에서 찾는다(`porchr.fetch("search")`, 늦게 온 옛 답은 버린다), Ctrl+T 이 폴더 아래만 ↔ 모든 세션, 말이 세션 id 앞 4글자 이상이면 그 세션 줄이 맨 위, Enter 그 결과로(`search.go`: 다른 세션이면 바꾼 뒤 그 블록). 닫아도 말·결과·커서는 남아 다시 열면 그대로다 (오류였거나 색인 중이었거나 범위의 폴더가 바뀌었으면 다시 찾는다). 창보다 긴 말은 앞을 `…`로 자른다. `search.sessions_word`(커서 낱말로)는 porchr-ui가 말을 만들어 `search.sessions{ text }`를 부른다
@@ -161,7 +162,7 @@
 |---|---|
 | 입력창 | Enter 보내기, Esc 턴 멈추기(턴 중에만: 진행 줄에 `Esc to stop`), Shift+Tab 다음 권한 모드, 빈 입력창의 `?` 키맵 목록(글이 있으면 `?` 글자), 첫 줄의 ↑ 앞 보낸 글·불러오는 중 마지막 줄의 ↓ 뒤 보낸 글(이 세션 다음 같은 폴더의 다른 세션 글, 가장 새 글을 지나면 쓰던 글로: 여러 줄 글의 가운데에서는 줄 이동), Ctrl+R 보낸 글 찾기, Tab 흐린 글 받기, Ctrl+Space 자동완성 열기, Ctrl+K·Ctrl+U 줄 끝·앞까지 지우기, Alt/Shift+Enter·Ctrl+J 줄바꿈, Ctrl+V 클립보드 그림 붙이기(`[Image #1]`. 글은 터미널 붙여넣기 Cmd+V, 터미널에 끌어 놓은 그림 파일도 붙는다. 터미널이 붙여넣기 이벤트를 하면(Ghostty 1.4.0 이상, tmux 안이면 `focus-events on`) Cmd+V로도 화면 갈무리·Finder에서 복사한 그림 파일이 붙는다: porchr-ui README "질문에 그림"). 자동완성 메뉴: ↑↓·Ctrl+P/N, Tab 고르고 넣기, Enter 넣기(고른 것이 없으면 보내기), Esc 닫기 |
 | 어디서나 | Ctrl+C 글 지우기 → 턴 멈추기 → 두 번 누르면 나가기 (트리 등 다른 창에서는 입력창으로 돌아가기만, 답 창에서는 턴 멈추기), Ctrl+D(빈 입력창에서만) 두 번 누르면 나가기, Ctrl+G `$EDITOR`로 편집, Ctrl+L 입력 지우기, Ctrl+O 대화 창 ↔ 입력창, Ctrl+F 세션 찾기, Ctrl+T 세션 트리 |
-| Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `N` 폴더 골라 새 세션, `u` sub 세션, `f` fork, `A` 에이전트 세션 이어받기, `r` 이름 바꾸기, `i` 세션 정보, `y` 세션 id 복사, `d` 세션 지우기, `o` 바로 전 세션, `[` `]` 이 탭 buffer 목록의 앞·다음(세션의 대화·canvas), `e` canvas 열기, `E` 에이전트가 마지막으로 쓴 캔버스 열기 (`canvas.open_last`: 캔버스 알림이 이 키를 보인다), `Tab` 다음 window, `q` window 닫기, `+` 새 탭, `{` `}` 앞·다음 탭, `1`~`9` 그 번호의 탭, `x` 탭 닫기 (Ctrl+Tab은 Ghostty가, Cmd 키는 터미널이 가져간다), `a` 답 창으로, `w` 답 대기 세션으로, `c` 턴 멈추기, `b` 백그라운드 작업, `j` 도는 sub, `v` 흐름 보기, `h` 흐름 넘기기, `t` 끝난 도구 블록 숨기기/보이기, `T` 테마 고르기, `I` 입력창 켜기/끄기, `l` 지난 알림, `U` 구독 사용량, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `L` Claude Code 로그인(`porchr login`: Claude Code의 `/login`은 porchr 안에서 막힌다. 화면을 넘겨 돌리고 Enter로 돌아온다), `?` 키맵 목록, `R` 코어 다시 붙기, Ctrl+E `$EDITOR`, Ctrl+C 나가기 (Claude Code의 Ctrl+X Ctrl+K는 없다고 알리기만) |
+| Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `N` 폴더 골라 새 세션, `u` sub 세션, `f` fork, `A` 에이전트 세션 이어받기, `r` 이름 바꾸기, `i` 세션 정보, `y` 세션 id 복사, `d` 세션 지우기, `X` 에이전트 프로세스 닫기 (기록은 남고 다음 글이 다시 띄운다, 턴 중·백그라운드 작업이 남았으면 묻는다), `o` 바로 전 세션, `[` `]` 이 탭 buffer 목록의 앞·다음(세션의 대화·canvas), `e` canvas 열기, `E` 에이전트가 마지막으로 쓴 캔버스 열기 (`canvas.open_last`: 캔버스 알림이 이 키를 보인다), `Tab` 다음 window, `q` window 닫기, `+` 새 탭, `{` `}` 앞·다음 탭, `1`~`9` 그 번호의 탭, `x` 탭 닫기 (Ctrl+Tab은 Ghostty가, Cmd 키는 터미널이 가져간다), `a` 답 창으로, `w` 답 대기 세션으로, `c` 턴 멈추기, `b` 백그라운드 작업, `j` 도는 sub, `v` 흐름 보기, `h` 흐름 넘기기, `t` 끝난 도구 블록 숨기기/보이기, `T` 테마 고르기, `I` 입력창 켜기/끄기, `l` 지난 알림, `U` 구독 사용량, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `L` Claude Code 로그인(`porchr login`: Claude Code의 `/login`은 porchr 안에서 막힌다. 화면을 넘겨 돌리고 Enter로 돌아온다), `?` 키맵 목록, `R` 코어 다시 붙기, Ctrl+E `$EDITOR`, Ctrl+C 나가기 (Claude Code의 Ctrl+X Ctrl+K는 없다고 알리기만) |
 | canvas window | ↑↓·`j` `k` 한 줄, Space·`b`·PgDn PgUp 쪽, Esc·`q`·Ctrl+C 입력창으로 |
 | 대화 창 | ↑↓·`j` `k`·Ctrl+N 블록, `g` `G`·Home End 맨 위·아래, Space·`b`·PgDn PgUp·Ctrl+D Ctrl+U·Ctrl+F 쪽, Enter 펼치기/접기(그림이 붙은 질문이면 그림 갤러리), → ← 전부·한 단계, Ctrl+E 모두 펴기 ↔ 접기, `y` 블록 원문 복사(시스템 클립보드에도), `[` `]` 턴, Esc·`q`·Ctrl+C 입력창으로 |
 | 마우스 | 누르면 입력창은 그 글자로 커서, 대화 창은 그 블록, 트리·목록 창은 그 줄. 두 번은 낱말, 세 번은 줄, 끌면 누른 창 안에서 고르고 **놓을 때 클립보드로 복사한다** (알림. 고른 채 남길 모드가 없다). 바퀴는 마우스 밑 창으로 가서 3줄씩 (`porchr.opt.mousescroll`). 대화 창의 링크(링크 글·보이는 주소·표 안 링크 글)는 누르면 porchr-ui가 연다: macOS Ghostty·Warp는 그냥 클릭(Cmd+클릭도), 그 밖은 Ctrl·Alt+클릭, 두 번 누르기 시간(0.5초) 뒤에 (끄기는 `porchr.opt.mouselinks = false`). 터미널 자체로 고르려면 Shift+끌기 |
@@ -200,11 +201,22 @@ porchr-ui의 동작이 되돌리기 어려운 일 앞에서 여는 확인 창(�
 
 데스크톱 알림을 언제·어떤 글로 낼지는 `notify` 플러그인이 정하고, 내보내기(벨·OSC 9·OSC 777, tmux 안이면 감싸기)는 porchr-ui가 한다 (`porchr.desktop_notify`). 방법은 설정 파일 `[ui] notify`다.
 
-- **답 대기:** 새로 생긴 권한 요청 `권한 요청: <도구 제목>`, `질문: <질문>`, `계획 승인`, `잡아 둔 글: <제목>` (설정 `lang`을 따른다). 보는 세션 것, 설정 파일 `[ui] notify_scope = "all"`이면 다른 세션 것도. porchr-ui가 붙을 때 이미 기다리던 것은 알리지 않는다. 다른 세션의 답 대기는 porchr-ui 알림 창에도 (`다른 세션이 답을 기다린다: … (Ctrl+G 가기)`, `session.next_waiting`에 묶인 키)
-- **턴 끝, 보는 세션:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴은 알리지 않는다. 세션을 열 때 다시 받는 지난 턴 끝은 알리지 않는다. 에이전트의 글은 넣지 않는다
-- **턴 끝, 다른 세션:** 설정 파일 `[ui] notify_scope = "all"`일 때, 턴 중이던 세션이 쉼·끝남이 되면 (끝나자마자 다음 턴이 이어져도)
-- 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). 설정 파일 `[ui] notify_turn_end = false`면 턴 끝은 알리지 않는다 (답 대기는 알린다). `[ui] notify = "off"`면 데스크톱 알림·벨이 없다 (다른 세션 답 대기의 알림 창은 있다)
-- **소리:** `init.lua`에 `porchr.opt.sounds = { turn_end = "~/sounds/done.wav", error = "~/sounds/oops.wav", wait = "~/sounds/ask.wav", volume = 0.5 }` (기본은 없음, 칸마다 빼도 된다). 데스크톱 알림과 같은 때 낸다: 새 답 대기는 `wait`, 턴이 끝나면 `turn_end`, 오류로 끝나거나 에이전트가 턴 도중에 끝나면 `error` (`notify_scope`·`notify_turn_end`를 따르고, 멈춘 턴은 소리가 없다). `[ui] notify = "off"`여도 낸다. `volume`은 0~1. porchr-ui가 macOS `afplay`, Linux `paplay`(없으면 `aplay`)로 내서 터미널을 지나지 않는다. 읽지 못하는 경로는 알린다
+사용자가 볼 일이 있을 때만 알린다. 종류마다 설정 파일 `[ui]`에서 켜고 끈다:
+
+| 종류 | 설정 (기본) |
+|---|---|
+| 답 대기 (권한 요청·질문·계획 승인·잡아 둔 글) | `notify_wait` (켬) |
+| 사용자가 보낸 글로 연 턴의 끝 (porchr-ui·`porchr prompt`·`porchr send`) | `notify_turn_end` (켬) |
+| 다른 porchr 세션이 보낸 글로 연 턴의 끝 (main이 띄운 sub의 턴, `session_send`, sub의 끝 보고를 받은 main의 턴) | `notify_message_turn_end` (끔) |
+| 흐름 넘기기로 연 턴의 끝 (다음 단계의 첫 턴) | `notify_flow_turn_end` (끔) |
+| 에이전트가 스스로 연 턴의 끝 (백그라운드 작업이 끝났다는 알림을 받았을 때 등) | 알리지 않는다 |
+
+- **어느 세션:** 설정 파일 `[ui] notify_scope = "this"`(기본)면 보는 세션 것만, `"all"`이면 모든 세션 것. `"all"`이어도 종류 설정은 그대로다 (다른 세션이 보낸 글로 연 sub의 턴 끝은 `notify_message_turn_end`를 켜야 알린다)
+- **답 대기:** 새로 생긴 권한 요청 `권한 요청: <도구 제목>`, `질문: <질문>`, `계획 승인`, `잡아 둔 글: <제목>` (설정 `lang`을 따른다). porchr-ui가 붙을 때 이미 기다리던 것은 알리지 않는다. 다른 세션의 답 대기는 설정과 상관없이 porchr-ui 알림 창에도 (`다른 세션이 답을 기다린다: … (Ctrl+G 가기)`, `session.next_waiting`에 묶인 키)
+- **턴 끝:** 턴이 끝나면 `턴이 끝났다`, 오류로 끝나면 `턴이 오류로 끝났다`, 에이전트가 턴 도중에 끝나면 `에이전트가 턴 도중에 끝났다` (설정 `lang`을 따른다). 사용자가 멈춘 턴, 이 화면에서 프로세스를 닫아(`session.close_agent`) 끝난 턴, 글을 보내지 못해 턴 없이 쉼으로 돌아온 것은 알리지 않는다. 에이전트의 글은 넣지 않는다. porchr-ui가 알려 준 턴을 마친 세션(`on_ui("sessions")`의 `ended`: 끝난 때의 값)으로 가르므로, 끝나자마자 다음 턴이 이어져도, 세션을 다시 띄울 때 다시 받는 지난 이벤트와 상관없이 한 번
+- **백그라운드 작업이 남으면 미룬다:** 잘 끝난 턴인데 그 세션에 백그라운드 작업(백그라운드 명령·하위 에이전트)이 남았으면 그때는 알리지 않고, 그 세션이 턴 밖이고 작업이 없어졌을 때 `턴과 백그라운드 작업이 끝났다`를 한 번 (작업 끝을 받은 에이전트가 스스로 연 턴이 그사이 돌아도). 그사이 알릴 턴이 또 끝나면 그것으로 바뀐다. 오류로 끝남·에이전트가 끝남은 바로 알린다
+- 제목은 `porchr · <세션 이름>`(이름이 없으면 세션 id 앞 8글자). `[ui] notify = "off"`면 데스크톱 알림·벨이 없다 (다른 세션 답 대기의 알림 창은 있다)
+- **소리:** `init.lua`에 `porchr.opt.sounds = { turn_end = "~/sounds/done.wav", error = "~/sounds/oops.wav", wait = "~/sounds/ask.wav", volume = 0.5 }` (기본은 없음, 칸마다 빼도 된다). 데스크톱 알림과 같은 때 낸다: 새 답 대기는 `wait`, 턴이 끝나면 `turn_end`, 오류로 끝나거나 에이전트가 턴 도중에 끝나면 `error` (`notify_scope`와 종류 설정·미루기를 따르고, 멈춘 턴은 소리가 없다). `[ui] notify = "off"`여도 낸다. `volume`은 0~1. porchr-ui가 macOS `afplay`, Linux `paplay`(없으면 `aplay`)로 내서 터미널을 지나지 않는다. 읽지 못하는 경로는 알린다
 - 글 규칙은 `lua/porchr_code/notify/model.lua`, 알림 창은 `lua/porchr_code/notify/notices.lua`
 - 이 플러그인이 없으면(`[ui] disable = ["porchr-code.notify"]`) 답 대기·턴 끝을 알리지 않는다 (답을 기다리는 다른 세션 수는 `statusline`의 진행 줄에, 그것도 없으면 porchr-ui 최소판 상태 줄에 보인다). 알림 창도 없다: porchr-ui가 새 알림 하나를 창 없이 맨 아래 줄 끝에 보인다
 
