@@ -148,11 +148,13 @@ local function step_badge(i)
   return " " .. c .. " " .. (f.name or "")
 end
 
--- 상태 칸: (글, 이름표, 도나). 지우는 중이 먼저 (코어가 뒤에서 지우고, 다 지우면 줄이 없어진다), 그다음 답 대기 수
+-- 상태 칸: (글, 이름표, 도나). 지우는 중이 먼저 (코어가 뒤에서 지우고, 다 지우면 줄이 없어진다), 그다음 답 대기 수. 쉬지만 백그라운드
+-- 작업(백그라운드 명령·하위 에이전트)이 남은 세션은 쉼과 같은 색의 다른 아이콘 (글은 칠 수 있지만 안에서 일이 남았다)
 local function state_mark(i)
   if i.deleting then return icon("SessionDeleting", "✗"), "TreeDeleting", false end
   if (i.waiting or 0) > 0 then return icon("SessionWaiting") .. i.waiting, "TreeWaiting", false end
   if i.state == "running" or i.state == "awaiting_permission" then return nil, "StateRunning", true end
+  if i.state == "idle" and (i.background_task_count or 0) > 0 then return icon("SessionBackground", "↻"), "StateIdle", false end
   if i.state == "idle" then return icon("SessionIdle"), "StateIdle", false end
   return icon("SessionExited"), "StateExited", false
 end

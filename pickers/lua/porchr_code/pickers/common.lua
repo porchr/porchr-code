@@ -99,12 +99,13 @@ for k, f in ipairs(SPINNER) do M.SPIN[k] = M.pad3(f) end
 -- 턴이 도나
 function M.in_turn(i) return i.state == "running" or i.state == "awaiting_permission" end
 
--- 상태 칸 조각 { 글, 이름표[, anim] }: 답 대기 수가 먼저, 도는 세션은 도는 아이콘
+-- 상태 칸 조각 { 글, 이름표[, anim] }: 답 대기 수가 먼저, 도는 세션은 도는 아이콘, 쉬지만 백그라운드 작업이 남은 세션은 다른 아이콘 (트리와 같다)
 function M.state_chunk(i)
   -- 지우는 중 (트리와 같은 아이콘·이름표): 답 대기·도는 것보다 먼저
   if i.deleting then return { M.pad3(P.icons.get("SessionDeleting", "✗")), "TreeDeleting" } end
   if (i.waiting or 0) > 0 then return { M.pad3(P.icons.get("SessionWaiting") .. i.waiting), "PickerWaiting" } end
   if M.in_turn(i) then return { M.SPIN[1], "StateRunning", anim = { frames = M.SPIN, ms = 120 } } end
+  if i.state == "idle" and (i.background_task_count or 0) > 0 then return { M.pad3(P.icons.get("SessionBackground", "↻")), "StateIdle" } end
   if i.state == "idle" then return { M.pad3(P.icons.get("SessionIdle")), "StateIdle" } end
   return { M.pad3(P.icons.get("SessionExited")), "StateExited" }
 end
