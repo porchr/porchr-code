@@ -40,6 +40,7 @@ local TEXT = {
   rename_folder = L("폴더 줄은 바꿀 이름이 없다", "A folder row has no name to change"),
   tab_folder = L("새 탭에는 세션 줄을 연다 (폴더 줄이다)", "A new tab opens a session row (this is a folder)"),
   fork_folder = L("fork는 세션 줄에서 한다 (폴더 줄이다)", "Fork works on a session row (this is a folder)"),
+  close_folder = L("에이전트 프로세스 닫기는 세션 줄에서 한다 (폴더 줄이다)", "Closing the agent process works on a session row (this is a folder)"),
   scope_unknown = L("진입 경로를 몰라서 늘 모든 세션을 보인다", "The folder porchr-ui was opened in is unknown, so all sessions are always shown"),
   scope_bad = L("porchr.opt.tree_scope는 under나 all이다: %s", "porchr.opt.tree_scope must be under or all: %s"),
   no_place = L("세션 트리를 놓을 자리가 없다: 배치에 \"tree\" 칸이 없다 (porchr-code.layout을 껐나?)",
@@ -637,6 +638,16 @@ actions["tree.fork"] = { function()
     notify("fork_folder")
   end
 end, L("세션 fork", "Fork session"), false }
+-- 커서 세션의 에이전트 프로세스 닫기 (기록은 남고 다음 글이 다시 띄운다): 턴 중·백그라운드 작업이 남았으면 엔진의 확인 창
+actions["tree.close_agent"] = { function()
+  if not in_tree() then return end
+  local r = model.cursor_row(t, list)
+  if r and r.kind == "session" then
+    P.action("session.close_agent", { id = r.s.session_id })
+  elseif r then
+    notify("close_folder")
+  end
+end, L("에이전트 프로세스 닫기 (턴 중·백그라운드 작업이 남았으면 묻는다)", "Close the agent process (asks during a turn or with background tasks)"), false }
 local function move(down)
   return function()
     if not in_tree() then return end
@@ -654,7 +665,7 @@ actions["tree.move_up"] = { move(false), L("위로 옮기기 (같은 폴더·mai
 -- 등록 차례는 이름순이 아니라 위 차례 그대로 (키맵 목록에 그 차례로 보인다)
 local ORDER = { "tree.toggle", "tree.close", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.open_tab", "tree.new", "tree.new_sub", "tree.delete",
   "tree.select", "tree.cancel", "tree.prev_folder", "tree.next_folder", "tree.collapse", "tree.expand", "tree.fold", "tree.half_down",
-  "tree.half_up", "tree.scope", "tree.scope_main", "tree.yank", "tree.toggle_width", "tree.rename", "tree.fork", "tree.move_down", "tree.move_up" }
+  "tree.half_up", "tree.scope", "tree.scope_main", "tree.yank", "tree.toggle_width", "tree.rename", "tree.fork", "tree.close_agent", "tree.move_down", "tree.move_up" }
 for _, name in ipairs(ORDER) do
   local a = actions[name]
   P.action.register(name, a[1], { desc = a[2], count = a[3] })
@@ -882,6 +893,7 @@ if style == "nvim" then
   tmap("e", "tree.toggle_width", L("넓게 ↔ 되돌리기", "Widen ↔ back"))
   -- c: 커서 줄 세션을 fork (neo-tree c copy 자리). 폴더 줄이면 알리기만
   tmap("c", "tree.fork", L("fork (커서 세션)", "Fork (cursor session)"))
+  tmap("x", "tree.close_agent", L("에이전트 프로세스 닫기 (커서 세션, 턴 중·백그라운드 작업이 남았으면 묻는다)", "Close the agent process (cursor session, asks during a turn or with background tasks)"))
   -- <A-j> <A-k>: 같은 폴더의 main끼리·같은 main의 sub끼리·폴더끼리 자리를 맞바꾼다 (차례는 코어가 가져서 모든 UI가 같다)
   tmap("<A-j>", "tree.move_down", L("아래로 옮기기", "Move down"))
   tmap("<A-k>", "tree.move_up", L("위로 옮기기", "Move up"))
@@ -924,6 +936,7 @@ elseif style == "normal" then
   tmap("r", "tree.rename", L("이름 바꾸기", "Rename"))
   tmap("e", "tree.toggle_width", L("넓게 ↔ 되돌리기", "Widen ↔ back"))
   tmap("c", "tree.fork", L("fork (커서 세션)", "Fork (cursor session)"))
+  tmap("x", "tree.close_agent", L("에이전트 프로세스 닫기 (커서 세션, 턴 중·백그라운드 작업이 남았으면 묻는다)", "Close the agent process (cursor session, asks during a turn or with background tasks)"))
   tmap("<A-Up>", "tree.move_up", L("위로 옮기기", "Move up"))
   tmap("<A-Down>", "tree.move_down", L("아래로 옮기기", "Move down"))
   tmap("d", "tree.delete", L("지우기 (확인 창: y·Enter 예, n·Esc 아니오, sub가 딸린 main이면 m main만)", "Delete (confirm: y·Enter yes, n·Esc no, m main only when it has subs)"))
