@@ -6,7 +6,8 @@
 -- - flow.view: 흐름 보기 (지금 세션이 든 흐름의 단계 줄, Enter 그 단계 세션·Ctrl+G 보고 파일을 $EDITOR로·Ctrl+E 흐름 끝내기/다시 열기·
 --   커서 줄 보고 미리 보기). 끝난 흐름은 제목과 마지막 단계 줄에 끝 표시
 -- - session.info: 세션 정보 (거르기 없이 j k gg G q, Enter 값 복사, y id 복사, r 이름 바꾸기). 토큰 줄: porchr에서 돈 턴의 모델마다 토큰·정가
---   어림 비용 (Claude Code /usage 모양), main이면 sub 합 한 줄
+--   어림 비용 (Claude Code /usage 모양), main이면 sub 합 한 줄. 대화 압축 줄: 이 porchr 세션에서 대화가 압축된 횟수. 상태 줄에 도는 백그라운드
+--   작업 수
 -- - usage.view: 구독 사용량 (거르기 없이, 열 때 코어에 다시 묻고 바뀌면 다시 그린다)
 -- 창은 porchr.ui.select (이 묶음의 select.lua, 다른 플러그인이 덮을 수 있다). 무엇이 있나는 엔진이 읽어 주고 글은 여기서 정한다
 local P = porchr
@@ -103,6 +104,9 @@ local TEXT = {
   peer_idle = L("쉼", "idle"),
   peer_exited = L("끝남", "exited"),
   peer_queued = L("우편함 %d", "inbox %d"),
+  peer_background = L("백그라운드 작업 %d", "background tasks %d"),
+  compactions = L("대화 압축", "Compactions"),
+  compactions_value = L("%d번 (/compact·자동 압축, 이 porchr 세션에서)", "%d (/compact and auto-compact, in this porchr session)"),
   usage_title = L("구독 사용량", "Subscription usage"),
   usage_hint = L("j k · q 닫기", "j k · q close"),
   usage_five_hour = L("5시간", "5-hour"),
@@ -377,6 +381,7 @@ local function peer_state(s)
     out = tostring(s.state)
   end
   if (s.queued_messages or 0) > 0 then out = out .. " · " .. F(TEXT.peer_queued, s.queued_messages) end
+  if (s.background_task_count or 0) > 0 then out = out .. " · " .. F(TEXT.peer_background, s.background_task_count) end
   return out
 end
 
@@ -538,6 +543,9 @@ function M.info_rows(s, by, status, st)
     add(TEXT.spec, table.concat(bits, " · "), sp.model or sp.effort)
   end
   token_rows(s, by, add)
+  -- 대화 맥락이 압축된 횟수 (사용자의 /compact와 자동 압축, 이 porchr 세션에서: 이어받은 앞 대화의 것은 들지 않는다. 옛 코어는 0)
+  local c = s.compactions or 0
+  add(TEXT.compactions, F(TEXT.compactions_value, c), tostring(c))
   local mode = status.permission_mode or status.requested_mode or s.permission_mode
   if mode then
     add(TEXT.permission_mode, mode_name(mode), mode_name(mode))

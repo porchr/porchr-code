@@ -32,7 +32,7 @@ local win = nil
 local SPIN = { "·", "✢", "✳", "✶", "✻", "✽", "✽", "✻", "✶", "✳", "✢", "·" }
 
 -- buffer의 아이콘 조각 { 글, 이름표[, anim] } (이름표가 없으면 항목 색): session buffer는 세션 트리와 같은 상태 아이콘 (지우는 중 → 답 대기 →
--- 도는 중 → 쉼 → 끝남), canvas buffer는 문서 아이콘
+-- 도는 중 → 쉬지만 백그라운드 작업이 남음 → 쉼 → 끝남), canvas buffer는 문서 아이콘
 function M.icon(b, info)
   if b.kind ~= "session" then return { P.icons.get("Canvas", "≡") } end
   if not info then return { P.icons.get("SessionExited"), "StateExited" } end
@@ -41,6 +41,7 @@ function M.icon(b, info)
   if info.state == "running" or info.state == "awaiting_permission" then
     return { SPIN[1], "StateRunning", anim = { frames = SPIN, ms = 120 } }
   end
+  if info.state == "idle" and (info.background_task_count or 0) > 0 then return { P.icons.get("SessionBackground", "↻"), "StateIdle" } end
   if info.state == "idle" then return { P.icons.get("SessionIdle"), "StateIdle" } end
   return { P.icons.get("SessionExited"), "StateExited" }
 end
