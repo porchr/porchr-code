@@ -11,8 +11,10 @@
 --   왼쪽 이름, 오른쪽 `모델 이름·effort·권한 모드` (적은 칸만, 모델은 지금 세션의 에이전트 항목이고 그 CLI가 알린 목록에 있으면 표시 이름,
 --   권한은 이름 그대로·default는 manual). 지금 세션의 에이전트가 아닌 항목은 흐리게 보이고 고를 수 없다 (머리 줄처럼 커서가 서지 않는다).
 --   커서가 Pinned 줄에 있으면 effort·권한 줄은 그 항목의 값이고 (적지 않은 칸은 지금 값) ←→·Tab으로 바뀌지 않는다. Enter는 그 항목에 적은
---   칸 가운데 지금과 다른 칸만 보낸다 (모델·effort는 세션 spec과, 권한은 지금 모드와 맞댄다: 다른 것이 없으면 닫기만). 처음 커서는 에이전트
---   영역의 줄이다. 거르는 글은 Pinned 줄의 이름·값도 거른다
+--   칸 가운데 지금과 다른 칸만 보낸다 (모델·effort는 세션 spec과, 권한은 지금 모드와 맞댄다: 다른 것이 없으면 닫기만). 창을 연 자리의
+--   Pinned 줄에서 움직이지 않고 Enter면 닫기만 (모델 목록이 없어 처음 커서가 Pinned 줄이거나 /model <Pinned 이름>: 열자마자 Enter로
+--   그 항목이 정해지지 않게). 처음 커서는 에이전트 영역의 줄이다. 거르는 글은 Pinned 줄의 이름·값도 거르지만, 거르는 글이 바뀌면 커서는
+--   맞은 첫 모델 줄 (없으면 Pinned가 아닌 첫 줄, 그것도 없으면 맨 위: 거르다 Enter로 Pinned 항목이 골라지지 않게)
 -- - 거르기: porchr-nvim 조작은 거르기 줄 없이 열고 Ctrl+F로 켜고 끈다 (끄면 거르는 글은 지운다). 거르기 줄이 없으면 j k 모델, h l effort,
 --   gg G 맨 위·아래, H 판 보이기·감추기, q 닫기 (두벌식 자모도: h l은 ㅗ ㅣ). 다른 조작(normal, 조작 플러그인 없음)은 치면 거른다
 --   (Claude Code처럼). 목록에 없는 이름을 쓰면 그 글이 맨 아래 줄 (입력한 값: 그대로 넘긴다)
@@ -257,24 +259,38 @@ local function cursor_model(w)
   return rows[math.min(w.cursor, math.max(#rows - 1, 0)) + 1], rows
 end
 
--- 커서를 그 열쇠(row_key)의 줄로 (없으면 그대로, 줄 수 안으로)
+-- 커서를 그 열쇠(row_key)의 줄로 (없으면 그대로, 줄 수 안으로). 찾았으면 true
 local function place_cursor(w, key)
   local rows = rows_of(w)
   for k, m in ipairs(rows) do
     if key ~= nil and row_key(m) == key then
       w.cursor = k - 1
-      return
+      return true
     end
   end
   w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
+  return false
 end
 
--- 에이전트 영역의 첫 줄 (처음 커서: Pinned 줄이 아니다)
-local function first_vendor_row(w)
-  for k, m in ipairs(rows_of(w)) do
+-- 처음 커서·거르는 글이 바뀐 뒤의 커서: 맞은 첫 모델 줄 (Pinned도 입력한 값 줄도 아닌 첫 줄), 없으면 Pinned가 아닌 첫 줄, 그것도 없으면 맨 위
+local function home_row(w)
+  local rows = rows_of(w)
+  for k, m in ipairs(rows) do
+    if not m.pinned and not m.typed then return k - 1 end
+  end
+  for k, m in ipairs(rows) do
     if not m.pinned then return k - 1 end
   end
   return 0
+end
+
+-- Pinned 목록의 지문 (그사이 바뀌었으면 그리기 전에 커서를 같은 줄에 다시 둔다: on_ui 차례에 기대지 않게)
+local function pinned_fp()
+  local t = {}
+  for _, p in ipairs(pinned_list()) do
+    t[#t + 1] = table.concat({ p.name, p.agent, p.model or "", p.effort or "", p.permission_mode or "" }, "\1")
+  end
+  return table.concat(t, "\2")
 end
 
 -- 조각 한 줄이 폭을 넘으면 글만 남겨 자른다
@@ -389,17 +405,28 @@ picker = pick_win.new({
     if st.guide then return 0 end
     return #rows_of(w)
   end,
+  home = function(w)
+    if st.guide then return 0 end
+    return home_row(w)
+  end,
   render = function(w)
     if st.guide then return M.render_guide(w) end
     local sw, sh = C.screen()
     local width = math.min(math.max(sat(sw - 4), 24), 100)
     local inner = sat(width - 4)
     local s = status()
+    -- Pinned 목록이 지난번 그린 뒤 바뀌었으면 커서를 먼저 같은 줄에 (같은 고리의 다른 on_ui가 먼저 그려도)
+    local fp = pinned_fp()
+    if st.pinned_fp ~= fp then
+      if st.pinned_fp ~= nil then place_cursor(w, st.cursor_key) end
+      st.pinned_fp = fp
+    end
     local rows, lines = view_of(w)
     w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
     local m = rows[w.cursor + 1]
-    -- 커서 줄 (Pinned 영역이 바뀌어도 같은 줄에 다시 둔다: on_ui("pinned"))
+    -- 커서 줄 (Pinned 영역이 바뀌어도 같은 줄에 다시 둔다), 창을 연 자리에서 움직였나
     st.cursor_key = row_key(m)
+    if st.placed and st.cursor_key ~= st.open_key then st.moved = true end
     -- 모델 줄이 지금 spec이면 표시
     local cur_value = (s.spec and s.spec.model) or nil
     -- effort·권한 줄: Pinned 줄이면 그 항목의 값 (고치지 않는다), 아니면 고른 것
@@ -423,7 +450,7 @@ picker = pick_win.new({
     local top = w.top or 0
     if ci - 1 < top then top = ci - 1 end
     if ci - 1 >= top + list_h then top = ci - list_h end
-    while top > 0 and lines[top].head and ci - top < list_h do top = top - 1 end
+    while top > 0 and (lines[top].head or lines[top].dim) and ci - top < list_h do top = top - 1 end
     w.top = math.max(math.min(top, sat(#lines - list_h)), 0)
     local out = {}
     -- 이름 칸: 가장 긴 이름 (흐린 Pinned 줄도), 폭의 절반까지
@@ -476,6 +503,8 @@ picker = pick_win.new({
     local sp = s.spec or {}
     local args = {}
     if m and m.pinned then
+      -- 창을 연 자리의 Pinned 줄에서 움직이지 않았다: 닫기만 (열자마자 Enter로 그 항목이 정해지지 않게)
+      if not st.moved then return w:close() end
       -- Pinned 줄: 그 항목에 적은 칸 가운데 지금과 다른 칸만 (모델·effort는 세션 spec과, 권한은 지금 모드와 맞댄다)
       local p = m.pinned
       if p.model and p.model ~= sp.model then args.model = p.model end
@@ -658,6 +687,7 @@ function M.open(args, recheck)
     perm0 = canon(s.permission_mode or s.requested_mode),
     keep = {},
     show_versions = false,
+    pinned_fp = pinned_fp(),
   }
   st.perm = st.perm0
   -- 처음 커서: 받은 값 → spec → 에이전트가 알린 모델 (목록의 값·실제 id와 맞대어), 모르면 에이전트 영역의 첫 줄. 늘 에이전트 영역이다
@@ -685,16 +715,19 @@ function M.open(args, recheck)
   picker.filter = (not NVIM) or text ~= ""
   picker:open(text)
   picker.top = 0
+  picker.cursor = home_row(picker)
   if text ~= "" then
-    -- 받은 값이 목록에 없으면 그 값(입력한 값 줄, 맨 아래)에 커서: 사용자가 그 이름을 적었다
-    picker.cursor = math.max(#rows_of(picker) - 1, 0)
+    -- 받은 값이 목록에 없으면 그 값의 줄(입력한 값 줄, 맨 아래)에 커서: 사용자가 그 이름을 적었다. Pinned 이름과 같으면 입력한 값 줄이
+    -- 없다: 그 Pinned 줄
+    if not place_cursor(picker, want) then place_cursor(picker, row_key({ pinned = { name = want, agent = agent_of() } })) end
   else
-    picker.cursor = first_vendor_row(picker)
     place_cursor(picker, at and at.value)
   end
-  picker:render()
   local m = cursor_model(picker)
   st.model0 = m and m.value
+  -- 창을 연 자리 (그 자리의 Pinned 줄에서 움직이지 않고 Enter면 닫기만)
+  st.open_key, st.placed, st.moved = row_key(m), true, false
+  picker:render()
 end
 
 P.action.register("session.spec", function(ctx)
@@ -705,10 +738,9 @@ end, { desc = L("모델·effort·권한 모드 (세션 spec)", "Model·effort·p
 -- spec·알린 값이 바뀌면 다시 그린다 (권한 모드의 처음 값은 연 때 것)
 P.on_ui("status", function() picker:render() end)
 
--- 설정 파일 [[pinned]]가 바뀌면 다시 그린다 (커서는 같은 줄에)
+-- 설정 파일 [[pinned]]가 바뀌면 다시 그린다 (커서는 같은 줄에: 그리기가 Pinned 목록의 지문으로 본다)
 P.on_ui("pinned", function()
   if not picker:is_open() or st.guide then return end
-  place_cursor(picker, st.cursor_key)
   picker:render()
 end)
 

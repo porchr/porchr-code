@@ -5,6 +5,7 @@
 -- pick_win.new(spec) → 창: spec = { name, prefix(거르는 줄 머리 글), ellipsis(넘쳐 앞을 자르면 …), text(키 설명 글 표), count() → 줄 수,
 --   render(w)(줄·자리를 그린다),
 --   choose(w)(Enter), cancel(w)(Esc·Ctrl+O·포커스가 나갔다·보는 세션이 바뀌었다: 창은 닫혔다), on_change(w)(거르는 글이 바뀌었다),
+--   home(w) → 커서 번호(거르는 글이 바뀌었거나 지울 것이 없을 때 커서가 가는 줄, 없으면 맨 위),
 --   on_paste(글) → 글(붙여 넣은 글을 넣기 전에 다듬는다: 엔진 글 받는 줄의 on_paste), keys = { [키] = fn(w) }(창 안 키를 더한다. false를
 --   돌려주면 그 키는 거르는 글로), browse(거르기 줄이 없을 때 j k gg G로 움직이고 q로 닫는다: select.lua의 filter = false와 같은 키) }
 -- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
@@ -48,6 +49,11 @@ function M.new(spec)
     self.cursor, self.top = 0, 0
   end
 
+  -- 거르는 글이 바뀌었거나 지울 것이 없을 때: 커서는 spec.home의 줄 (없으면 맨 위)
+  local function home()
+    w.cursor, w.top = (spec.home and spec.home(w)) or 0, 0
+  end
+
   -- 거르기 줄 (글 받는 줄)
   local function prompt(text)
     return {
@@ -56,7 +62,8 @@ function M.new(spec)
       ellipsis = spec.ellipsis,
       on_paste = spec.on_paste,
       on_change = function()
-        w.cursor, w.top, w.hold = 0, 0, false
+        w.hold = false
+        home()
         if spec.on_change then spec.on_change(w) end
         w:render()
       end,
@@ -126,18 +133,19 @@ function M.new(spec)
     if ev.clicks == 2 then spec.choose(w) end
   end
 
-  -- 지우기: 지울 것이 없어도 커서는 맨 위로. 낱말은 글 받는 줄이 지운다 (on_change)
+  -- 지우기: 지울 것이 없어도 커서는 맨 위로 (spec.home이 있으면 그 줄). 낱말은 글 받는 줄이 지운다 (on_change)
   local function erase(how)
     return function()
       if not w.filter then return true end
       local t = w:text()
       if t == "" then
-        w.cursor, w.top = 0, 0
+        home()
         w:render()
         return true
       end
       if how == "word" then return false end
       w:set_text(how == "char" and C.drop_last(t) or "")
+      home()
       if spec.on_change then spec.on_change(w) end
       w:render()
       return true
