@@ -35,7 +35,7 @@ local function input_empty() return (st().input or "") == "" end
 local function in_turn() return st().in_turn == true end
 
 -- 두 번 누르면 나가기 (Claude Code의 Ctrl+C·Ctrl+D 두 번): 처음 누르면 알리고 2초 안에 한 번 더 누르면 porchr-ui를 닫는다.
--- 에이전트는 코어에서 계속 돈다 (porchr ui로 다시 붙는다)
+-- 그 뒤 코어가 할 일(남기기·하던 일을 마치고 끄기·같이 끄기)은 코어 설정 [core] on_ui_quit대로다 (porchr-ui의 quit 동작이 묻고 알린다)
 local armed, disarm = nil, nil
 local function quit_twice(name)
   if armed == name then
@@ -47,7 +47,7 @@ local function quit_twice(name)
   disarm = P.timer.start(2000, function()
     armed, disarm = nil, nil
   end)
-  P.notify(string.format(L("%s를 한 번 더 누르면 나간다 (에이전트는 코어에서 계속 돈다)", "Press %s again to exit (agents keep running in the core)"), name))
+  P.notify(string.format(L("%s를 한 번 더 누르면 나간다", "Press %s again to exit"), name))
 end
 
 -- ── 입력창 (Claude Code의 Chat). 먼저 묶은 것이 바닥 안내 줄의 앞에 온다 ──

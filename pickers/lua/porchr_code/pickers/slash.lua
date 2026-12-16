@@ -33,7 +33,7 @@ M.commands = {
   { name = "help", action = "keymap.list",
     desc = L("키맵 목록", "Keymaps") },
   { name = "exit", action = "quit", aliases = { "quit" },
-    desc = L("porchr-ui 닫기 (코어와 세션은 그대로)", "Quit porchr-ui (the core and sessions keep running)") },
+    desc = L("porchr-ui 닫기 (그 뒤 코어는 설정 [core] on_ui_quit대로)", "Quit porchr-ui (the core then follows [core] on_ui_quit)") },
 }
 
 for _, c in ipairs(M.commands) do
