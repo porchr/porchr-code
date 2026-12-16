@@ -4,7 +4,8 @@
 -- - 위에 입력 줄, 아래 보낸 글 줄 (지금 세션의 글이 먼저, 그다음 다른 세션의 글, 새 것부터). 열면 바로 묻고, 치고 150ms 멈추면 그 말로
 --   다시 묻는다 (늦게 온 옛 답은 버린다). 말은 세션 찾기와 같은 뜻 (띄어 쓴 말은 모두 든 것)
 -- - 범위: 모든 세션(처음) → 이 폴더(지금 세션과 폴더가 같은 세션) → 이 세션, 창 안 Ctrl+T로 다음 범위 (세션 찾기 창과 같은 키)
--- - Ctrl+N/P·↑↓ 옮기기, Enter 입력창에 넣기(porchr.action("input.set")), Esc 닫기. 열 때마다 처음 범위·빈 말로 (Claude Code의 Ctrl+R 창과 같다)
+-- - Ctrl+N/P·↑↓ 옮기기, Enter 입력창에 넣기(porchr.action("input.set"): 그 글에 붙여 보낸 그림도 같은 번호로), Esc 닫기.
+--   열 때마다 처음 범위·빈 말로 (Claude Code의 Ctrl+R 창과 같다)
 -- - 줄: ❯ 시각 세션 이름 글. 여러 줄 글은 한 줄로 (줄바꿈 자리에 ↵)
 local P = porchr
 local C = require("porchr_code.pickers.common")
@@ -178,7 +179,7 @@ win = pick_win.new({
     w:close()
     stop_timer()
     st.gen = st.gen + 1
-    P.action("input.set", { text = it.text })
+    P.action("input.set", { text = it.text, images = it.images })
   end,
   cancel = function()
     stop_timer()
