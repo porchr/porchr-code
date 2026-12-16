@@ -8,7 +8,7 @@
 --   home(w) → 커서 번호(거르는 글이 바뀌었거나 지울 것이 없을 때 커서가 가는 줄, 없으면 맨 위),
 --   on_paste(글) → 글(붙여 넣은 글을 넣기 전에 다듬는다: 엔진 글 받는 줄의 on_paste), keys = { [키] = fn(w) }(창 안 키를 더한다. false를
 --   돌려주면 그 키는 거르는 글로), browse(거르기 줄이 없을 때 j k gg G로 움직이고 q로 닫는다: select.lua의 filter = false와 같은 키) }
--- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
+-- 창: w.cursor(0부터)·w.top·w.shown(그린 목록 높이)·w.hold(마우스로 줄을 누른 뒤 키를 누르기 전까지 true)·w:open(text?, keep?)(keep이면 커서·맨 위 줄 그대로)·w:close()·w:is_open()·w:text()·
 --   w.last_text(닫을 때의 거르는 글)·w:set_text(t)·w:render()·w.filter(거르기 줄이 있나, 기본 true: 열기 전에 정한다)·w:set_filter(on)
 --   (열린 채로 거르기 줄을 켜고 끈다. 끄면 거르는 글은 지운다)
 local P = porchr
