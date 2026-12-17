@@ -14,11 +14,12 @@
 --   오류로 끝남·에이전트가 끝남은 미루지 않는다. 미룬 채 끝남(프로세스를 닫았다·에이전트가 죽었다·코어가 다시 떴다)·지우는 중이 되면
 --   알리지 않고 버린다 (작업이 다 끝난 것이 아니다)
 -- - main이 sub에 맡긴 일도 백그라운드 작업처럼 본다 (notify_message_turn_end를 껐을 때, 기본): 알릴 턴이 잘 끝났는데 그 세션이 띄운 sub
---   (spawned_by)가 그 세션이 보낸 글로 일하는 중이면(그 글로 연 턴이 돈다, 우편함에 글이 있다) 또는 그런 sub의 끝 보고가 와 있으면 미룬다.
---   sub의 끝 보고로 이어 간 main 턴의 끝(다른 세션이 보낸 글로 연 턴: 따로 알리지 않는다)도 이어서 미루고, main이 쉬고 우편함이 비고
---   백그라운드 작업과 일하는 sub가 없을 때 "턴과 sub 세션의 일이 끝났다"를 한 번. 이어 간 턴이 오류로 끝났거나 에이전트가 끝났으면 그때
---   알리고 미룬 것은 버린다. sub의 답 대기는 따로 알린다 (미룬 것은 그대로). notify_message_turn_end를 켰으면 sub 때문에 미루지 않는다
---   (sub의 턴 끝·이어 간 턴의 끝을 따로 받는다)
+--   (spawned_by)가 그 세션이 보낸 글로 연 턴이 돌거나(답 대기도) 그런 sub의 끝 보고가 와 있으면(그 sub가 main의 글로 턴을 마친 것을 보고
+--   기억해 둔다: 우편함에 있거나 그 글로 연 main 턴이 돈다) 미룬다. 그 sub의 끝 보고로 이어 간 main 턴의 끝(다른 세션이 보낸 글로 연 턴:
+--   따로 알리지 않는다)도 이어서 미루고, main이 쉬고 우편함이 비고 백그라운드 작업과 일하는 sub가 없을 때 "턴과 sub 세션의 일이 끝났다"를 한
+--   번. 이어 간 턴이 오류로 끝났거나 에이전트가 끝났으면 그때 알리고 미룬 것은 버린다. sub의 답 대기는 따로 알린다 (미룬 것은 그대로).
+--   사용량 한도로 쉬는 sub·지운 sub·닫은 sub는 일하는 중이 아니다 (한도가 풀려 이어 간 뒤의 끝은 따로 알리지 않는다). notify_message_turn_end를
+--   켰으면 sub 때문에 미루지 않는다 (sub의 턴 끝·이어 간 턴의 끝을 따로 받는다)
 -- - notify_scope = "this"(기본)면 보는 세션 것만, "all"이면 모든 세션 것 (종류 설정은 그대로 따른다: "all"이어도 다른 세션이 보낸 글로 연
 --   턴의 끝은 notify_message_turn_end를 켜야 알린다). 턴 끝은 끝난 때 본다. [ui] notify = "off"면 데스크톱 알림·벨이 없다
 -- 제목은 `porchr · <세션 이름>`. 이 플러그인을 끄면([ui] disable = ["porchr-code.notify"]) 답 대기·턴 끝 알림이 없다.
@@ -117,6 +118,11 @@ end
 local deferred = {}
 M.deferred = deferred
 
+-- main id → { [sub id] = true }: main이 띄운 sub가 main의 글로 턴을 마쳤다 (그 끝 보고가 main 우편함에 있거나 그 글로 연 main 턴이 돈다). main이
+-- 그 sub의 글로 연 턴을 마치거나, 턴 밖이고 우편함이 비면 뺀다
+local owed = {}
+M.owed = owed
+
 P.on_ui("sessions", function(ev)
   local st, n = settings()
   local kinds = {}
@@ -146,11 +152,25 @@ P.on_ui("sessions", function(ev)
   end
   -- sub에 맡긴 일로 미루나: notify_message_turn_end를 켰으면 sub의 턴 끝을 따로 받으니 미루지 않는다
   local wait_subs = not enabled(n, "message_turn_end")
+  -- main이 띄운 sub가 main의 글로 턴을 마쳤다: 그 끝 보고가 main으로 간다 (main의 턴 끝보다 뒤에 적힌 sub의 끝도 먼저 본다)
+  for _, e in ipairs(ev.ended or {}) do
+    if e.opener == "session" then
+      local main_id = model.report_from(e, (now()))
+      if main_id then
+        owed[main_id] = owed[main_id] or {}
+        owed[main_id][e.session_id] = true
+      end
+    end
+  end
   -- 턴을 마친 세션 (보는 세션도): 턴을 연 것으로 종류를 고르고, 백그라운드 작업이나 sub에 맡긴 일이 남았으면 미룬다
   for _, e in ipairs(ev.ended or {}) do
     local key = model.turn_kind(e)
     local d = deferred[e.session_id]
-    if key == "message_turn_end" and wait_subs and d and d.subs then
+    -- sub의 끝 보고로 연 턴인가 (보고를 받았다: 그 sub는 기다릴 보고가 없다)
+    local mine_owed = owed[e.session_id]
+    local from_sub = e.opener == "session" and mine_owed ~= nil and mine_owed[e.from_session_id or ""] == true
+    if from_sub then mine_owed[e.from_session_id] = nil end
+    if key == "message_turn_end" and wait_subs and d and d.subs and from_sub then
       -- sub의 끝 보고 등으로 이어 간 main 턴: 미룬 것을 이어서 미룬다. 오류로 끝났거나 에이전트가 끝났으면 바로 (볼 일이 있다)
       local what, sound = model.ended(e, TEXT)
       if sound == "error" then
@@ -164,7 +184,7 @@ P.on_ui("sessions", function(ev)
         local subs = false
         if wait_subs and key ~= "message_turn_end" and sound == "turn_end" and e.state ~= "exited" then
           local l, b = now()
-          subs = model.delegated(b[e.session_id], l)
+          subs = model.delegated(b[e.session_id], l, owed[e.session_id] or {})
         end
         if tasks or subs then
           deferred[e.session_id] = { sound = sound, subs = subs }
@@ -173,6 +193,13 @@ P.on_ui("sessions", function(ev)
           alert(e.session_id, what, sound)
         end
       end
+    end
+  end
+  -- 기다릴 끝 보고가 없는 main은 잊는다 (턴 밖이고 우편함이 비었다, 목록에서 빠졌다)
+  if next(owed) then
+    local _, b = now()
+    for id in pairs(owed) do
+      if model.no_reports(b[id]) or next(owed[id]) == nil then owed[id] = nil end
     end
   end
   -- 미룬 턴 끝: 그 세션이 쉬고 백그라운드 작업이 없어졌으면(sub에 맡긴 일도 기다리면 우편함이 비고 일하는 sub도 없으면) 한 번. 끝남·지우는
