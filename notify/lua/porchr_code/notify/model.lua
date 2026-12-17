@@ -49,6 +49,57 @@ function M.settled(s)
   return s.state == "idle" and (s.background_task_count or 0) == 0
 end
 
+-- 턴 중인 상태 (권한 요청·질문을 기다리는 것도 턴 안이다)
+local IN_TURN = { running = true, awaiting_permission = true }
+
+-- 세션 목록의 sub 하나가 main(`main_id`)의 일을 하는 중인가: main이 띄웠고(`spawned_by`) main이 보낸 글로 연 턴이 돈다 (권한 요청·질문을
+-- 기다리는 것도). 사용자가 만든 sub, 사용자가 sub에 보낸 글·에이전트가 스스로 연 sub의 턴은 아니다. sub 우편함에 쌓인 글은 세지 않는다
+-- (띄우지 못해 남은 글이면 끝없이 미루게 된다. main이 sub를 띄우는 글은 `session_spawn`이 돌아오기 전에 턴을 연다)
+function M.working_for(s, main_id)
+  if s.spawned_by ~= main_id or s.deleting or not IN_TURN[s.state] then return false end
+  local t = s.turn
+  return t ~= nil and t.opener == "session" and t.from_session_id == main_id
+end
+
+-- 이 턴 끝(`on_ui("sessions")`의 ended 한 줄)이 main이 띄운 sub가 main의 글로 연 턴의 끝인가 (`list`: 세션 목록의 지금 값). 그렇다면 그 main id:
+-- 그 끝 보고가 main으로 간다 (보고는 sub의 턴 끝보다 먼저 main 우편함에 든다)
+function M.report_from(e, list)
+  if e.opener ~= "session" or e.from_session_id == nil then return nil end
+  for _, s in ipairs(list) do
+    if s.session_id == e.session_id then
+      return s.spawned_by == e.from_session_id and e.from_session_id or nil
+    end
+  end
+  return nil
+end
+
+-- main(세션 목록의 지금 값)의 턴 끝 알림을 sub 때문에 미루나: 일하는 sub가 있다, 또는 sub의 끝 보고가 main에 와 있다 (`owed`: main의 글로 턴을
+-- 마쳤는데 main이 아직 그 보고로 턴을 마치지 않은 sub id 모음. 우편함에 글이 있거나, 그 sub의 글로 연 main 턴이 이미 돈다)
+function M.delegated(m, list, owed)
+  if m == nil then return false end
+  for _, s in ipairs(list) do
+    if M.working_for(s, m.session_id) then return true end
+  end
+  local t = m.turn
+  if IN_TURN[m.state] and t and t.opener == "session" and owed[t.from_session_id or ""] then return true end
+  return (m.queued_messages or 0) > 0 and next(owed) ~= nil
+end
+
+-- sub 때문에 미룬 턴 끝을 알릴 때가 됐나 (main의 지금 값, [`M.settled`]와 같이): main의 우편함이 비었고 일하는 sub가 없다
+function M.subs_settled(m, list)
+  if (m.queued_messages or 0) > 0 then return false end
+  for _, s in ipairs(list) do
+    if M.working_for(s, m.session_id) then return false end
+  end
+  return true
+end
+
+-- main에 올 끝 보고가 더 없나 (main의 지금 값, 목록에 없으면 nil): 턴 밖이고 우편함이 비었다 (보고는 그 턴 안에서 `session_wait`가 받았거나,
+-- 이어 간 턴이 받았거나, 보내지 않았다)
+function M.no_reports(m)
+  return m == nil or (not IN_TURN[m.state] and (m.queued_messages or 0) == 0)
+end
+
 -- 미룬 턴 끝을 알리지 않고 버리나 (세션 목록의 지금 값, 목록에 없으면 nil): 목록에서 빠졌다, 끝남(프로세스를 닫았다·에이전트가 죽었다·코어가
 -- 다시 떴다: 작업은 다 끝난 것이 아니라 같이 끝났다), 지우는 중
 function M.dropped(s)
