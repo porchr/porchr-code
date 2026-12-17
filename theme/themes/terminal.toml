@@ -20,6 +20,8 @@ Visual = { reverse = true }
 Search = { fg = "black", bg = "yellow" }
 CurSearch = { fg = "black", bg = "light-red" }
 Yank = { fg = "black", bg = "yellow" }
+# flash.nvim식 찾기의 이름표 (f t s): flash.nvim 기본(진한 분홍 바탕)에 가까운 터미널 색. 흐리게·맞는 곳은 Dim·Search를 따른다
+FlashLabel = { fg = "black", bg = "magenta", bold = true }
 # 지우는 중인 세션의 지우기 아이콘 (트리·세션 고르기 창)
 TreeDeleting = { fg = "red" }
 # 트리의 지금 세션 줄 바탕 (포커스와 상관없이). 이 테마는 바탕을 모르니 커서 줄 바탕(TreeCursorLine)은 칠하지 않고, 이것만 256색 하나

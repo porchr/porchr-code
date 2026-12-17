@@ -48,6 +48,11 @@ Visual = { bg = "surface1" }
 Search = { fg = "text", bg = "#3e5767" }
 CurSearch = { fg = "mantle", bg = "red" }
 Yank = { fg = "mantle", bg = "#7ec9d8" }
+# flash.nvim식 찾기 (f t s): catppuccin/nvim의 flash 연동과 같은 색 (바탕은 base: 투명이면 칠하지 않는다)
+FlashBackdrop = { fg = "overlay0" }
+FlashLabel = { fg = "green", bg = "base", bold = true }
+FlashMatch = { fg = "lavender", bg = "base" }
+FlashCurrent = { fg = "peach", bg = "base" }
 
 # 부품 이름표
 HeaderText = { fg = "overlay2" }
