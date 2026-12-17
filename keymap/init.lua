@@ -225,7 +225,7 @@ local all_open = false
 tmap("<C-e>", function()
   all_open = not all_open
   P.action(all_open and "block.open_every" or "block.close_every")
-end, L("모든 블록 펴기 ↔ 접기", "expand all ↔ collapse all"))
+end, L("모든 블록·작업 과정 펴기 ↔ 접기", "expand all ↔ collapse all (blocks and Work)"))
 tmap("y", "block.yank", L("블록 원문 복사", "copy block raw text"))
 tmap("[", "turn.prev", L("앞 턴", "previous turn"))
 tmap("]", "turn.next", L("다음 턴", "next turn"))
