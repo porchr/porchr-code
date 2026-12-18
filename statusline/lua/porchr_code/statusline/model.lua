@@ -2,9 +2,9 @@
 -- 받은 값(porchr.status()·usage()·sessions()·state())을 고치지 않고 표현만 정한다. 조각 = { 글, 이름표 }
 local M = {}
 
--- 도는 아이콘 (Claude Code의 macOS 글리프, 갔다가 돌아온다, 120ms마다. 엔진의 다른 도는 아이콘과 같은 시작)
-M.SPIN = { "·", "✢", "✳", "✶", "✻", "✽", "✽", "✻", "✶", "✳", "✢", "·" }
-M.SPIN_MS = 120
+-- 도는 아이콘 (점자 스피너, 한 방향으로 돈다, 80ms마다. 엔진의 다른 도는 아이콘과 같은 칸·같은 시작)
+M.SPIN = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+M.SPIN_MS = 80
 
 local W, TRUNC, GRAPHEMES
 function M.setup(width, truncate, graphemes)
