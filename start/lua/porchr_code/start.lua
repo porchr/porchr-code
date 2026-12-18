@@ -21,17 +21,34 @@ M.TEXT = {
 M.GAP = 6
 M.MIN_WIDTH = 32
 
--- 시작 화면 줄들 (조각 목록의 목록). title: 제목 줄들, items: { key, label, action, available }, connected: 코어와 붙어 있나
+-- 조각 줄 하나의 폭 (줄은 글 하나이거나 조각 { 글, 이름표 }의 목록)
+local function line_width(l)
+  if type(l) == "string" then return W(l) end
+  local n = 0
+  for _, c in ipairs(l) do n = n + W(type(c) == "table" and (c[1] or "") or tostring(c)) end
+  return n
+end
+
+-- 시작 화면 줄들 (조각 목록의 목록). title: 제목 줄들 (메뉴 폭 가운데에), items: { key, label, action, available }, connected: 코어와 붙어 있나
 function M.lines(title, items, connected)
   local out = {}
-  for _, l in ipairs(title or {}) do out[#out + 1] = l end
-  out[#out + 1] = ""
   local lw, kw = 0, 0
   for _, i in ipairs(items or {}) do
     lw = math.max(lw, W(i.label or ""))
     kw = math.max(kw, W(i.key or ""))
   end
   local width = math.max(lw + M.GAP + kw, M.MIN_WIDTH)
+  for _, l in ipairs(title or {}) do
+    local pad = math.floor(math.max(width - line_width(l), 0) / 2)
+    if type(l) == "string" then
+      out[#out + 1] = string.rep(" ", pad) .. l
+    else
+      local line = { { string.rep(" ", pad) } }
+      for _, c in ipairs(l) do line[#line + 1] = c end
+      out[#out + 1] = line
+    end
+  end
+  out[#out + 1] = ""
   for _, i in ipairs(items or {}) do
     local label, key = i.label or "", i.key or ""
     local pad = string.rep(" ", width - W(label) - W(key))
