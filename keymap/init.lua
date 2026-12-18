@@ -94,9 +94,14 @@ end
 
 -- ── 어디서나 ──
 -- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다). 입력창이 아닌 창(트리 등)에서는
--- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C)
+-- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C). 시작 화면(입력창이 없다)에서는
+-- 두 번 누르면 나가기
 map(M, "<C-c>", function()
   local focus = st().focus
+  if focus == "start" then
+    quit_twice("Ctrl+C")
+    return
+  end
   if focus ~= "input" and focus ~= "permission" then
     P.action("focus.input")
     return
@@ -111,9 +116,11 @@ map(M, "<C-c>", function()
   end
   quit_twice("Ctrl+C")
 end, L("글 지우기 · 턴 멈추기 · 두 번 누르면 나가기", "clear input · stop the turn · press twice to exit"))
--- Ctrl+D: 입력창에서만. 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리에서 vim 습관의 Ctrl+D가 나가지 않게)
+-- Ctrl+D: 입력창과 시작 화면에서만. 빈 입력창·시작 화면이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리에서 vim 습관의 Ctrl+D가 나가지 않게)
 map(M, "<C-d>", function()
-  if st().focus ~= "input" then return end
+  local focus = st().focus
+  if focus == "start" then return quit_twice("Ctrl+D") end
+  if focus ~= "input" then return end
   if input_empty() then
     quit_twice("Ctrl+D")
   else
