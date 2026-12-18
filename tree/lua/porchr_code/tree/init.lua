@@ -90,8 +90,8 @@ local function icon(name, def)
   return P.icons.get(name, def)
 end
 
--- 도는 아이콘 (Claude Code와 같은 칸·120ms, 엔진의 도는 아이콘과 같은 시각으로 돈다). 상태 칸은 세 글자 폭으로
-local SPINNER = { "·", "✢", "✳", "✶", "✻", "✽", "✽", "✻", "✶", "✳", "✢", "·" }
+-- 도는 아이콘 (점자 스피너·80ms, 엔진의 도는 아이콘과 같은 칸·같은 시각으로 돈다). 상태 칸은 세 글자 폭으로
+local SPINNER = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 local function pad3(s)
   local n = utf8.len(s) or #s
   if n < 3 then return s .. string.rep(" ", 3 - n) end
@@ -301,7 +301,7 @@ local function line_for(r, here, picked, w)
   local room = math.max(sat(avail - W(rel)), 4)
   add(lead, "Dim")
   if spinning then
-    c[#c + 1] = { SPIN[1], mark_hl, anim = { frames = SPIN, ms = 120 } }
+    c[#c + 1] = { SPIN[1], mark_hl, anim = { frames = SPIN, ms = 80 } }
   else
     add(pad3(mark), mark_hl)
   end

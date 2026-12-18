@@ -91,8 +91,8 @@ function M.pad3(s)
   if n < 3 then return s .. string.rep(" ", 3 - n) end
   return s
 end
--- 도는 아이콘 (Claude Code와 같은 칸·120ms, 엔진의 도는 아이콘과 같은 시각으로 돈다)
-local SPINNER = { "·", "✢", "✳", "✶", "✻", "✽", "✽", "✻", "✶", "✳", "✢", "·" }
+-- 도는 아이콘 (점자 스피너·80ms, 엔진의 도는 아이콘과 같은 칸·같은 시각으로 돈다)
+local SPINNER = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 M.SPIN = {}
 for k, f in ipairs(SPINNER) do M.SPIN[k] = M.pad3(f) end
 
@@ -104,7 +104,7 @@ function M.state_chunk(i)
   -- 지우는 중 (트리와 같은 아이콘·이름표): 답 대기·도는 것보다 먼저
   if i.deleting then return { M.pad3(P.icons.get("SessionDeleting", "✗")), "TreeDeleting" } end
   if (i.waiting or 0) > 0 then return { M.pad3(P.icons.get("SessionWaiting") .. i.waiting), "PickerWaiting" } end
-  if M.in_turn(i) then return { M.SPIN[1], "StateRunning", anim = { frames = M.SPIN, ms = 120 } } end
+  if M.in_turn(i) then return { M.SPIN[1], "StateRunning", anim = { frames = M.SPIN, ms = 80 } } end
   if i.state == "idle" and (i.background_task_count or 0) > 0 then return { M.pad3(P.icons.get("SessionBackground", "↻")), "StateIdle" } end
   if i.state == "idle" then return { M.pad3(P.icons.get("SessionIdle")), "StateIdle" } end
   return { M.pad3(P.icons.get("SessionExited")), "StateExited" }
