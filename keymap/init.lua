@@ -94,9 +94,14 @@ end
 
 -- ── 어디서나 ──
 -- Ctrl+C: 쓰던 글 지우기 → (빈 입력창이면) 턴 멈추기 → (쉬면) 두 번 누르면 나가기 (Claude Code와 같다). 입력창이 아닌 창(트리 등)에서는
--- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C)
+-- 입력창으로 돌아가기만 한다 (보이지 않는 쓰던 글을 지우지 않게). 답 창에서는 턴 멈추기 (Claude Code의 권한 창 Ctrl+C). 시작 화면(입력창이 없다)에서는
+-- 두 번 누르면 나가기
 map(M, "<C-c>", function()
   local focus = st().focus
+  if focus == "start" then
+    quit_twice("Ctrl+C")
+    return
+  end
   if focus ~= "input" and focus ~= "permission" then
     P.action("focus.input")
     return
@@ -111,9 +116,11 @@ map(M, "<C-c>", function()
   end
   quit_twice("Ctrl+C")
 end, L("글 지우기 · 턴 멈추기 · 두 번 누르면 나가기", "clear input · stop the turn · press twice to exit"))
--- Ctrl+D: 입력창에서만. 빈 입력창이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리에서 vim 습관의 Ctrl+D가 나가지 않게)
+-- Ctrl+D: 입력창과 시작 화면에서만. 빈 입력창·시작 화면이면 두 번 누르면 나가기, 글이 있으면 커서 글자 지우기 (트리에서 vim 습관의 Ctrl+D가 나가지 않게)
 map(M, "<C-d>", function()
-  if st().focus ~= "input" then return end
+  local focus = st().focus
+  if focus == "start" then return quit_twice("Ctrl+D") end
+  if focus ~= "input" then return end
   if input_empty() then
     quit_twice("Ctrl+D")
   else
@@ -232,6 +239,20 @@ tmap("]", "turn.next", L("다음 턴", "next turn"))
 tmap("<Esc>", "focus.input", L("입력창으로", "back to input"))
 tmap("q", "focus.input", L("입력창으로", "back to input"), true)
 tmap("<C-c>", "focus.input", L("입력창으로", "back to input"), true)
+
+-- ── 시작 화면 (porchr-ui를 세션 없이 켰을 때, 입력창이 없다): 한 글자 키, 조작 플러그인과 상관없이 같다 (porchr-nvim도). 메뉴는 화면 묶음이
+-- 이 창에 묶인 키로 그린다. 세션 트리는 e (이 조작의 트리 키 Ctrl+T도 된다) ──
+local function smap(keys, target, desc)
+  map(M, keys, target, { desc = desc, win = "start" })
+end
+smap("f", "session.pick", L("세션 찾기 (세션 고르기 창)", "find sessions (session picker)"))
+smap("c", "canvas.pick", L("캔버스 찾기", "find canvases"))
+smap("s", "snapshot.restore", L("Restore: 지난번 닫을 때의 탭·window 되살리기", "Restore: bring back the tabs and windows of the last close"))
+smap("r", "session.recent", L("최근 세션 (최근 활동 순)", "recent sessions (most recent activity first)"))
+smap("n", "start.new", L("새 세션 (welcome: 첫 글을 쓴다)", "new session (welcome: type the first message)"))
+smap("/", "search.sessions", L("세션 글 찾기", "search session text"))
+smap("e", "tree.toggle", L("세션 트리", "session tree"))
+smap("q", "quit", L("나가기", "quit"))
 
 -- ── canvas window (porchr#46): 읽기 전용 Markdown, 글자 커서 없이 줄·쪽 단위로 넘긴다 ──
 local function cmap(keys, target, desc, hidden)
