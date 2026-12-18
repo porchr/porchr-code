@@ -515,6 +515,13 @@ actions["tree.close"] = { function()
   if in_tree() then leave() end
   close()
 end, L("세션 트리 닫기", "Close session tree"), false }
+-- 열기만, 포커스는 그대로 (porchr-ui가 되살린 탭에 처음 들어올 때 부른다: 남길 때 그 탭의 트리가 열려 있었다, porchr#79). 이미 열렸거나 좁은 화면
+-- (떠 있는 트리는 트리에 있을 때만 보인다)이면 아무것도 하지 않는다
+actions["tree.show"] = { function()
+  sync()
+  if win or floating() then return end
+  open()
+end, L("세션 트리 열기 (포커스는 그대로)", "Open the session tree (focus stays)"), false }
 actions["tree.down"] = { moving(function(n) model.step(t, list, n or 1) end), L("아래", "Down"), true }
 actions["tree.up"] = { moving(function(n) model.step(t, list, -(n or 1)) end), L("위", "Up"), true }
 actions["tree.first"] = { moving(function(n)
@@ -663,7 +670,7 @@ actions["tree.move_down"] = { move(true), L("아래로 옮기기 (같은 폴더�
 actions["tree.move_up"] = { move(false), L("위로 옮기기 (같은 폴더·main 안에서)", "Move up (within its folder or main)"), false }
 
 -- 등록 차례는 이름순이 아니라 위 차례 그대로 (키맵 목록에 그 차례로 보인다)
-local ORDER = { "tree.toggle", "tree.close", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.open_tab", "tree.new", "tree.new_sub", "tree.delete",
+local ORDER = { "tree.toggle", "tree.close", "tree.show", "tree.down", "tree.up", "tree.first", "tree.last", "tree.open", "tree.open_tab", "tree.new", "tree.new_sub", "tree.delete",
   "tree.select", "tree.cancel", "tree.prev_folder", "tree.next_folder", "tree.collapse", "tree.expand", "tree.fold", "tree.half_down",
   "tree.half_up", "tree.scope", "tree.scope_main", "tree.yank", "tree.toggle_width", "tree.rename", "tree.fork", "tree.close_agent", "tree.move_down", "tree.move_up" }
 for _, name in ipairs(ORDER) do
