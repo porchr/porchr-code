@@ -1,4 +1,4 @@
--- porchr-code welcome: 세션이 없는 탭(porchr-ui를 세션 없이 켰을 때, 목록의 마지막 세션을 뺐을 때, 마지막 window를 닫았을 때)의
+-- porchr-code welcome: 세션이 없는 탭(시작 화면의 n, 새 탭, 목록의 마지막 세션을 뺐을 때, 마지막 window를 닫았을 때)의
 -- welcome window에 짧은 사용 안내를 그린다 (대화 창 꾸미기 고리 "welcome", 플러그인 API 3). 엔진이 줄 묶음을 가운데에 놓는다.
 -- 첫 글 안내(보내면 porchr-ui를 띄운 폴더에 새 세션)와 지금 조작 플러그인에 묶인 주요 키 (porchr.keymap.lookup: 묶인 것만 보인다)
 local P = porchr

@@ -233,6 +233,20 @@ tmap("<Esc>", "focus.input", L("입력창으로", "back to input"))
 tmap("q", "focus.input", L("입력창으로", "back to input"), true)
 tmap("<C-c>", "focus.input", L("입력창으로", "back to input"), true)
 
+-- ── 시작 화면 (porchr-ui를 세션 없이 켰을 때, 입력창이 없다): 한 글자 키, 조작 플러그인과 상관없이 같다 (porchr-nvim도). 메뉴는 화면 묶음이
+-- 이 창에 묶인 키로 그린다. 세션 트리는 e (이 조작의 트리 키 Ctrl+T도 된다) ──
+local function smap(keys, target, desc)
+  map(M, keys, target, { desc = desc, win = "start" })
+end
+smap("f", "session.pick", L("세션 찾기 (세션 고르기 창)", "find sessions (session picker)"))
+smap("c", "canvas.pick", L("캔버스 찾기", "find canvases"))
+smap("s", "snapshot.restore", L("Restore: 지난번 닫을 때의 탭·window 되살리기", "Restore: bring back the tabs and windows of the last close"))
+smap("r", "session.recent", L("최근 세션 (최근 활동 순)", "recent sessions (most recent activity first)"))
+smap("n", "start.new", L("새 세션 (welcome: 첫 글을 쓴다)", "new session (welcome: type the first message)"))
+smap("/", "search.sessions", L("세션 글 찾기", "search session text"))
+smap("e", "tree.toggle", L("세션 트리", "session tree"))
+smap("q", "quit", L("나가기", "quit"))
+
 -- ── canvas window (porchr#46): 읽기 전용 Markdown, 글자 커서 없이 줄·쪽 단위로 넘긴다 ──
 local function cmap(keys, target, desc, hidden)
   map(M, keys, target, { desc = desc, win = "canvas", hidden = hidden })
