@@ -5,6 +5,7 @@
 --   id에 든 글, 대소문자 무시: 거르는 중에도 묶음 그대로, 맞는 줄이 없는 묶음은 빠진다), 커서는 머리 줄·빈 줄을 건너뛴다,
 --   Enter는 그 세션으로 (porchr.action("session.switch")), Ctrl+T는 그 세션을 새 탭에 (porchr.action("tab.new", { session })). 창은 화면 가운데, 폭 화면-4를 20~100, 높이는 줄 수 + 5를 화면 - 8까지,
 --   테두리 ListBorder, 머리 줄은 폴더 경로(TreeFolder), 세션 줄은 ❯ 상태 이름 (지금) id 8자
+-- 최근 세션 (`session.recent`, 시작 화면 r): 폴더로 묶지 않고 최근 활동 순 (맨 위가 직전 세션), 줄마다 폴더. 글자로 거르기·Enter·Ctrl+T는 세션 고르기와 같다
 -- 이름 바꾸기: 한 줄을 받아 porchr.action("session.title.set")으로 (그대로면 아무것도 하지 않는다, 사용자가 정한 이름을 비우면 자동 이름으로).
 --   이름은 코어가 가진다: 바뀐 이름은 porchr.sessions()로 돌아온다. 인자 없이 부르면 지금 세션, `{ id }`면 그 세션
 local P = porchr
@@ -37,6 +38,24 @@ local TEXT = {
   key_erase_all = L("세션 고르기: 거르는 글 모두 지우기", "Session picker: clear the filter"),
   key_rename_close = L("이름 바꾸기 그만두기", "Cancel renaming"),
 }
+
+-- 최근 세션 고르기 창의 글 (키 설명은 그 창의 것으로)
+local RTEXT = setmetatable({
+  title = L(" 최근 세션 (%d개) ", " Recent sessions (%d) "),
+  key_close = L("최근 세션 닫기", "Close recent sessions"),
+  key_choose = L("최근 세션: 커서 줄 세션으로", "Recent sessions: switch to the cursor line"),
+  key_extra = L("최근 세션: 커서 줄 세션을 새 탭에", "Recent sessions: open the cursor line in a new tab"),
+  key_prev = L("최근 세션: 위 줄", "Recent sessions: line above"),
+  key_next = L("최근 세션: 아래 줄", "Recent sessions: line below"),
+  key_half_down = L("최근 세션: 반 화면 아래", "Recent sessions: half a page down"),
+  key_half_up = L("최근 세션: 반 화면 위", "Recent sessions: half a page up"),
+  key_first = L("최근 세션: 맨 위", "Recent sessions: first line"),
+  key_last = L("최근 세션: 맨 아래", "Recent sessions: last line"),
+  key_none = L("최근 세션: 거르는 글은 끝에만 쓴다", "Recent sessions: the filter is typed at its end only"),
+  key_erase = L("최근 세션: 거르는 글 한 글자 지우기", "Recent sessions: erase a filter character"),
+  key_erase_word = L("최근 세션: 거르는 글 낱말 지우기", "Recent sessions: erase a filter word"),
+  key_erase_all = L("최근 세션: 거르는 글 모두 지우기", "Recent sessions: clear the filter"),
+}, { __index = TEXT })
 
 local M = { text = TEXT }
 
@@ -224,6 +243,99 @@ P.action.register("session.pick", function()
   if picker:is_open() then return picker:close() end
   picker:open()
 end, { desc = L("세션 고르기", "Pick a session"), count = false })
+
+-- ── 최근 세션 (porchr#79 시작 화면 r) ──
+
+-- 최근 활동 순 (updated_ts, 없으면 created_ts. 같으면 코어가 준 차례): 맨 위가 직전 세션. 글자로 거른다 (이름·폴더·id, 대소문자 무시)
+function M.recent(list, filter)
+  local f = C.lower(C.trim(filter or ""))
+  local v = {}
+  for k, i in ipairs(list) do
+    if f == "" or C.lower(C.label(i) .. " " .. (i.cwd or "") .. " " .. i.session_id):find(f, 1, true) then
+      v[#v + 1] = { i = i, k = k }
+    end
+  end
+  table.sort(v, function(a, b)
+    local ta, tb = a.i.updated_ts or a.i.created_ts or 0, b.i.updated_ts or b.i.created_ts or 0
+    if ta ~= tb then return ta > tb end
+    return a.k < b.k
+  end)
+  local out = {}
+  for _, x in ipairs(v) do out[#out + 1] = x.i end
+  return out
+end
+
+local function recent_rows(w) return M.recent(P.sessions() or {}, w:text()) end
+
+-- 최근 세션 한 줄: 세션 고르기의 줄 뒤에 폴더 (묶음 머리 줄이 없으니)
+local function recent_line(i, selected, width)
+  local folder = "  " .. C.home_short(i.cwd or "")
+  local line = M.session_line(i, selected, sat(width - math.min(W(folder), math.floor(width / 3))))
+  line[#line + 1] = { trunc(folder, math.floor(width / 3)), "TreeFolder" }
+  return line
+end
+
+local recent
+recent = pick_win.new({
+  name = "session_recent",
+  prefix = TEXT.filter,
+  text = RTEXT,
+  count = function(w) return #recent_rows(w) end,
+  render = function(w)
+    local sw, sh = C.screen()
+    local width = math.min(math.max(sat(sw - 4), 20), 100)
+    local rows = recent_rows(w)
+    local inner_w = sat(width - 4)
+    w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
+    local list_h = math.min(math.max(#rows, 1), math.max(sat(sh - 8), 3), math.max(sat(sh - 3), 1))
+    local h = math.min(list_h + 5, sh)
+    local top = sat(w.cursor + 1 - list_h)
+    if w.hold then
+      top = math.max(math.min(w.top or 0, sat(#rows - list_h)), top)
+      if top > w.cursor then top = w.cursor end
+    end
+    w.top = top
+    local out = {}
+    if #rows == 0 then out[1] = { { "  " .. TEXT.none, "Dim" } } end
+    for n = top + 1, math.min(top + list_h, #rows) do
+      local line = recent_line(rows[n], n - 1 == w.cursor, inner_w)
+      line.data = { pick = n - 1 }
+      out[#out + 1] = line
+    end
+    w.shown = math.max(math.min(list_h, #rows), 1)
+    out[#out + 1] = { { "" } }
+    out[#out + 1] = { { trunc(TEXT.hint, inner_w), "FloatHint" } }
+    P.buf.set_lines(w.buf, out)
+    P.win.set_config(w.name, {
+      float = { relative = "screen", row = math.floor(sat(sh - h) / 2), col = math.floor(sat(sw - width) / 2), width = width, height = h, zindex = pick_win.Z },
+      title = { { string.format(RTEXT.title, #(P.sessions() or {})) } },
+    })
+  end,
+  choose = function(w)
+    local rows = recent_rows(w)
+    if #rows == 0 then return end
+    local i = rows[math.min(w.cursor, #rows - 1) + 1]
+    w:close()
+    P.action("session.switch", { id = i.session_id })
+  end,
+  keys = {
+    ["<C-t>"] = function(w)
+      local rows = recent_rows(w)
+      if #rows == 0 then return end
+      local i = rows[math.min(w.cursor, #rows - 1) + 1]
+      w:close()
+      P.action("tab.new", { session = i.session_id })
+    end,
+  },
+})
+M.recent_picker = recent
+
+P.on_ui("sessions", function() recent:render() end)
+
+P.action.register("session.recent", function()
+  if recent:is_open() then return recent:close() end
+  recent:open()
+end, { desc = L("최근 세션 (최근 활동 순)", "Recent sessions (most recent activity first)"), count = false })
 
 -- ── 이름 바꾸기 ──
 
