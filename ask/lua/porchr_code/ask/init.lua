@@ -1,5 +1,5 @@
 -- porchr-code ask: 답 고르기 창 (플러그인 API 3). 권한 요청·질문(AskUserQuestion)·계획 승인·흐름 넘기기의 사용자의 문·잡아 둔 우편함 글에
--- 답한다. 창 이름은 "permission" (porchr-nvim·README·사용자 init.lua가 기대는 이름), 자리는 layout 플러그인이 정한다 (대화 창과 입력창
+-- 답한다. 창 이름은 "permission" (porchr-nvim·안내서·사용자 init.lua가 기대는 이름), 자리는 layout 플러그인이 정한다 (대화 창과 입력창
 -- 사이, 내용만큼 화면의 60%까지).
 --
 -- 엔진(porchr-ui)과 나누는 것:

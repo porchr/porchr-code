@@ -1,4 +1,4 @@
--- porchr-code transcript: 질문 그림 갤러리 (플러그인 API 3, cocozzang/porchr#35).
+-- porchr-code transcript: 질문 그림 갤러리 (플러그인 API 3, porchr/porchr#35).
 -- 엔진은 질문 밑 그림 줄(`[Image #2] 8×4 png`)을 누르거나 그 줄에서 Enter면 (블록 단위로 옮기는 조작은 그림이 붙은 질문 블록에서 Enter면 첫 그림)
 -- 화면 플러그인 동작 image.view{ seq, session, index, images }를 부른다. 이 플러그인은 그 질문의 그림을 떠 있는 창에 하나씩 크게 보인다 (index째부터).
 --

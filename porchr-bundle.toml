@@ -1,6 +1,6 @@
 # porchr 화면 묶음 매니페스트 (porchr-ui가 읽는다): 기본 화면 플러그인들
 name = "porchr-code"
-version = "0.1.0-dev.0"
+version = "0.1.0"
 # 플러그인 API 버전 (묶음 안 플러그인 매니페스트의 api와 같아야 한다)
 api = 3
 # 기본으로 읽는 플러그인 폴더 (이 차례로). 하나만 끄려면 설정 파일 [ui] disable = ["porchr-code.theme"]
