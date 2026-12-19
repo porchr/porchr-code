@@ -1,6 +1,6 @@
 # porchr 플러그인 매니페스트 (porchr-ui가 읽는다): porchr-code 묶음의 상태 줄 플러그인
 name = "statusline"
-version = "0.1.0-dev.0"
+version = "0.1.0"
 # 플러그인 API 버전. porchr-ui가 아는 버전과 다르면 읽지 않고 알린다. API는 안정판이라고 밝힐 때까지 바뀔 수 있다
 api = 3
 # 이 플러그인이 맡는 것: 머리줄 "header"·진행 줄 "progress"·작업 줄 "tasks"·바닥 안내 줄 "footer". 키는 묶지 않는다
