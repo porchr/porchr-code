@@ -88,7 +88,7 @@ local TEXT = {
   model = L("모델 · effort", "Model · effort"),
   -- 세션 spec (porchr가 넘기는 모델·effort와 정한 곳)
   spec = L("spec", "Spec"),
-  spec_origin = { session = L("세션", "session"), config = L("설정 파일", "config file") },
+  spec_origin = { session = L("세션", "session"), config = L("설정 파일", "config file"), agent_pick = L("에이전트가 고름", "picked by the agent") },
   spec_pending = L("턴 끝에 바뀜", "changes when the turn ends"),
   spec_differs = L("알린 값과 다름", "reported otherwise"),
   permission_mode = L("권한 모드", "Permission mode"),
