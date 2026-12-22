@@ -1,6 +1,6 @@
 # porchr 플러그인 매니페스트 (porchr-ui가 읽는다): porchr-code 묶음의 확인 창 플러그인
 name = "confirm"
-version = "0.1.0"
+version = "0.1.1"
 # 플러그인 API 버전. porchr-ui가 아는 버전과 다르면 읽지 않고 알린다. API는 안정판이라고 밝힐 때까지 바뀔 수 있다
 api = 3
 # 이 플러그인이 맡는 것: 확인 창 "confirm" (세션 지우기·흐름 넘기기·이어받기 충돌). 키는 모든 조작 모양에 같다
