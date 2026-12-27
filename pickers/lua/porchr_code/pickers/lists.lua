@@ -629,10 +629,7 @@ local function window_label(name)
   return name
 end
 
-local function agent_label(a)
-  if a == "claude" then return "Claude Code" end
-  return a
-end
+local agent_label = require("porchr_code.pickers.common").agent_label
 
 -- 줄마다 { 이름, 값 }: 에이전트마다 머리 줄, 창마다 한 줄, 추가 사용량, 받은 때, 알린 세션
 function M.usage_rows(usage, own, by, now)

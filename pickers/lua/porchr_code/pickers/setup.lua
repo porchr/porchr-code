@@ -19,7 +19,7 @@ local L, W, sat = C.L, C.W, C.sat
 
 local TEXT = {
   title = L(" 처음 실행 · 권한 모드 ", " First run · Permission mode "),
-  question = L("%s를 어떤 권한 모드로 띄울까", "Which permission mode should %s start in?"),
+  question = L("%s 어떤 권한 모드로 띄울까", "Which permission mode should %s start in?"),
   intro = L("porchr가 띄우는 %s에 --permission-mode로 넘긴다. %s 설정 파일은 고치지 않는다",
     "porchr passes it to %s as --permission-mode. %s's settings files are not changed"),
   config_wins = L("설정 파일 값(%s)이 이긴다: [%s] default_permission_mode. 여기서 고른 답은 그 값을 지운 뒤에 쓰인다",
@@ -130,7 +130,7 @@ local function render()
     if s.forced == "cli" then extend(notes, styled(TEXT.keymap_forced_cli, inner, "Warn")) end
     if s.forced == "config" then extend(notes, styled(TEXT.keymap_forced_config, inner, "Warn")) end
   else
-    title = styled(string.format(TEXT.question, agent), inner, { bold = true })
+    title = styled(string.format(TEXT.question, C.as_object(agent)), inner, { bold = true })
     intro = styled(string.format(TEXT.intro, agent, agent), inner, "Dim")
     for _, e in ipairs(s.errors or {}) do extend(notes, styled(e, inner, "Warn")) end
     if s.config_value then extend(notes, styled(string.format(TEXT.config_wins, s.config_value, agent), inner, "Warn")) end

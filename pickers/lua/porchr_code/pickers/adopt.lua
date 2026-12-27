@@ -80,10 +80,7 @@ local ticket = 0
 
 local function starts(s, p) return s:sub(1, #p) == p end
 
-local function cli_label(agent)
-  if agent == "claude" then return "Claude Code" end
-  return agent
-end
+local cli_label = C.agent_label
 
 -- `~/경로` (집 폴더 아래면)
 local function tilde(path)

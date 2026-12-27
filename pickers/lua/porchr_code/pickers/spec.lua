@@ -19,7 +19,8 @@
 --   gg G 맨 위·아래, H 판 보이기·감추기, q 닫기 (두벌식 자모도: h l은 ㅗ ㅣ). 다른 조작(normal, 조작 플러그인 없음)은 치면 거른다
 --   (Claude Code처럼). 목록에 없는 이름을 쓰면 그 글이 맨 아래 줄 (입력한 값: 그대로 넘긴다)
 -- - effort 줄은 커서 모델이 받는 것, 고른 것은 머리줄과 같은 색 (Effort*). 권한 줄은 머리줄과 같은 글리프·이름·색 (Permission*): Claude
---   Code가 `default`로 알리는 모드는 `manual` (그 CLI가 `--permission-mode`·모드 바꾸기에 받는 이름이라 고르면 `manual`을 보낸다)
+--   Code가 `default`로 알리는 모드는 `manual` (그 CLI가 `--permission-mode`·모드 바꾸기에 받는 이름이라 고르면 `manual`을 보낸다).
+--   고를 모드는 에이전트마다 다르다: 코어가 알린 그 에이전트의 것 (porchr.agents()의 permission_modes)
 -- - 지금 값·spec·받아들였지만 다름·턴 끝에 바뀜은 머리줄이 보인다 (이 창에 따로 줄을 두지 않는다)
 -- - ↑↓ 모델, ←→ 커서 모델의 effort (그 모델이 받는 것만), Tab·Shift+Tab 권한 모드, Enter 정하기 (porchr.action("session.spec.set")),
 --   Esc 닫기. 바꾼 칸만 보낸다: 모델은 커서를 옮겼거나 값을 받아 연 때, effort는 ←→를 눌렀거나 값을 받아 연 때, 권한은 바꿨을 때
@@ -79,7 +80,7 @@ local TEXT = {
   login_body = L("로그인한 뒤에 모델·effort·권한을 고른다", "Log in first, then choose the model, effort and permission"),
   login_enter = L("Enter  로그인", "Enter  log in"),
   login_key = L(" (%s)", " (%s)"),
-  login_shell = L("셸에서: porchr login", "In a shell: porchr login"),
+  login_shell = L("셸에서: porchr login%s", "In a shell: porchr login%s"),
   login_checking = L("로그인을 다시 보는 중…", "Checking the login again…"),
   missing_title = L("%s(%s)를 찾지 못했다", "Couldn't find %s (%s)"),
   missing_body = L("설치했는지, 코어의 PATH에 있는지 확인", "Check that it is installed and on the core's PATH"),
@@ -89,7 +90,8 @@ local TEXT = {
   hint_missing_nvim = L("q 닫기", "q close"),
 }
 
--- 권한 모드: Claude Code 터미널의 Shift+Tab 차례 (`default`는 그 CLI가 받는 이름 manual. 받지 않는 모드면 코어가 거절 글을 돌려준다)
+-- 코어가 에이전트의 권한 모드를 알리지 않을 때(옛 코어): Claude Code 터미널의 Shift+Tab 차례 (`default`는 그 CLI가 받는 이름 manual. 받지 않는
+-- 모드면 코어가 거절 글을 돌려준다)
 local PERMISSION_MODES = { "manual", "acceptEdits", "plan", "bypassPermissions", "auto" }
 
 -- 머리줄(statusline)과 같은 권한 모드 글리프·이름·이름표, effort 이름표
@@ -112,9 +114,8 @@ local function effort_hl(level)
   return "EffortMax"
 end
 
--- 에이전트 이름 머리 줄, 안내 글의 CLI 이름
+-- 에이전트 이름 머리 줄 (없으면 CLI 이름)
 local AGENT_NAME = { claude = "Claude" }
-local CLI_NAME = { claude = "Claude Code" }
 
 local M = { text = TEXT, permission_modes = PERMISSION_MODES }
 
@@ -140,6 +141,7 @@ local function model_name(m) return m.display_name or m.value end
 -- 보는 세션의 에이전트와 그 CLI 상태 (porchr.agents(): 모르면 nil)
 local function agent_of() return status().agent or "claude" end
 local function agent_status() return (P.agents() or {})[agent_of()] end
+local function permission_modes() return (agent_status() or {}).permission_modes or PERMISSION_MODES end
 
 -- 창 전체를 안내로 바꿀 까닭: "missing"(CLI를 찾지 못함)·"login"(로그인 안 됨)·nil(목록)
 function M.guide()
@@ -221,7 +223,7 @@ local function view_of(w)
   local all = st.show_versions or f ~= "" or #aliases == 0
   if #aliases + #vers > 0 then
     if #lines > 0 then lines[#lines + 1] = { head = { { "" } } } end
-    lines[#lines + 1] = { head = { { AGENT_NAME[agent] or agent, "SpecAgent" } } }
+    lines[#lines + 1] = { head = { { AGENT_NAME[agent] or C.agent_label(agent), "SpecAgent" } } }
   end
   for _, m in ipairs(aliases) do add(m) end
   if all and f == "" and #vers > 0 then lines[#lines + 1] = { head = { { "  " .. TEXT.versions, "Dim" } } } end
@@ -593,9 +595,10 @@ function M.step_permission(w, d)
   if st.guide then return end
   local m = cursor_model(w)
   if m and m.pinned then return end
-  local i = has(PERMISSION_MODES, st.perm) or 0
-  i = ((i - 1 + d) % #PERMISSION_MODES) + 1
-  st.perm = PERMISSION_MODES[i]
+  local modes = permission_modes()
+  local i = has(modes, st.perm) or 0
+  i = ((i - 1 + d) % #modes) + 1
+  st.perm = modes[i]
   w:render()
 end
 
@@ -624,7 +627,7 @@ function M.render_guide(w)
   local inner = sat(width - 4)
   local a = agent_status() or {}
   local agent = agent_of()
-  local name = CLI_NAME[agent] or agent
+  local name = C.agent_label(agent)
   local out = {}
   local function para(text, hl)
     for _, l in ipairs(P.str.wrap(text, math.max(inner, 1))) do out[#out + 1] = { { l, hl } } end
@@ -638,7 +641,7 @@ function M.render_guide(w)
     out[#out + 1] = { { "" } }
     local k = P.keymap.lookup("agent.login")
     para(TEXT.login_enter .. (k and string.format(TEXT.login_key, k) or ""))
-    para(TEXT.login_shell, "Dim")
+    para(string.format(TEXT.login_shell, agent == "claude" and "" or " --agent " .. agent), "Dim")
     if st.checking then para(TEXT.login_checking, "Dim") end
   end
   out[#out + 1] = { { "" } }

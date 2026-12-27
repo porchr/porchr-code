@@ -148,6 +148,7 @@ end
 xmap("s", "session.pick", L("세션 고르기", "pick session"))
 xmap("n", "session.new", L("새 세션", "new session"))
 xmap("N", "session.new_folder", L("새 세션 (폴더 고르기)", "new session (pick folder)"))
+xmap("g", "session.new_agent", L("새 세션 (에이전트 고르기)", "new session (pick agent)"))
 xmap("u", "session.new_sub", L("sub 세션 (지금 main 아래)", "sub session (under the current main)"))
 xmap("f", "session.fork", L("세션 fork", "fork session"))
 xmap("A", "session.adopt", L("에이전트 세션 이어받기", "adopt an agent session"))
@@ -191,8 +192,8 @@ xmap("l", "notify.history", L("지난 알림", "notification history"))
 xmap("U", "usage.view", L("구독 사용량", "subscription usage"))
 xmap("p", "setup.permission", L("권한 모드 다시 고르기", "pick permission mode again"))
 xmap("k", "setup.keymap", L("조작 플러그인 다시 고르기", "pick control plugin again"))
--- Claude Code의 /login은 porchr 안(claude -p)에서 막힌다: 화면을 넘겨 porchr login(claude auth login)을 돌리고 Enter로 돌아온다
-xmap("L", "agent.login", L("Claude Code 로그인 (porchr login)", "Claude Code login (porchr login)"))
+-- Claude Code의 /login은 porchr 안(claude -p)에서 막힌다: 화면을 넘겨 porchr login(지금 세션의 에이전트 CLI의 로그인)을 돌리고 Enter로 돌아온다
+xmap("L", "agent.login", L("에이전트 로그인 (porchr login)", "agent login (porchr login)"))
 xmap("?", "keymap.list", L("키맵 목록", "keymaps"))
 xmap("R", "core.reconnect", L("코어 다시 붙기", "reconnect to core"))
 xmap("<C-e>", "editor.open", L("에디터로 입력창 편집 ($EDITOR)", "edit input in $EDITOR"), true)
