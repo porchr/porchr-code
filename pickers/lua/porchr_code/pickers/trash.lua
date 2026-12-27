@@ -49,14 +49,19 @@ function M.cells(e)
   return { time, e.size or "", C.truncate_left(C.home_short(e.cwd or "?"), M.folder_width()), name }
 end
 
--- 지금 창의 손잡이와 기다리는 일 (한 번에 하나)
-local open_as, busy
+-- 지금 창의 손잡이와 기다리는 일 (한 번에 하나), 그 창이 목록을 한 번은 읽었나
+local open_as, busy, loaded
 
 -- 목록을 (다시) 읽어 창에 넣는다. 그사이 닫혔거나 다시 연 창이면 버린다
 local function load(h)
   P.fetch("trash", nil, function(ok, r)
     if open_as ~= h or not h.is_open() then return end
-    if not ok then return h.update({}, { empty = tostring(r) }) end
+    -- 다시 읽지 못했으면(코어와 끊겼다) 있던 줄을 그대로 둔다: 다시 붙은 뒤 이어서 쓴다
+    if not ok then
+      if not loaded then h.update({}, { empty = tostring(r) }) end
+      return
+    end
+    loaded = true
     local n = #(r.entries or {})
     h.update(M.items(r), {
       prompt = string.format(TEXT.title_count, n, r.total_size or ""),
@@ -94,7 +99,7 @@ end
 
 P.action.register("trash.view", function()
   local h
-  busy = nil
+  busy, loaded = nil, false
   h = lists.select({}, {
     prompt = TEXT.title,
     hint = TEXT.hint,
