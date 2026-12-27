@@ -100,6 +100,7 @@ local BADGE = {
   auto = { "⏵⏵", "auto", "PermissionAuto" },
   plan = { "⏸", "plan", "PermissionPlan" },
   acceptEdits = { "⏵⏵", "acceptEdits", "PermissionAcceptEdits" },
+  ["accept-edits"] = { "⏵⏵", "accept-edits", "PermissionAcceptEdits" }, -- Antigravity의 이름
   bypassPermissions = { "⏵⏵", "bypass", "PermissionDanger" },
 }
 local function canon(mode) if mode == "default" then return "manual" end return mode end

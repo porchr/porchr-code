@@ -126,6 +126,7 @@ function M.permission_badge(mode)
     auto = { "⏵⏵", "auto", "PermissionAuto" },
     plan = { "⏸", "plan", "PermissionPlan" },
     acceptEdits = { "⏵⏵", "acceptEdits", "PermissionAcceptEdits" },
+    ["accept-edits"] = { "⏵⏵", "accept-edits", "PermissionAcceptEdits" }, -- Antigravity의 이름
     bypassPermissions = { "⏵⏵", "bypass", "PermissionDanger" },
     default = { "⏸", "manual", "PermissionDefault" },
     manual = { "⏸", "manual", "PermissionDefault" },
