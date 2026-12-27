@@ -21,7 +21,7 @@ M.commands = {
   { name = "plan", action = "session.spec.set", args = { permission_mode = "plan" },
     desc = L("권한 모드를 plan으로", "Switch the permission mode to plan") },
   { name = "login", action = "agent.login",
-    desc = L("Claude Code 로그인 (porchr login)", "Log in to Claude Code (porchr login)") },
+    desc = L("에이전트 로그인 (porchr login)", "Agent login (porchr login)") },
   { name = "status", action = "session.info",
     desc = L("세션 정보: spec, 에이전트 판·로그인", "Session info: spec, agent version and login") },
   { name = "resume", action = "session.adopt", arg = "text", aliases = { "continue" }, hint = "[id or name]",
