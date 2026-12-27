@@ -22,7 +22,7 @@ porchr 설치 스크립트와 Homebrew formula가 porchr·porchr-ui·porchr-nvim
 |---|---|
 | 입력창 | Enter 보내기, Esc 턴 멈추기, Shift+Tab 다음 권한 모드, 빈 입력창의 `?` 키맵 목록, ↑ ↓ 앞·뒤 보낸 글, Alt/Shift+Enter·Ctrl+J 줄바꿈, Ctrl+V 클립보드 그림 붙이기 |
 | 어디서나 | Ctrl+C 글 지우기 → 턴 멈추기 → 두 번 누르면 나가기, Ctrl+O 대화 창 ↔ 입력창, Ctrl+F 세션 찾기, Ctrl+T 세션 트리, Ctrl+G `$EDITOR`로 편집 |
-| Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `u` sub 세션, `w` 답 대기 세션으로, `e` canvas 열기, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `L` Claude Code 로그인, `?` 키맵 목록, Ctrl+C 나가기 |
+| Ctrl+X 다음 | `s` 세션 고르기, `n` 새 세션, `g` 에이전트 골라 새 세션, `u` sub 세션, `w` 답 대기 세션으로, `e` canvas 열기, `p` 권한 모드 다시 고르기, `k` 조작 플러그인 다시 고르기, `z` 휴지통, `L` 에이전트 로그인, `?` 키맵 목록, Ctrl+C 나가기 |
 
 ## 더 보기
 

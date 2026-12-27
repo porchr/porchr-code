@@ -22,7 +22,7 @@ porchr's install script and its Homebrew formula install this bundle together wi
 |---|---|
 | Input box | Enter send, Esc stop the turn, Shift+Tab next permission mode, `?` in an empty input box: keymaps, ↑ ↓ previous·next sent message, Alt/Shift+Enter·Ctrl+J newline, Ctrl+V paste the clipboard image |
 | Anywhere | Ctrl+C clear the input → stop the turn → press twice to exit, Ctrl+O conversation pane ↔ input box, Ctrl+F search sessions, Ctrl+T session tree, Ctrl+G edit in `$EDITOR` |
-| Ctrl+X then | `s` pick session, `n` new session, `u` sub session, `w` session waiting for an answer, `e` open canvas, `p` pick permission mode again, `k` pick control plugin again, `L` Claude Code login, `?` keymaps, Ctrl+C quit |
+| Ctrl+X then | `s` pick session, `n` new session, `g` new session with a picked agent, `u` sub session, `w` session waiting for an answer, `e` open canvas, `p` pick permission mode again, `k` pick control plugin again, `z` trash, `L` agent login, `?` keymaps, Ctrl+C quit |
 
 ## More
 
