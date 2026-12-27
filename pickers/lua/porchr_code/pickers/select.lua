@@ -7,7 +7,8 @@
 --   detail(item) → Markdown | nil(커서 줄의 미리 보기를 목록 아래에), on_move(item, idx)(키를 받을 때마다 커서 줄로),
 --   multi(Tab으로 여럿 고르기: 첫 칸에 ✓·, on_choice는 고른 것들의 표, 고른 것이 없으면 커서 줄 하나),
 --   keys = { [키] = fn(item, idx, 손잡이) }(창 안 키를 더한다: 거르기 줄이 있으면 그 글자는 거르는 글이 아니다), col_max(마지막 칸 앞 칸의
---   폭 한도, 기본 24), key(item) → 같은 줄을 가리는 값(update가 커서를 그 줄에 둔다)
+--   폭 한도, 기본 24), key(item) → 같은 줄을 가리는 값(update가 커서를 그 줄에 둔다), tail(item) → 목록 끝의 동작 줄인가(update로 커서 줄이
+--   없어졌을 때 그 줄에 커서를 두지 않는다)
 --   on_choice(item, idx): Enter. Esc·Ctrl+O로 닫거나 다른 고르기 창이 뜨거나 포커스가 나가면 on_choice(nil, nil)
 --   손잡이: update(items, opts)(줄과 opts 칸을 바꾼다: 거르는 글·커서는 그대로), close()(on_choice 없이 닫는다), is_open()
 -- porchr.ui.input(opts, on_confirm): opts.prompt(글 앞 머리)·default(처음 글). Enter는 on_confirm(글), Esc·포커스가 나가면 on_confirm(nil)
@@ -365,9 +366,15 @@ function M._update(c, items, opts)
   for k, v in pairs(opts or {}) do c.opts[k] = v end
   build_rows(c, items or c.items)
   if keep ~= nil then
-    local want = c.opts.key(keep)
-    for i, r in ipairs(visible(c)) do
-      if c.opts.key(r.item) == want then c.cursor = i - 1 end
+    local want, found = c.opts.key(keep), false
+    local rows = visible(c)
+    for i, r in ipairs(rows) do
+      if c.opts.key(r.item) == want then c.cursor, found = i - 1, true end
+    end
+    -- 커서가 있던 줄이 없어졌으면 그 자리의 줄로 (넘치면 맨 끝). 끝의 동작 줄(opts.tail)로는 가지 않는다
+    if not found and c.opts.tail then
+      c.cursor = math.min(c.cursor, math.max(#rows - 1, 0))
+      while c.cursor > 0 and c.opts.tail(rows[c.cursor + 1].item) do c.cursor = c.cursor - 1 end
     end
   end
   render()

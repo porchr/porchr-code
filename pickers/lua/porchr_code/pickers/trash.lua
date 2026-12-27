@@ -3,7 +3,7 @@
 -- 지운 세션의 목록 (지운 때가 늦은 것부터): 지운 때 · 크기 · 폴더 · 이름 (sub였으면 표시). 목록은 porchr.fetch("trash")로 열 때와 바꾼 뒤에
 -- 읽는다 (코어가 폴더 크기를 재는 동안 창에 그렇게 보인다).
 -- - Enter: 되살리고 그 세션으로 간다. Ctrl+R: 되살리기만 (창은 그대로: 여럿을 되살릴 때)
--- - Ctrl+E: 커서 줄을 영구히 지운다. 맨 아래 "휴지통 비우기" 줄의 Enter(Ctrl+E도): 모두 지운다. 둘 다 엔진의 확인 창이 묻는다
+-- - Ctrl+E: 커서 줄의 세션을 영구히 지운다. 맨 아래 "휴지통 비우기" 줄의 Enter: 모두 지운다. 둘 다 엔진의 확인 창이 묻는다
 --   (porchr.action("trash.empty")), 그동안 이 창은 뒤에 그대로 있다
 -- 결과·오류 글은 엔진이 알린다. 답을 기다리는 동안에는 또 하지 않는다 (같은 세션을 두 번 되살리지 않게)
 local P = porchr
@@ -101,6 +101,8 @@ P.action.register("trash.view", function()
     empty = TEXT.loading,
     format_item = M.cells,
     key = function(e) return e.all and "" or e.entry end,
+    -- 맨 끝 세션을 지운 뒤 같은 키를 또 눌러 모두 비우지 않게
+    tail = function(e) return e.all end,
     keys = {
       -- Enter도 여기서: 고르면 닫히는 창이지만, 되살리는 답이 올 때까지 (비우기는 확인 창 뒤에도) 남아 있게
       ["<CR>"] = function(e)
@@ -108,7 +110,9 @@ P.action.register("trash.view", function()
         restore(h, e, true)
       end,
       ["<C-r>"] = function(e) restore(h, e, false) end,
-      ["<C-e>"] = function(e) delete(h, e) end,
+      ["<C-e>"] = function(e)
+        if e and not e.all then delete(h, e) end
+      end,
     },
   }, function(e)
     -- 두 번 누르기 (창은 이미 닫혔다): Enter와 같다
