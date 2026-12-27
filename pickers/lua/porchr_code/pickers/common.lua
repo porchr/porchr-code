@@ -68,7 +68,7 @@ function M.drop_last(s)
 end
 
 -- 에이전트의 보이는 이름: 코어가 알린 CLI 이름, 모르면(옛 코어) 아는 이름
-local AGENTS = { claude = "Claude Code", grok = "Grok" }
+local AGENTS = { claude = "Claude Code", grok = "Grok", antigravity = "Antigravity" }
 function M.agent_label(agent)
   local a = (P.agents and P.agents() or {})[agent]
   return a and a.display_name or AGENTS[agent] or agent

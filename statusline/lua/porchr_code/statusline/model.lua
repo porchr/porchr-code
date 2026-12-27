@@ -126,6 +126,10 @@ function M.permission_badge(mode)
     auto = { "⏵⏵", "auto", "PermissionAuto" },
     plan = { "⏸", "plan", "PermissionPlan" },
     acceptEdits = { "⏵⏵", "acceptEdits", "PermissionAcceptEdits" },
+    ["accept-edits"] = { "⏵⏵", "accept-edits", "PermissionAcceptEdits" }, -- Antigravity의 이름
+    -- 모드를 고르지 않은 Antigravity 세션을 그 CLI 설정(toolPermission)이 느슨하게 돌릴 때: 코어가 그 설정의 이름을 알린다
+    ["always-proceed"] = { "⏵⏵", "always-proceed", "PermissionDanger" },
+    ["proceed-in-sandbox"] = { "⏵⏵", "proceed-in-sandbox", "PermissionAuto" },
     bypassPermissions = { "⏵⏵", "bypass", "PermissionDanger" },
     default = { "⏸", "manual", "PermissionDefault" },
     manual = { "⏸", "manual", "PermissionDefault" },

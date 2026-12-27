@@ -21,12 +21,13 @@ local TEXT = {
 
 local M = { text = TEXT }
 
--- 줄들: 기본 에이전트가 맨 위, 나머지는 이름 차례
+-- 줄들: 기본 에이전트가 맨 위, 찾지 못한 것은 맨 아래, 나머지는 이름 차례 (처음 커서가 깔지 않은 에이전트에 가지 않게)
 function M.items()
   local out = {}
   for _, a in pairs(P.agents() or {}) do out[#out + 1] = a end
   table.sort(out, function(a, b)
     if a.default ~= b.default then return a.default == true end
+    if (a.found == false) ~= (b.found == false) then return b.found == false end
     return a.agent < b.agent
   end)
   return out
