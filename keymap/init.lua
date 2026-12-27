@@ -156,6 +156,8 @@ xmap("r", "session.rename", L("세션 이름 바꾸기", "rename session"))
 xmap("i", "session.info", L("세션 정보", "session info"))
 xmap("y", "session.yank", L("세션 id 복사", "copy session id"))
 xmap("d", "session.delete", L("세션 지우기", "delete session"))
+-- z: 지운 세션을 되돌린다 (Ctrl+Z 되돌리기처럼). D는 한글 상태에서 d(세션 지우기)와 같은 ㅇ이라 쓰지 않는다
+xmap("z", "trash.view", L("휴지통", "trash"))
 -- Q: 한글 상태에서도 ㅃ(Shift+ㅂ)라 q(window 닫기)와 갈린다 (Shift+ㅌ은 ㅌ이라 X는 x 탭 닫기가 된다)
 xmap("Q", "session.close_agent", L("에이전트 프로세스 닫기 (턴 중·백그라운드 작업이 남았으면 묻는다)", "close the agent process (asks during a turn or with background tasks)"))
 xmap("o", "session.other", L("바로 전 세션", "alternate session"))
