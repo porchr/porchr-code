@@ -33,6 +33,7 @@ local TEXT = {
   flow_gate_changed = L("요청 뒤에 보고 파일을 고쳤다: 승인하면 이 글이 넘어간다", "The report file was edited after the request: approving hands off this text"),
   flow_gate_file = L("보고 파일: %s", "Report file: %s"),
   flow_gate_edit_desc = L("$EDITOR로 보고 파일을 열고, 닫으면 승인 (:cq는 그만두기)", "opens the report file in $EDITOR, approves when it closes (:cq cancels)"),
+  permission_deletes = L("지우는 파일: %s", "Deletes: %s"),
   permission_more_lines = L("… (%d줄 더, 대화 창의 도구 블록에서 펼친다)", "… (%d more lines, expand the tool block in the conversation)"),
   question_n_title = L("질문 %d/%d · %s", "Question %d/%d · %s"),
   question_n = L("질문 %d/%d", "Question %d/%d"),
@@ -211,7 +212,11 @@ local function body_and_title(width, count)
     end
     return body, string.format(TEXT.question_title, asker(), more)
   end
-  -- 권한 요청: 도구 제목(엔진 글: 대화 창 블록 제목과 같다)과 무엇을 하려는가 (네 줄이 넘으면 세 줄과 안내)
+  -- 권한 요청: 지우는 파일 (제목보다 먼저: 파일이 많으면 제목만으로 화면이 찬다), 도구 제목(엔진 글: 대화 창 블록 제목과 같다)과 무엇을
+  -- 하려는가 (네 줄이 넘으면 세 줄과 안내)
+  if ask.deletes and #ask.deletes > 0 then
+    extend(body, styled(string.format(TEXT.permission_deletes, table.concat(ask.deletes, ", ")), width, "Warn"))
+  end
   extend(body, prefixed("", ask.title, width, nil, BOLD))
   local d = styled(ask.detail or "", width, "Dim")
   if #d > 4 then
