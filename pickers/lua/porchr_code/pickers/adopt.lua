@@ -387,7 +387,7 @@ win = pick_win.new({
         todo, hl = TEXT.enter_adopt, nil
       end
       detail[#detail + 1] = { hl and { trunc(todo, inner_w), hl } or { trunc(todo, inner_w) } }
-    elseif C.trim(text) ~= "" then
+    elseif C.trim(text) ~= "" and not unsupported() then
       detail[#detail + 1] = { { trunc(string.format(TEXT.enter_typed, C.trim(text)), inner_w) } }
     end
     while #detail < DETAIL do detail[#detail + 1] = { { "" } } end
