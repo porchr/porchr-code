@@ -22,7 +22,7 @@ local TEXT = {
   question = L("%s 어떤 권한 모드로 띄울까", "Which permission mode should %s start in?"),
   intro = L("porchr가 띄우는 %s에 --permission-mode로 넘긴다. %s 설정 파일은 고치지 않는다",
     "porchr passes it to %s as --permission-mode. %s's settings files are not changed"),
-  -- 그 인자가 없는 CLI (Antigravity: 띄운 뒤 ACP로 걸고, bypass는 다른 인자다)
+  -- 그 인자가 없는 CLI (Antigravity: 띄운 뒤 ACP로 걸고, bypass는 다른 인자다. Codex: 턴마다 싣는 설정이다)
   intro_other = L("porchr가 %s의 세션을 열 때마다 이 모드로 건다. %s 설정 파일은 고치지 않는다",
     "porchr sets it on each %s session it opens. %s's settings files are not changed"),
   config_wins = L("설정 파일 값(%s)이 이긴다: [%s] default_permission_mode. 여기서 고른 답은 그 값을 지운 뒤에 쓰인다",
@@ -52,6 +52,9 @@ local TEXT = {
     "To change later: %sporchr setup --keymap <name> · [ui] plugins in the config file (when it is there, it wins)"),
   keymap_hint = L("↑↓·1~%d 고르기 · Enter 정하기 · %s", "↑↓·1~%d choose · Enter set · %s"),
 }
+
+-- `--permission-mode`를 받는 CLI
+local TAKES_FLAG = { claude = true, grok = true }
 
 local M = { text = TEXT }
 
@@ -134,7 +137,7 @@ local function render()
     if s.forced == "config" then extend(notes, styled(TEXT.keymap_forced_config, inner, "Warn")) end
   else
     title = styled(string.format(TEXT.question, C.as_object(agent)), inner, { bold = true })
-    intro = styled(string.format(agent == "antigravity" and TEXT.intro_other or TEXT.intro, agent, agent), inner, "Dim")
+    intro = styled(string.format(TAKES_FLAG[agent] and TEXT.intro or TEXT.intro_other, agent, agent), inner, "Dim")
     for _, e in ipairs(s.errors or {}) do extend(notes, styled(e, inner, "Warn")) end
     if s.config_value then extend(notes, styled(string.format(TEXT.config_wins, s.config_value, agent), inner, "Warn")) end
   end
