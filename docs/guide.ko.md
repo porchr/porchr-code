@@ -153,7 +153,7 @@
   | `/plan` | 권한 모드 plan (`session.spec.set`) |
   | `/login` | 이 세션의 에이전트 CLI 로그인 (`agent.login`, `porchr login`) |
   | `/status` | 세션 정보 (`session.info`: spec, 에이전트 판·로그인) |
-  | `/resume [글]` (`/continue`) | Claude Code 대화 이어받기 (`session.adopt`), 글: 처음 거르는 글 |
+  | `/resume [글]` (`/continue`) | 에이전트 CLI의 대화 이어받기 (`session.adopt`. 이어받을 수 있는 것은 Claude Code의 대화뿐이고, 다른 에이전트면 창이 그렇게 알린다), 글: 처음 거르는 글 |
   | `/branch` | 이 세션 fork (`session.fork`) |
   | `/tasks` (`/bashes`) | 백그라운드 작업으로 (`tasks.jump`) |
   | `/help` | 키맵 목록 (`keymap.list`) |

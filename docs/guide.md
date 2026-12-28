@@ -153,7 +153,7 @@ The `pickers` plugin draws the windows that pop up with keys and typing. What to
   | `/plan` | Permission mode plan (`session.spec.set`) |
   | `/login` | Log in to this session's agent CLI (`agent.login`, `porchr login`) |
   | `/status` | Session info (`session.info`: spec, agent version and login) |
-  | `/resume [text]` (`/continue`) | Adopt a Claude Code conversation (`session.adopt`), text: the filter it opens with |
+  | `/resume [text]` (`/continue`) | Adopt a conversation of the agent CLI (`session.adopt`; only Claude Code's can be adopted, another agent's window says so), text: the filter it opens with |
   | `/branch` | Fork this session (`session.fork`) |
   | `/tasks` (`/bashes`) | Go to the background tasks (`tasks.jump`) |
   | `/help` | Keymaps (`keymap.list`) |
