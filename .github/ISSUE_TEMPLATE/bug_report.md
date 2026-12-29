@@ -22,7 +22,7 @@ labels: bug
 - porchr-code (`version` in `~/.local/share/porchr/plugins/porchr-code/porchr-bundle.toml`, with Homebrew `$(brew --prefix)/share/porchr/plugins/porchr-code/porchr-bundle.toml`, or the `--screen` folder and commit · Homebrew면 `$(brew --prefix)/share/…`, 또는 `--screen` 폴더와 커밋):
 - Keymap plugin (porchr-nvim, `porchr-code.keymap`, none) · 조작 플러그인:
 - `[ui] disable` (if set · 적었으면):
-- The agent and its version (`claude --version`, `grok --version` or `agy --version`):
+- The agent and its version (`claude --version`, `grok --version`, `agy --version` or `codex --version`):
 - macOS / Linux version · OS 판:
 - Terminal (Ghostty, iTerm2, …) · 터미널:
 - tmux (`tmux -V`, or none · 없으면 없음):

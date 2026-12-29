@@ -102,7 +102,7 @@ function M.status_hl(status)
 end
 
 function M.effort_hl(level)
-  if level == "low" then return "EffortLow" end
+  if level == "low" or level == "minimal" or level == "none" then return "EffortLow" end
   if level == "medium" then return "EffortMedium" end
   if level == "high" then return "EffortHigh" end
   return "EffortMax"
@@ -120,6 +120,16 @@ local function pct(u)
   return string.format("%.0f%%", u * 100)
 end
 
+-- 모드를 고르지 않은 Codex 세션이 셋에 맞지 않으면 코어는 그 CLI의 설정을 그대로 알린다: `승인 정책/샌드박스/승인하는 쪽`. 묻지 않는 것(코어의
+-- asks_nothing과 같은 규칙: 사용자가 만든 권한 묶음 profile:<이름>은 무엇을 허용하는지 모른다)은 bypass의 색, 사용자에게 다 묻지는 않는 것은 auto의 색
+local function codex_settings_hl(mode)
+  local approval, sandbox, reviewer = mode:match("^([^/]+)/(.+)/([^/]+)$")
+  if not approval then return nil end
+  if approval ~= "untrusted" and (sandbox == "danger-full-access" or sandbox:find("^profile:")) then return "PermissionDanger" end
+  if approval == "never" or sandbox == "workspace-write" or reviewer == "auto_review" then return "PermissionAuto" end
+  return nil
+end
+
 -- 사람에게 보이는 권한 모드: Claude Code 모드 줄의 글리프 + 이름 (안쪽 값 default는 manual), 그 색 이름표
 function M.permission_badge(mode)
   local t = {
@@ -134,7 +144,8 @@ function M.permission_badge(mode)
     default = { "⏸", "manual", "PermissionDefault" },
     manual = { "⏸", "manual", "PermissionDefault" },
   }
-  local b = t[mode] or { "⏵", mode, "PermissionDefault" }
+  local own = codex_settings_hl(mode)
+  local b = t[mode] or { own and "⏵⏵" or "⏵", mode, own or "PermissionDefault" }
   return b[1] .. " " .. b[2], b[3]
 end
 

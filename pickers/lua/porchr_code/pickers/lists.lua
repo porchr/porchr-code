@@ -68,6 +68,7 @@ local TEXT = {
   none = L("(아직 모름)", "(not known yet)"),
   name = L("이름", "Name"),
   name_none = L("(없음: 첫 질문을 보내면 claude가 세션 제목을 짓는다)", "(none: claude names the session after the first prompt)"),
+  name_none_other = L("(없음)", "(none)"),
   porchr_id = L("porchr 세션 id", "porchr session id"),
   agent_id = L("%s 세션 id", "%s session id"),
   agent_id_fork = L("첫 질문 때 %s (fork: 앞 대화를 이어받아 뜬다)", "%s at the first prompt (forked: the conversation before comes along)"),
@@ -480,7 +481,8 @@ function M.info_rows(s, by, status, st)
   if s.title then
     add(TEXT.name, s.title .. " (" .. (TEXT.source[s.title_source or "prompt"] or TEXT.source.unknown) .. ")", s.title)
   else
-    add(TEXT.name, TEXT.name_none, nil)
+    -- 첫 질문 뒤에 제목을 짓게 하는 것은 Claude뿐이다
+    add(TEXT.name, (s.agent or "claude") == "claude" and TEXT.name_none or TEXT.name_none_other, nil)
   end
   add(TEXT.porchr_id, s.session_id, s.session_id)
   local agent_id

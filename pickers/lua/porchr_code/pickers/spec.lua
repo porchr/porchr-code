@@ -107,12 +107,23 @@ local BADGE = {
   bypassPermissions = { "⏵⏵", "bypass", "PermissionDanger" },
 }
 local function canon(mode) if mode == "default" then return "manual" end return mode end
+-- 모드를 고르지 않은 Codex 세션이 셋에 맞지 않으면 코어는 그 CLI의 설정을 그대로 알린다: `승인 정책/샌드박스/승인하는 쪽`. 묻지 않는 것(코어의
+-- asks_nothing과 같은 규칙: 사용자가 만든 권한 묶음 profile:<이름>은 무엇을 허용하는지 모른다)은 bypass의 색, 사용자에게 다 묻지는 않는 것은 auto의 색
+local function codex_settings_hl(mode)
+  local approval, sandbox, reviewer = mode:match("^([^/]+)/(.+)/([^/]+)$")
+  if not approval then return nil end
+  if approval ~= "untrusted" and (sandbox == "danger-full-access" or sandbox:find("^profile:")) then return "PermissionDanger" end
+  if approval == "never" or sandbox == "workspace-write" or reviewer == "auto_review" then return "PermissionAuto" end
+  return nil
+end
+
 local function badge(mode)
-  local b = BADGE[mode] or { "⏵", mode, "PermissionDefault" }
+  local own = codex_settings_hl(mode)
+  local b = BADGE[mode] or { own and "⏵⏵" or "⏵", mode, own or "PermissionDefault" }
   return b[1] .. " " .. b[2], b[3]
 end
 local function effort_hl(level)
-  if level == "low" then return "EffortLow" end
+  if level == "low" or level == "minimal" or level == "none" then return "EffortLow" end
   if level == "medium" then return "EffortMedium" end
   if level == "high" then return "EffortHigh" end
   return "EffortMax"
@@ -121,7 +132,7 @@ end
 -- 에이전트 이름 머리 줄 (없으면 CLI 이름)
 local AGENT_NAME = { claude = "Claude" }
 
-local M = { text = TEXT, permission_modes = PERMISSION_MODES }
+local M = { text = TEXT, permission_modes = PERMISSION_MODES, badge = badge }
 
 P.hl.set("SpecDiffers", { link = "Warn", default = true })
 P.hl.set("SpecLabel", { link = "Dim", default = true })

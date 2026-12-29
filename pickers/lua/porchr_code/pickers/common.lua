@@ -68,16 +68,16 @@ function M.drop_last(s)
 end
 
 -- 에이전트의 보이는 이름: 코어가 알린 CLI 이름, 모르면(옛 코어) 아는 이름
-local AGENTS = { claude = "Claude Code", grok = "Grok", antigravity = "Antigravity" }
+local AGENTS = { claude = "Claude Code", grok = "Grok", antigravity = "Antigravity", codex = "Codex" }
 function M.agent_label(agent)
   local a = (P.agents and P.agents() or {})[agent]
   return a and a.display_name or AGENTS[agent] or agent
 end
 
--- 한국어 글이면 이름 뒤에 을·를 (`claude를`, `grok을`): 영어 이름의 끝 글자가 모음이면 를
+-- 한국어 글이면 이름 뒤에 을·를 (`claude를`, `grok을`, `codex를`): 영어 이름의 끝 글자가 모음이나 x(…스)면 를
 function M.as_object(name)
   if not ko then return name end
-  return name .. (name:lower():match("[aeiouy]$") and "를" or "을")
+  return name .. (name:lower():match("[aeiouxy]$") and "를" or "을")
 end
 
 -- 세션 id 앞 8자

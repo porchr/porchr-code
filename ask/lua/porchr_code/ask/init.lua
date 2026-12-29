@@ -27,12 +27,13 @@ local TEXT = {
   plan_title = L(" 계획 승인%s ", " Plan approval%s "),
   flow_gate_title = L(" 흐름 넘기기%s ", " Flow handoff%s "),
   held_title = L(" 잡아 둔 글%s ", " Held message%s "),
-  question_title = L(" Claude의 질문%s ", " Claude's question%s "),
+  question_title = L(" %s의 질문%s ", " %s's question%s "),
   more = L(" (+%d개 더)", " (+%d more)"),
   plan_wants_approval = L("Claude가 계획을 승인받으려 한다", "Claude wants approval for a plan"),
   flow_gate_changed = L("요청 뒤에 보고 파일을 고쳤다: 승인하면 이 글이 넘어간다", "The report file was edited after the request: approving hands off this text"),
   flow_gate_file = L("보고 파일: %s", "Report file: %s"),
   flow_gate_edit_desc = L("$EDITOR로 보고 파일을 열고, 닫으면 승인 (:cq는 그만두기)", "opens the report file in $EDITOR, approves when it closes (:cq cancels)"),
+  permission_deletes = L("지우는 파일: %s", "Deletes: %s"),
   permission_more_lines = L("… (%d줄 더, 대화 창의 도구 블록에서 펼친다)", "… (%d more lines, expand the tool block in the conversation)"),
   question_n_title = L("질문 %d/%d · %s", "Question %d/%d · %s"),
   question_n = L("질문 %d/%d", "Question %d/%d"),
@@ -73,6 +74,14 @@ local TEXT = {
   out_of_range = L("범위 밖이다", "Out of range"),
 }
 M.text = TEXT
+
+-- 묻는 에이전트의 이름 (Claude Code는 짧게 Claude)
+local function asker()
+  local agent = (P.status() or {}).agent or "claude"
+  if agent == "claude" then return "Claude" end
+  local a = (P.agents and P.agents() or {})[agent]
+  return a and a.display_name or (agent:gsub("^%l", string.upper))
+end
 
 -- 이름표: 엔진 이름표 AskBorder·AskSelected·AskHint·Asking·Warn·Dim을 쓴다. 포커스가 있을 때의 테두리만 이 플러그인 것 (테마가 정하지 않으면 AskBorder + 굵게)
 P.hl.set("AskBorderFocused", { link = "AskBorder", bold = true }, { default = true })
@@ -201,9 +210,13 @@ local function body_and_title(width, count)
       if f.hint then extend(body, styled(f.hint, width, "Dim")) end
       if f.kind == "multi" then body[#body + 1] = { { TEXT.question_multi, "Dim" } } end
     end
-    return body, string.format(TEXT.question_title, more)
+    return body, string.format(TEXT.question_title, asker(), more)
   end
-  -- 권한 요청: 도구 제목(엔진 글: 대화 창 블록 제목과 같다)과 무엇을 하려는가 (네 줄이 넘으면 세 줄과 안내)
+  -- 권한 요청: 지우는 파일 (제목보다 먼저: 파일이 많으면 제목만으로 화면이 찬다), 도구 제목(엔진 글: 대화 창 블록 제목과 같다)과 무엇을
+  -- 하려는가 (네 줄이 넘으면 세 줄과 안내)
+  if ask.deletes and #ask.deletes > 0 then
+    extend(body, styled(string.format(TEXT.permission_deletes, table.concat(ask.deletes, ", ")), width, "Warn"))
+  end
   extend(body, prefixed("", ask.title, width, nil, BOLD))
   local d = styled(ask.detail or "", width, "Dim")
   if #d > 4 then
