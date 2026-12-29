@@ -39,6 +39,7 @@ local TEXT = {
   busy = L("이어받는 중: %s · 앞 대화를 받는 중 (30초까지)…", "Adopting %s · getting its earlier conversation (up to 30 s)…"),
   skipped = L(" · 건너뛴 기록 %d", " · %d records skipped"),
   hint = L("Enter 이어받기 · 치면 거른다 (id·이름·폴더) · Esc 닫기  %s%s", "Enter adopt · type to filter (id·name·folder) · Esc close  %s%s"),
+  hint_unsupported = L("Esc 닫기", "Esc close"),
   -- 알림 (옮기기 전 엔진 글 그대로)
   type_id = L("에이전트 세션 id나 이름을 치고 Enter (Claude Code `/status`에 둘 다 보인다)", "Type the agent session id or name (Claude Code `/status` shows both), then Enter"),
   owner_leaving = L("지우는 중인 porchr 세션 %s의 claude가 아직 이 대화를 쓴다: 지우기가 끝난 뒤 다시 한다",
@@ -116,7 +117,7 @@ local function unreadable()
   if A.load == "ready" and A.list then return A.list.unreadable end
 end
 
--- 도는 코어가 이어받기를 모른다 (옛 코어): 그 까닭 글
+-- 도는 코어가 이어받기를 모르거나(옛 코어) 그 에이전트의 대화를 이어받지 못한다: 그 까닭 글
 local function unsupported()
   if A.load == "ready" and A.list then return A.list.unsupported end
 end
@@ -295,15 +296,11 @@ win = pick_win.new({
     -- 거르는 줄·빈 줄·자세히·빈 줄·안내 줄·테두리
     local fixed = 1 + 1 + DETAIL + 1 + 1 + 2
     local n = #A.rows
-    local list_h = math.min(math.max(n, 1), math.max(sat(sh - fixed), 1))
-    w.shown = list_h
-    local h = math.min(list_h + fixed, sh)
     local inner_w = sat(width - 4)
     local cli = cli_label(A.agent)
-    local cursor = math.min(w.cursor, math.max(n - 1, 0))
-    w.cursor = cursor
     local text = w:text()
-    local out = {}
+    -- 줄이 없으면 그 까닭 (접힌 줄까지 다 보이게 목록 자리를 넓힌다)
+    local note = {}
     if n == 0 then
       local msg
       if A.load == "loading" then
@@ -319,11 +316,15 @@ win = pick_win.new({
       else
         msg = TEXT.no_match
       end
-      for k, l in ipairs(P.str.wrap("  " .. msg, math.max(inner_w, 1))) do
-        if k > list_h then break end
-        out[#out + 1] = { { l, "Dim" } }
-      end
+      note = P.str.wrap("  " .. msg, math.max(inner_w, 1))
     end
+    local list_h = math.min(math.max(n, #note, 1), math.max(sat(sh - fixed), 1))
+    w.shown = list_h
+    local h = math.min(list_h + fixed, sh)
+    local cursor = math.min(w.cursor, math.max(n - 1, 0))
+    w.cursor = cursor
+    local out = {}
+    for k = 1, math.min(#note, list_h) do out[k] = { { note[k], "Dim" } } end
     -- 줄이 줄었으면(세션 목록이 바뀌어 거른 줄이 빠졌다) 맨 위 줄도 끝에 맞춘다
     local top = math.max(math.min(w.top, cursor, sat(n - list_h)), sat(cursor - sat(list_h - 1)))
     w.top = top
@@ -387,7 +388,7 @@ win = pick_win.new({
         todo, hl = TEXT.enter_adopt, nil
       end
       detail[#detail + 1] = { hl and { trunc(todo, inner_w), hl } or { trunc(todo, inner_w) } }
-    elseif C.trim(text) ~= "" then
+    elseif C.trim(text) ~= "" and not unsupported() then
       detail[#detail + 1] = { { trunc(string.format(TEXT.enter_typed, C.trim(text)), inner_w) } }
     end
     while #detail < DETAIL do detail[#detail + 1] = { { "" } } end
@@ -395,6 +396,8 @@ win = pick_win.new({
     out[#out + 1] = { { "" } }
     if A.busy and not (A.busy.conflict and conflict_up()) then
       out[#out + 1] = { { trunc(string.format(TEXT.busy, A.busy.label), inner_w), "Info" } }
+    elseif unsupported() then
+      out[#out + 1] = { { trunc(TEXT.hint_unsupported, inner_w), "FloatHint" } }
     else
       local count = n == 0 and "0/0" or string.format("%d/%d", cursor + 1, n)
       local skipped = (A.load == "ready" and A.list and (A.list.skipped or 0) > 0) and string.format(TEXT.skipped, A.list.skipped) or ""
@@ -410,7 +413,7 @@ win = pick_win.new({
     refresh(w)
     -- 이어받는 중에는 Enter를 받지 않는다
     if A.busy then return end
-    -- 옛 코어: 친 id·이름으로도 이어받을 수 없다 (그 까닭만)
+    -- 친 id·이름으로도 이어받을 수 없다 (그 까닭만)
     if unsupported() then return P.notify(unsupported()) end
     if #A.rows == 0 then
       local typed = C.trim(w:text())
