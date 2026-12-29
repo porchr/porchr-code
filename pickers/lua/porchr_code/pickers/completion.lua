@@ -22,7 +22,7 @@ local TEXT = {
   aliases = L("다른 이름: %s", "Aliases: %s"),
   -- porchr가 맡는 명령 (porchr.slash.register): 줄의 설명 끝 표시, 설명 창의 안내
   porchr_tag = "(porchr)",
-  porchr_note = L("porchr가 맡는다: Claude에 보내지 않는다", "Handled by porchr: not sent to Claude"),
+  porchr_note = L("porchr가 맡는다: 에이전트에 보내지 않는다", "Handled by porchr: not sent to the agent"),
   -- 낱말 출처 (출처 칸 폭은 가장 긴 이름의 폭)
   sources = { L("입력", "Input"), L("기록", "History"), L("본문", "Chat") },
 }
