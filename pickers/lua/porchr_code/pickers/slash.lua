@@ -25,7 +25,7 @@ M.commands = {
   { name = "status", action = "session.info",
     desc = L("세션 정보: spec, 에이전트 판·로그인", "Session info: spec, agent version and login") },
   { name = "resume", action = "session.adopt", arg = "text", aliases = { "continue" }, hint = "[id or name]",
-    desc = L("에이전트 CLI의 대화 이어받기", "Adopt a conversation of the agent CLI") },
+    desc = L("대화 이어받기 (Claude Code만)", "Adopt a conversation (Claude Code only)") },
   { name = "branch", action = "session.fork",
     desc = L("이 대화를 잇는 새 세션 (fork)", "Fork: a new session that continues this conversation") },
   { name = "tasks", action = "tasks.jump", aliases = { "bashes" },

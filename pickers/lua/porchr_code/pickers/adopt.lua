@@ -39,6 +39,7 @@ local TEXT = {
   busy = L("이어받는 중: %s · 앞 대화를 받는 중 (30초까지)…", "Adopting %s · getting its earlier conversation (up to 30 s)…"),
   skipped = L(" · 건너뛴 기록 %d", " · %d records skipped"),
   hint = L("Enter 이어받기 · 치면 거른다 (id·이름·폴더) · Esc 닫기  %s%s", "Enter adopt · type to filter (id·name·folder) · Esc close  %s%s"),
+  hint_unsupported = L("Esc 닫기", "Esc close"),
   -- 알림 (옮기기 전 엔진 글 그대로)
   type_id = L("에이전트 세션 id나 이름을 치고 Enter (Claude Code `/status`에 둘 다 보인다)", "Type the agent session id or name (Claude Code `/status` shows both), then Enter"),
   owner_leaving = L("지우는 중인 porchr 세션 %s의 claude가 아직 이 대화를 쓴다: 지우기가 끝난 뒤 다시 한다",
@@ -395,6 +396,8 @@ win = pick_win.new({
     out[#out + 1] = { { "" } }
     if A.busy and not (A.busy.conflict and conflict_up()) then
       out[#out + 1] = { { trunc(string.format(TEXT.busy, A.busy.label), inner_w), "Info" } }
+    elseif unsupported() then
+      out[#out + 1] = { { trunc(TEXT.hint_unsupported, inner_w), "FloatHint" } }
     else
       local count = n == 0 and "0/0" or string.format("%d/%d", cursor + 1, n)
       local skipped = (A.load == "ready" and A.list and (A.list.skipped or 0) > 0) and string.format(TEXT.skipped, A.list.skipped) or ""
