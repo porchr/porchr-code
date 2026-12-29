@@ -252,7 +252,7 @@ smap("f", "session.pick", L("세션 찾기 (세션 고르기 창)", "find sessio
 smap("c", "canvas.pick", L("캔버스 찾기", "find canvases"))
 smap("s", "snapshot.restore", L("Restore: 지난번 닫을 때의 탭·window 되살리기", "Restore: bring back the tabs and windows of the last close"))
 smap("r", "session.recent", L("최근 세션 (최근 활동 순)", "recent sessions (most recent activity first)"))
-smap("n", "start.new", L("새 세션 (welcome: 첫 글을 쓴다)", "new session (welcome: type the first message)"))
+smap("n", "start.new", L("새 세션 (띄운 폴더에)", "new session (in the launch folder)"))
 smap("/", "search.sessions", L("세션 글 찾기", "search session text"))
 smap("e", "tree.toggle", L("세션 트리", "session tree"))
 smap("q", "quit", L("나가기", "quit"))
