@@ -14,7 +14,7 @@
 --   porchr.agents()의 models: 이름·설명, 모델마다 받는 effort). porchr가 모델 목록을 따로 들고 있지 않다. 별칭(그 값이 가리키는 모델 id가
 --   따로 있다: default·opus·sonnet …)은 늘 보이고, 판(값이 곧 그 CLI가 알린 모델 id: claude-opus-4-8 …)은 감춰 두었다가 보이고 감춘다
 --   (porchr-nvim 조작 H). 가르는 것은 이름이 아니라 값과 모델 id다. spec·받은 값·처음 커서의 모델이 판이면 감춰도 그 줄은 보인다. 거르는 글이
---   있으면 판까지 거른다. 에이전트 이름을 치면 그 영역이 다 나온다
+--   있으면 판까지 거른다. 에이전트 이름의 앞 세 글자부터는 그 영역이 다 나온다
 -- - Pinned 영역: 맨 위, 에이전트 영역(Claude …)과 같은 층. 설정 파일 [[pinned]]에 이름을 붙여 둔 spec (porchr.pinned(), 적은 차례). 줄은
 --   왼쪽 이름, 오른쪽 `모델 이름·effort·권한 모드` (적은 칸만, 모델은 그 CLI가 알린 목록에 있으면 표시 이름, 권한은 이름 그대로·default는
 --   manual). 다른 에이전트의 항목을 고르면 그 spec으로 새 세션이다. 코어가 모르거나 CLI를 찾지 못한 에이전트의 항목은 흐리게 보이고 고를 수
@@ -35,8 +35,11 @@
 --   Esc 닫기. 바꾼 칸만 보낸다: 모델은 커서를 옮겼거나 값을 받아 연 때, effort는 ←→를 눌렀거나 값을 받아 연 때, 권한은 바꿨을 때
 -- - 코어의 답: 맞으면 닫는다 (턴 중이면 코어가 턴 끝에 보낸다: 머리줄에 "턴 끝에 바뀜"). 거절이면 엔진이 알리고 창은 남아 그 글을 보인다.
 --   일부만 됐으면(엔진이 된 칸과 안 된 칸을 알린다) 닫는다: 머리줄이 실제 값을 보인다
--- - 지금 에이전트가 로그인 안 됨이고 고를 다른 에이전트도 없으면 창 전체가 로그인 안내다: Enter는 로그인(동작 agent.login), 셸에서는 porchr
---   login. 그사이 로그인했으면 목록으로 바뀐다. CLI를 찾지 못했으면 창 전체가 그 안내다. 상태를 모르면(확인 전, 옛 코어) 목록
+-- - 지금 에이전트를 쓰지 못하고(로그인 안 됨, CLI를 찾지 못함) 고를 다른 에이전트도 없으면 창 전체가 그 안내다. 로그인 안내의 Enter는
+--   로그인(동작 agent.login), 셸에서는 porchr login. 그사이 로그인했으면 목록으로 바뀐다. 상태를 모르면(확인 전) 목록. 코어가 에이전트마다의
+--   목록을 주지 않으면(옛 코어) 지금 에이전트의 영역만 있다
+-- - 창이 열려 있는 동안 줄들이 바뀌면(늦게 온 목록, 로그인, Pinned) 커서는 같은 줄에 남는다. 그 줄이 없어졌으면 다시 골라야 한다: 커서는 같은
+--   에이전트의 영역에 두고, 움직이기 전의 Enter는 아무것도 정하지 않는다
 local P = porchr
 local C = require("porchr_code.pickers.common")
 local pick_win = require("porchr_code.pickers.pick_win")
@@ -73,6 +76,7 @@ local TEXT = {
     "↑↓ model · ←→ effort · Tab permission · Ctrl+F filter off · Enter set · Esc close"),
   -- 다른 에이전트의 줄 (세션이 없으면 모든 줄): Enter가 하는 일이 다르니 맨 앞에 다른 색으로
   hint_new = L("Enter 새 세션 (%s)", "Enter new session (%s)"),
+  hint_untouched = L("Enter 닫기 (먼저 줄을 고른다)", "Enter close (move to a row first)"),
   hint_new_rest = L(" · ↑↓ 모델 · ←→ effort · Tab 권한 · Esc 닫기", " · ↑↓ model · ←→ effort · Tab permission · Esc close"),
   hint_new_rest_nvim = L(" · j k 모델 · h l effort · Tab 권한 · H 판 · Ctrl+F 거르기 · q 닫기",
     " · j k model · h l effort · Tab permission · H versions · Ctrl+F filter · q close"),
@@ -190,11 +194,12 @@ local function problem(agent)
 end
 
 -- 영역을 둘 에이전트, 옵션 porchr.opt.agent_order의 차례로 (적지 않은 것은 기본 차례, 그 밖은 이름순). 지금 에이전트는 늘. 다른 에이전트는 CLI를
--- 찾지 못했거나 아직 아무것도 모르면(코어가 막 떴다) 두지 않는다
+-- 찾지 못했거나 아직 아무것도 모르면(코어가 막 떴다) 두지 않는다. 코어가 어느 에이전트의 목록도 주지 않으면(옛 코어) 지금 에이전트만
 local function group_agents()
-  local names, rank, n = { agent_of() }, {}, 0
+  local names, rank, n, known = { agent_of() }, {}, 0, false
+  for _, s in pairs(agents()) do known = known or #(s.models or {}) > 0 end
   for a, s in pairs(agents()) do
-    if a ~= names[1] and s.found ~= false and (s.found or s.login ~= nil or #(s.models or {}) > 0) then names[#names + 1] = a end
+    if known and a ~= names[1] and s.found ~= false and (s.found or s.login ~= nil or #(s.models or {}) > 0) then names[#names + 1] = a end
   end
   local own = P.opt.agent_order
   for _, list in ipairs({ type(own) == "table" and own or {}, AGENT_ORDER }) do
@@ -267,7 +272,7 @@ end
 -- 영역 끝에 입력한 값 { value = 글, typed = true }. 로그인 안 된 에이전트는 모델 대신 { login = true }), 줄마다 agent. lines = 그리는 차례
 -- ({ row = 번호 } · { head = 조각 줄 } · { dim = 흐린 Pinned 줄 }). 맨 위 Pinned 영역 (머리 줄 Pinned, 띄울 수 없는 에이전트의 항목은
 -- 흐린 줄: 커서가 서지 않는다), 그 아래 에이전트 영역들 (머리 줄 Claude …, 영역 사이는 빈 줄). 거르는 글은 모델의 이름·값·설명과 맞대고,
--- 에이전트 이름의 앞부분이면 그 영역 모두다. 거르는 글이 지금 에이전트의 어느 값과도 같지 않으면 입력한 값 줄: 거르다 Enter를 누르면 맞은
+-- 에이전트 이름의 앞부분(세 글자부터)이면 그 영역 모두다. 거르는 글이 지금 에이전트의 어느 값과도 같지 않으면 입력한 값 줄: 거르다 Enter를 누르면 맞은
 -- 첫 줄로 간다 (친 글 조각이 모델 이름으로 가지 않게)
 local function view_of(w)
   local f = C.trim(w:text())
@@ -301,7 +306,7 @@ local function view_of(w)
   local groups = {}
   for _, a in ipairs(group_agents()) do
     local g = { agent = a, why = problem(a), aliases = {}, vers = {}, none = false }
-    local named = lf ~= "" and (C.lower(agent_name(a)):sub(1, #lf) == lf or a:sub(1, #lf) == lf)
+    local named = #lf >= 3 and (C.lower(agent_name(a)):sub(1, #lf) == lf or a:sub(1, #lf) == lf)
     if g.why then
       g.shown = lf == "" or named
     else
@@ -373,19 +378,6 @@ local function cursor_model(w)
   return rows[math.min(w.cursor, math.max(#rows - 1, 0)) + 1], rows
 end
 
--- 커서를 그 열쇠(row_key)의 줄로 (없으면 그대로, 줄 수 안으로). 찾았으면 true
-local function place_cursor(w, key)
-  local rows = rows_of(w)
-  for k, m in ipairs(rows) do
-    if key ~= nil and row_key(m) == key then
-      w.cursor = k - 1
-      return true
-    end
-  end
-  w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
-  return false
-end
-
 -- 처음 커서·거르는 글이 바뀐 뒤의 커서: 지금 에이전트 영역의 맞은 첫 줄, 없으면 다른 에이전트의 맞은 첫 모델 줄, 그것도 없으면 Pinned가 아닌
 -- 첫 줄(입력한 값 줄), 맨 위
 local function home_row(w)
@@ -398,6 +390,77 @@ local function home_row(w)
   return first(function(m) return not m.typed and m.agent == agent end) or first(function(m) return not m.typed and not m.login end)
     or first(function() return true end) or 0
 end
+
+-- 줄의 영역: Pinned이거나 에이전트
+local function row_area(m) return m and (m.pinned and "\1pin" or m.agent) end
+
+-- 커서를 그 열쇠(row_key)의 줄로. 찾았으면 true. 없으면 area(그 줄이 있던 영역)의 가장 가까운 줄로: 줄 번호만 지키면 다른 에이전트나 Pinned의
+-- 줄에 서서 Enter가 새 세션을 연다. 그 영역도 없으면 처음 커서의 줄. area를 주지 않으면 커서는 그대로 (줄 수 안으로)
+local function place_cursor(w, key, area)
+  local rows = rows_of(w)
+  local near
+  for k, m in ipairs(rows) do
+    if key ~= nil and row_key(m) == key then
+      w.cursor = k - 1
+      return true
+    end
+    if area and row_area(m) == area and (not near or math.abs(k - 1 - w.cursor) < math.abs(near - w.cursor)) then near = k - 1 end
+  end
+  w.cursor = near or area and home_row(w) or math.min(w.cursor, math.max(#rows - 1, 0))
+  return false
+end
+
+-- 처음 커서의 줄: 받은 값 → spec → 에이전트가 알린 모델 (목록의 값·실제 id와 맞대어). 받은 값이 지금 에이전트의 목록에 없고 Pinned 이름이나 다른
+-- 에이전트의 모델 값이면 그 줄. 돌려주는 것: 줄의 열쇠 (모르면 nil), 이름으로 댄 지금 에이전트 밖의 줄인가, 찾지 못한 값
+local function first_key()
+  local s = status()
+  local given, agent = st.args_model, agent_of()
+  local want = given or (s.spec or {}).model
+  local list = models_of(agent)
+  if want then
+    for _, m in ipairs(list) do
+      if m.value == want then return want, false, nil end
+    end
+  elseif s.model then
+    for _, m in ipairs(list) do
+      if not version(m) and m.resolved_model == s.model then return m.value, false, nil end
+    end
+    for _, m in ipairs(list) do
+      if m.value == s.model or m.resolved_model == s.model then return m.value, false, nil end
+    end
+  end
+  if given then
+    local pin
+    for _, p in ipairs(pinned_list()) do
+      if p.name == given and pin_usable(p) and (not pin or p.agent == agent) then pin = p end
+    end
+    if pin then return row_key({ pinned = pin }), true, nil end
+    for _, a in ipairs(group_agents()) do
+      for _, m in ipairs((not problem(a) and a ~= agent) and models_of(a) or {}) do
+        if m.value == given then return row_key({ agent = a, value = given }), true, nil end
+      end
+    end
+  end
+  return want, false, want
+end
+
+-- 커서를 처음 줄에 두고 그 줄을 창을 연 자리로 삼는다: 움직이기 전의 Enter가 고른 적 없는 것을 정하지 않게 (창을 열 때, 열어 둔 채 줄들이
+-- 바뀌어 커서가 있던 줄이 없어졌을 때)
+local function go_home(w)
+  local key, named = first_key()
+  -- 감춰도 보일 판
+  if key then st.keep[key] = true end
+  w.cursor = home_row(w)
+  local found = key ~= nil and place_cursor(w, key)
+  local m = cursor_model(w)
+  st.model0 = m and m.value
+  st.cursor_key, st.cursor_area = row_key(m), row_area(m)
+  st.open_key, st.placed, st.moved = st.cursor_key, true, named and found
+end
+
+-- 아직 고르지 않은 줄인가: 창을 연 자리의 Pinned 줄·다른 에이전트의 줄에서 움직이지 않았다 (지금 에이전트의 목록이 없을 때). Enter는 닫기만
+-- (열자마자 Enter로 그것이 정해지지 않게. 누른 줄은 고른 것)
+local function untouched(w, m) return m ~= nil and (m.pinned ~= nil or m.agent ~= agent_of()) and not st.moved and not w.hold end
 
 -- 줄들의 지문: Pinned 목록, 영역마다 로그인과 모델 (그사이 바뀌었으면 그리기 전에 커서를 같은 줄에 다시 둔다: on_ui 차례에 기대지 않게)
 local function rows_fp()
@@ -527,15 +590,15 @@ local function pinned_line(r, selected, dim, width, name_w)
 end
 
 -- 안내 줄의 조각들 (m은 커서 줄)
-local function hint(m, width)
+local function hint(w, m, width)
   local function plain(text) return { { trunc(text, width), "FloatHint" } } end
-  local filter = M.picker.filter
+  local filter = w.filter
   if st.guide == "login" then return plain(NVIM and TEXT.hint_login_nvim or TEXT.hint_login) end
   if st.guide == "missing" then return plain(NVIM and TEXT.hint_missing_nvim or TEXT.hint_missing) end
   if st.sending then return plain(TEXT.sending) end
-  if m and m.login then return plain((NVIM and not filter) and TEXT.hint_login_nvim or TEXT.hint_login) end
-  if opens_new(m) then
-    local enter = trunc(string.format(TEXT.hint_new, agent_name(row_agent(m))), width)
+  if m and m.login and not untouched(w, m) then return plain((NVIM and not filter) and TEXT.hint_login_nvim or TEXT.hint_login) end
+  if opens_new(m) or untouched(w, m) then
+    local enter = trunc(untouched(w, m) and TEXT.hint_untouched or string.format(TEXT.hint_new, agent_name(row_agent(m))), width)
     local rest = NVIM and (filter and TEXT.hint_new_rest_nvim_filter or TEXT.hint_new_rest_nvim) or TEXT.hint_new_rest
     return { { enter, "SpecNew" }, { trunc(rest, sat(width - W(enter))), "FloatHint" } }
   end
@@ -564,25 +627,29 @@ picker = pick_win.new({
     local inner = sat(width - 4)
     local s = status()
     -- 줄들이 지난번 그린 뒤 바뀌었으면(Pinned 목록, 늦게 온 모델 목록, 로그인) 커서를 먼저 같은 줄에 (같은 고리의 다른 on_ui가 먼저 그려도).
-    -- 아직 움직이지 않았는데 그 줄이 없어졌거나 다른 에이전트의 줄이면 연 자리를 새로 잡는다 (고른 적 없는 줄이 Enter로 정해지지 않게)
-    local fp, reopen = rows_fp(), false
+    -- 그 줄이 없어졌으면 다시 골라야 한다: 움직이지 않았으면 처음 줄로, 움직였으면 같은 영역의 가까운 줄로 가되 거기를 연 자리로 삼는다
+    local fp = rows_fp()
     if st.rows_fp ~= fp then
-      if st.rows_fp ~= nil then
-        local same = place_cursor(w, st.cursor_key)
-        local at = cursor_model(w)
-        if not st.moved and (not same or at and not at.pinned and at.agent ~= agent_of()) then
-          w.cursor = home_row(w)
-          reopen = true
-        end
-      end
+      local before = st.rows_fp
       st.rows_fp = fp
+      local same = before == nil or place_cursor(w, st.cursor_key, st.cursor_area)
+      local at = cursor_model(w)
+      if before ~= nil and not st.moved then
+        -- 다른 에이전트의 줄에 서 있던 것은 지금 에이전트의 목록이 없어서다: 왔으면 거기로
+        if not same or at and not at.pinned and at.agent ~= agent_of() then go_home(w) end
+      elseif not same then
+        st.open_key, st.model0, st.moved, w.hold = row_key(at), at and at.value, false, false
+      elseif at and at.typed then
+        -- 치던 글에 맞는 지금 에이전트의 모델이 이제 있으면 그리로 (거르다 Enter는 맞은 첫 줄)
+        local home = home_row(w)
+        if row_area(rows_of(w)[home + 1]) == agent_of() then w.cursor = home end
+      end
     end
     local rows, lines = view_of(w)
     w.cursor = math.min(w.cursor, math.max(#rows - 1, 0))
     local m = rows[w.cursor + 1]
     -- 커서 줄 (위에 줄이 늘고 줄어도 같은 줄에 다시 둔다), 창을 연 자리에서 움직였나 (마우스로 누른 줄도 고른 것: w.hold)
-    st.cursor_key = row_key(m)
-    if reopen then st.open_key = st.cursor_key end
+    st.cursor_key, st.cursor_area = row_key(m), row_area(m)
     if st.placed and (st.cursor_key ~= st.open_key or w.hold) then st.moved = true end
     -- 모델 줄이 지금 spec이면 표시
     local cur_value = (s.spec and s.spec.model) or nil
@@ -590,7 +657,7 @@ picker = pick_win.new({
     local target, eff, from, perm = chosen_of(m)
     local tail = { { { "" } }, effort_line(target, inner, eff), permission_line(inner, from, perm, opens_new(m)), { { "" } } }
     if st.error then tail[#tail + 1] = { { trunc(st.error, inner), "SpecDiffers" } } end
-    tail[#tail + 1] = hint(m, inner)
+    tail[#tail + 1] = hint(w, m, inner)
     -- 목록 높이: 화면에 들어가는 만큼 (꼬리·테두리·거르는 줄)
     local room = sat(sh - 2 - (w.filter and 1 or 0) - #tail)
     local list_h = math.max(math.min(math.max(#lines, 1), room), 1)
@@ -652,6 +719,7 @@ picker = pick_win.new({
     end
     if st.sending then return end
     local m = cursor_model(w)
+    if untouched(w, m) then return w:close() end
     if m and m.login then
       w:close()
       return P.action("agent.login", { agent = m.agent })
@@ -659,9 +727,6 @@ picker = pick_win.new({
     local s = status()
     local sp = s.spec or {}
     local args = {}
-    -- 창을 연 자리의 Pinned 줄·다른 에이전트의 줄에서 움직이지 않았다 (지금 에이전트의 목록이 없을 때): 닫기만 (열자마자 Enter로 그것이
-    -- 정해지지 않게. 두 번 누르기는 누른 줄이라 고른 것)
-    if m and (m.pinned or m.agent ~= agent_of()) and not st.moved and not w.hold then return w:close() end
     if opens_new(m) then return M.start(w, m) end
     if m and m.pinned then
       -- Pinned 줄: 그 항목에 적은 칸 가운데 지금과 다른 칸만 (모델·effort는 세션 spec과, 권한은 지금 모드와 맞댄다)
@@ -672,8 +737,8 @@ picker = pick_win.new({
       if pm and pm ~= st.perm0 then args.permission_mode = pm end
       return M.send(w, args)
     end
-    -- 모델: 커서 모델이 spec과 다를 때. spec이 없으면 처음 커서 모델(에이전트가 알린 모델)에서 옮겼거나 값을 받아 연 때만
-    if m and m.value ~= sp.model and (sp.model ~= nil or st.args_model or m.value ~= st.model0) then args.model = m.value end
+    -- 모델: 고른 것(커서를 옮겼거나 값을 받아 열었다)이 spec과 다를 때. spec이 없으면 처음 커서 모델(에이전트가 알린 모델)과도 달라야 한다
+    if m and (st.moved or st.args_model == m.value) and m.value ~= sp.model and (sp.model ~= nil or st.args_model or m.value ~= st.model0) then args.model = m.value end
     -- effort: 고른 것이 그 모델이 받는 것일 때만 (모르는 모델이면 고른 그대로)
     if st.effort and st.effort_touched and st.effort ~= sp.effort then
       local lv = levels(m)
@@ -755,6 +820,7 @@ function M.step_effort(w, d)
   if opens_new(m) then
     local n = new_pick(m.agent)
     n.effort = lv[math.min(math.max((has(lv, n.effort) or (d > 0 and 0 or #lv + 1)) + d, 1), #lv)]
+    st.moved = true
     return w:render()
   end
   local i = has(lv, st.effort)
@@ -776,6 +842,7 @@ function M.step_permission(w, d)
     local n, modes = new_pick(m.agent), permission_modes(m.agent)
     local i = ((has(modes, n.perm) or 0) + d) % (#modes + 1)
     n.perm = modes[i]
+    st.moved = true
     return w:render()
   end
   local modes = permission_modes(agent_of())
@@ -789,7 +856,7 @@ end
 function M.toggle_versions(w)
   local m = cursor_model(w)
   st.show_versions = not st.show_versions
-  place_cursor(w, row_key(m))
+  place_cursor(w, row_key(m), row_area(m))
   w:render()
 end
 
@@ -799,7 +866,7 @@ function M.toggle_filter(w)
   local m = cursor_model(w)
   if m and not m.typed and not m.pinned and not m.login and w.filter then st.keep[row_key(m)] = true end
   w:set_filter(not w.filter)
-  place_cursor(w, row_key(m))
+  place_cursor(w, row_key(m), row_area(m))
   w:render()
 end
 
@@ -829,7 +896,7 @@ function M.render_guide(w)
   end
   out[#out + 1] = { { "" } }
   if st.error then para(st.error, "SpecDiffers") end
-  out[#out + 1] = hint(nil, inner)
+  out[#out + 1] = hint(w, nil, inner)
   w.shown = 1
   P.buf.set_lines(w.buf, out)
   local h = math.min(#out + 2, sh)
@@ -880,53 +947,17 @@ function M.open(args, recheck)
     rows_fp = rows_fp(),
   }
   st.perm = st.perm0
-  -- 처음 커서: 받은 값 → spec → 에이전트가 알린 모델 (목록의 값·실제 id와 맞대어), 모르면 에이전트 영역의 첫 줄. 늘 에이전트 영역이다
-  -- (Pinned 줄의 모델 값과 헷갈리지 않게). 받은 값이 목록에 없으면 거르는 글로 (입력한 값 줄)
-  local want = args.model or sp.model
-  local list = models_of(agent_of())
-  local at
-  for _, m in ipairs(list) do
-    if want and m.value == want then at = m; break end
-  end
-  if not at and not want and s.model then
-    for _, m in ipairs(list) do
-      if not version(m) and m.resolved_model == s.model then at = m; break end
-    end
-    for _, m in ipairs(list) do
-      if not at and (m.value == s.model or m.resolved_model == s.model) then at = m end
-    end
-  end
-  -- 감춰도 보일 판: spec·받은 값·처음 커서
+  -- 감춰도 보일 판: spec·받은 값 (처음 커서의 것은 go_home이)
   if sp.model then st.keep[sp.model] = true end
-  if want then st.keep[want] = true end
-  if at then st.keep[at.value] = true end
-  -- 받은 값이 지금 에이전트의 목록에 없고 다른 에이전트의 모델 값이나 Pinned 이름이면 그 줄 (이름으로 댔으니 고른 것으로 본다)
-  local other
-  if args.model and not at then
-    for _, p in ipairs(pinned_list()) do
-      if p.name == want and pin_usable(p) and (not other or p.agent == agent_of()) then other = row_key({ pinned = p }) end
-    end
-    for _, a in ipairs(group_agents()) do
-      for _, m in ipairs((not problem(a) and a ~= agent_of()) and models_of(a) or {}) do
-        if not other and m.value == want then other = row_key({ agent = a, value = want }) end
-      end
-    end
-    if other then st.keep[other] = true end
-  end
-  local text = (want and not at and not other) and want or ""
+  if args.model then st.keep[args.model] = true end
+  -- 처음 커서 (first_key), 모르면 에이전트 영역의 첫 줄. 받은 값이나 spec이 목록에 없으면 거르는 글로 (입력한 값 줄: 사용자가 그 이름을 적었다)
+  local _, _, missing = first_key()
+  local text = missing or ""
   -- porchr-nvim 조작은 거르기 줄 없이 연다 (받은 값이 목록에 없으면 그 글을 보이려고 켠다)
   picker.filter = (not NVIM) or text ~= ""
   picker:open(text)
   picker.top = 0
-  picker.cursor = home_row(picker)
-  -- 받은 값이 목록에 없으면 그 값의 줄(입력한 값 줄)에 커서: 사용자가 그 이름을 적었다
-  local named = other ~= nil and place_cursor(picker, other)
-  if not named then place_cursor(picker, text ~= "" and want or at and at.value) end
-  local m = cursor_model(picker)
-  st.model0 = m and m.value
-  -- 창을 연 자리 (모델 목록이 없어 처음 커서가 선 Pinned 줄·다른 에이전트의 줄에서 움직이지 않고 Enter면 닫기만)
-  st.cursor_key = row_key(m)
-  st.open_key, st.placed, st.moved = st.cursor_key, true, named
+  go_home(picker)
   picker:render()
   -- 로그인 안 된 에이전트의 영역이 있으면 그사이 로그인했는지 코어에 다시 묻는다 (바뀌면 on_ui("agents")로 다시 그린다)
   if recheck ~= false then
