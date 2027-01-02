@@ -18,6 +18,10 @@
 --   기억해 둔다: 우편함에 있거나 그 글로 연 main 턴이 돈다) 미룬다. 그 sub의 끝 보고로 이어 간 main 턴의 끝(다른 세션이 보낸 글로 연 턴:
 --   따로 알리지 않는다)도 이어서 미루고, main이 쉬고 우편함이 비고 백그라운드 작업과 일하는 sub가 없을 때 "턴과 sub 세션의 일이 끝났다"를 한
 --   번. 이어 간 턴이 오류로 끝났거나 에이전트가 끝났으면 그때 알리고 미룬 것은 버린다. sub의 답 대기는 따로 알린다 (미룬 것은 그대로).
+--   그 일의 백그라운드 작업을 남긴 채 쉬는 sub는 기다리지 않는다 (개발 서버면 영영 오지 않는다). 대신 저마다 맞는 말로 두 번 알린다: 그때는
+--   "턴이 끝났다. sub 세션에 백그라운드 작업이 남았다", 작업이 끝나 sub가 스스로 이어 한 일의 보고로 연 main 턴이 끝나면 "턴과 sub 세션의 일이
+--   끝났다"(다른 작업이 아직 남았으면 앞의 말). "끝났다"는 그 순간 남은 작업이 없을 때만 말한다. 둘째는 처음에 그 일을 시킨 턴의 종류 설정을
+--   따른다 (흐름 넘기기로 연 턴이면 notify_flow_turn_end). 이미 남았다고 말한 작업뿐이면 그 뒤 main에 보낸 글의 턴 끝은 보통처럼 알린다.
 --   사용량 한도로 쉬는 sub·지운 sub·닫은 sub는 일하는 중이 아니다 (한도가 풀려 이어 간 뒤의 끝은 따로 알리지 않는다). notify_message_turn_end를
 --   켰으면 sub 때문에 미루지 않는다 (sub의 턴 끝·이어 간 턴의 끝을 따로 받는다)
 -- - notify_scope = "this"(기본)면 보는 세션 것만, "all"이면 모든 세션 것 (종류 설정은 그대로 따른다: "all"이어도 다른 세션이 보낸 글로 연
@@ -53,6 +57,7 @@ local TEXT = {
   agent_exited = L("에이전트가 턴 도중에 끝났다", "The agent exited during the turn"),
   turn_and_tasks = L("턴과 백그라운드 작업이 끝났다", "The turn and its background tasks finished"),
   turn_and_subs = L("턴과 sub 세션의 일이 끝났다", "The turn and the work of its sub sessions finished"),
+  turn_left_tasks = L("턴이 끝났다. sub 세션에 백그라운드 작업이 남았다", "Turn finished. Background tasks are still running in a sub session"),
 }
 
 local M = { model = model, text = TEXT, notices = notices }
@@ -118,13 +123,19 @@ end
 local deferred = {}
 M.deferred = deferred
 
--- main id → { [sub id] = true }: main이 띄운 sub가 main의 글로 턴을 마쳤다 (그 끝 보고가 main 우편함에 있거나 그 글로 연 main 턴이 돈다). main이
--- 그 sub의 글로 연 턴을 마치거나, 턴 밖이고 우편함이 비면 뺀다
+-- main id → { [sub id] = true | "own" | "error" }: main이 띄운 sub가 main이 맡긴 일로 연 턴을 마쳤다 (값은 model.owed_value. 그 끝 보고가 main
+-- 우편함에 있거나 그 글로 연 main 턴이 돈다). main이 턴 밖이고 우편함이 비면 뺀다
 local owed = {}
 M.owed = owed
 
+-- 백그라운드 작업을 남긴 sub (model.note_tasks), main id → { [작업이 남았다고 알린 sub id] = 그때 알린 턴의 종류 }, main id → 지금 하는 일을 시킨
+-- 턴의 종류 (종류는 알림 설정 이름)
+local had, told, root = {}, {}, {}
+M.had, M.told, M.root = had, told, root
+
 P.on_ui("sessions", function(ev)
   local st, n = settings()
+  local ended = ev.ended or {}
   local kinds = {}
   local function alert(id, what, sound)
     kinds[#kinds + 1] = sound
@@ -141,79 +152,102 @@ P.on_ui("sessions", function(ev)
       P.notify(string.format(TEXT.other_waiting, label_of(w.session_id), what, hint))
     end
   end
-  -- 세션 목록의 지금 값 (sub에 맡긴 일을 볼 때만 읽는다)
-  local list, by
-  local function now()
-    if not list then
-      list, by = P.sessions() or {}, {}
-      for _, s in ipairs(list) do by[s.session_id] = s end
-    end
-    return list, by
+  if #ended == 0 and not next(deferred) and not next(owed) and not next(had) then
+    if #kinds > 0 then play(kinds) end
+    return
   end
-  -- sub에 맡긴 일로 미루나: notify_message_turn_end를 켰으면 sub의 턴 끝을 따로 받으니 미루지 않는다
+  -- 세션 목록의 지금 값
+  local list, by = P.sessions() or {}, {}
+  for _, s in ipairs(list) do by[s.session_id] = s end
+  model.note_tasks(had, ended, list, by, os.time())
+  -- sub에 맡긴 일로 미루나: notify_message_turn_end를 켰으면 sub의 턴 끝을 따로 받으니 미루지도, 남은 작업을 말하지도 않는다
   local wait_subs = not enabled(n, "message_turn_end")
-  -- main이 띄운 sub가 main의 글로 턴을 마쳤다: 그 끝 보고가 main으로 간다 (main의 턴 끝보다 뒤에 적힌 sub의 끝도 먼저 본다)
-  for _, e in ipairs(ev.ended or {}) do
-    if e.opener == "session" then
-      local main_id = model.report_from(e, (now()))
-      if main_id then
-        owed[main_id] = owed[main_id] or {}
-        owed[main_id][e.session_id] = true
-      end
+  -- 잘 끝난 턴 하나를 알린다. sub에 작업이 남았으면 그렇다고 한다: 아직 말하지 않은 작업이 있거나, sub에 맡긴 일까지 끝났다고 말할 참(`subs`)이면
+  local function finish(id, text, subs, key)
+    local left = wait_subs and model.left(list, id, had, os.time()) or nil
+    for sub in pairs(left or {}) do
+      local before = (told[id] or {})[sub]
+      if subs or not before then text = TEXT.turn_left_tasks end
+      left[sub] = before or key
+    end
+    told[id] = left
+    alert(id, text, "turn_end")
+  end
+  -- main이 띄운 sub가 main이 맡긴 일로 연 턴을 마쳤다: 그 끝 보고가 main으로 간다 (main의 턴 끝보다 뒤에 적힌 sub의 끝도 먼저 본다)
+  for _, e in ipairs(ended) do
+    local main_id = model.report_from(e, list)
+    if main_id then
+      local o = owed[main_id] or {}
+      owed[main_id] = o
+      o[e.session_id] = model.owed_value(e, o[e.session_id])
+      -- main이 그 sub에 일을 더 맡겼다: 작업이 남았으면 새로 말한다
+      if told[main_id] and e.opener == "session" then told[main_id][e.session_id] = nil end
     end
   end
   -- 턴을 마친 세션 (보는 세션도): 턴을 연 것으로 종류를 고르고, 백그라운드 작업이나 sub에 맡긴 일이 남았으면 미룬다
-  for _, e in ipairs(ev.ended or {}) do
-    local key = model.turn_kind(e)
-    local d = deferred[e.session_id]
-    -- sub의 끝 보고로 연 턴인가 (보고를 받았다: 그 sub는 기다릴 보고가 없다)
-    local mine_owed = owed[e.session_id]
-    local from_sub = e.opener == "session" and mine_owed ~= nil and mine_owed[e.from_session_id or ""] == true
-    if from_sub then mine_owed[e.from_session_id] = nil end
-    if key == "message_turn_end" and wait_subs and d and d.subs and from_sub then
+  for _, e in ipairs(ended) do
+    local id, key = e.session_id, model.turn_kind(e)
+    local d = deferred[id]
+    -- sub의 끝 보고로 연 턴인가, 그것이 알릴 만한 결과면 어느 sub의 것인가 (처음에 그 일을 시킨 턴의 종류를 따른다)
+    local from = e.from_session_id or ""
+    local from_sub = e.opener == "session" and owed[id] ~= nil and owed[id][from] ~= nil
+    local result = wait_subs and model.result(e, owed[id] or {}, told[id] or {}, by[id]) or nil
+    local said = result and (told[id] or {})[result]
+    if result then
+      key = said or root[id] or model.default_kind(by[id])
+    elseif key and not from_sub and not (by[from] and by[from].spawned_by == id) then
+      -- 자기 sub가 보낸 글로 연 턴은 앞의 일을 잇는 것이다
+      root[id] = key
+    end
+    if wait_subs and d and d.subs and (from_sub or result) then
       -- sub의 끝 보고 등으로 이어 간 main 턴: 미룬 것을 이어서 미룬다. 오류로 끝났거나 에이전트가 끝났으면 바로 (볼 일이 있다)
       local what, sound = model.ended(e, TEXT)
       if sound == "error" then
-        deferred[e.session_id] = nil
-        alert(e.session_id, what, sound)
+        deferred[id] = nil
+        alert(id, what, sound)
       end
-    elseif key and enabled(n, key) and mine(e.session_id) then
+    elseif key and enabled(n, key) and (mine(id) or said) then
+      -- 작업이 남았다고 알린 일의 결과는 그사이 다른 세션을 보고 있어도 (미룬 알림과 같다)
       local what, sound = model.ended(e, TEXT)
-      if what then
-        local tasks = model.defer(e, sound)
-        local subs = false
-        if wait_subs and key ~= "message_turn_end" and sound == "turn_end" and e.state ~= "exited" then
-          local l, b = now()
-          subs = model.delegated(b[e.session_id], l, owed[e.session_id] or {})
-        end
-        if tasks or subs then
-          deferred[e.session_id] = { sound = sound, subs = subs }
+      if what and sound ~= "turn_end" then
+        deferred[id] = nil
+        alert(id, what, sound)
+      elseif what then
+        -- 진짜 결과일 때만 일이 끝났다고 한다. 오류나 프로세스가 끝났다는 보고면 턴이 끝났다고만
+        local subs = result ~= nil and owed[id] ~= nil and owed[id][result] == "own" and not model.dropped(by[result])
+        local busy = wait_subs and key ~= "message_turn_end" and e.state ~= "exited" and model.delegated(by[id], list, owed[id] or {})
+        if model.defer(e, sound) or busy then
+          deferred[id] = { sound = sound, subs = busy or subs, key = key }
         else
-          deferred[e.session_id] = nil
-          alert(e.session_id, what, sound)
+          deferred[id] = nil
+          finish(id, subs and TEXT.turn_and_subs or what, subs, key)
         end
       end
     end
   end
   -- 기다릴 끝 보고가 없는 main은 잊는다 (턴 밖이고 우편함이 비었다, 목록에서 빠졌다)
-  if next(owed) then
-    local _, b = now()
-    for id in pairs(owed) do
-      if model.no_reports(b[id]) or next(owed[id]) == nil then owed[id] = nil end
-    end
+  for id in pairs(owed) do
+    if model.no_reports(by[id]) or next(owed[id]) == nil then owed[id] = nil end
   end
   -- 미룬 턴 끝: 그 세션이 쉬고 백그라운드 작업이 없어졌으면(sub에 맡긴 일도 기다리면 우편함이 비고 일하는 sub도 없으면) 한 번. 끝남·지우는
   -- 중이 되거나 목록에서 빠진 세션은 알리지 않고 버린다 (작업이 다 끝난 것이 아니라 프로세스와 같이 끝났다)
-  if next(deferred) then
-    local l, b = now()
-    for id, d in pairs(deferred) do
-      local s = b[id]
-      if model.dropped(s) then
+  for id, d in pairs(deferred) do
+    local s = by[id]
+    if model.dropped(s) then
+      deferred[id] = nil
+    elseif model.settled(s) then
+      if wait_subs and model.any_working(list, id) then
+        -- 자기 작업을 기다리는 사이 sub가 일을 이었다: 그 끝 보고까지
+        d.subs = true
+      elseif not d.subs or model.subs_settled(s, list) then
         deferred[id] = nil
-      elseif model.settled(s) and (not d.subs or model.subs_settled(s, l)) then
-        deferred[id] = nil
-        alert(id, d.subs and TEXT.turn_and_subs or TEXT.turn_and_tasks, d.sound)
+        finish(id, d.subs and TEXT.turn_and_subs or TEXT.turn_and_tasks, d.subs, d.key)
       end
+    end
+  end
+  for _, t in ipairs({ told, root }) do
+    for id in pairs(t) do
+      if by[id] == nil then t[id] = nil end
     end
   end
   if #kinds > 0 then play(kinds) end
